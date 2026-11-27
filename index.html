@@ -2808,27 +2808,34 @@ const LEZ_INV = { ombrello: () => L6.every(k => CS.stelle[k]) || PROVA_INV, lamp
 const LR = { dentro: false, gen: 0, scena: null, blocca: false, errori: 0, quesito: null, invitoDetto: false, aiutoDetto: false };
 
 // ----- fuori: il laboratorio a cubetti crema con la E gialla -----
-const LAB = [65, 17, 69, 21], LIC = 67, LDAV = [67, 22];
+const LAB = [77, 7, 80, 10], LIC = 78, LDAV = [78, 11];
 for (let i = LAB[0]; i <= LAB[2]; i++) for (let j = LAB[1]; j <= LAB[3]; j++) {
   const bordo = i === LAB[0] || i === LAB[2] || j === LAB[1] || j === LAB[3];
-  if (!bordo) { for (let y = 0; y < 4; y++) occCitta.add(`${i},${j},${y}`); }
-  else for (let y = 0; y < 4; y++) {
+  if (!bordo) { for (let y = 0; y < 6; y++) occCitta.add(`${i},${j},${y}`); }
+  else for (let y = 0; y < 6; y++) {
     if (j === LAB[3] && i === LIC && y < 2) { occCitta.add(`${i},${j},${y}`); continue; }   // la porta
     if (j === LAB[3] && (i === LIC - 1 || i === LIC + 1) && (y === 1 || y === 2)) { occCitta.add(`${i},${j},${y}`); continue; }   // le finestre
-    bc(i, j, y, 'lana_crema'); }
-  bc(i, j, 4, 'lana_crema'); }
+    bc(i, j, y, y < 3 ? 'lana_gialla' : 'lana_nera'); }
+  bc(i, j, 6, 'lana_nera'); }
 chiudiLottiC(); aggiornaLibero();
 const labFuori = new THREE.Group(); scene.add(labFuori);
 { const vetro = new THREE.MeshLambertMaterial({ map: tex('glass_frame'), transparent: true, alphaTest: .1 });
   for (const i of [LIC - 1, LIC + 1]) for (const y of [1, 2]) boxG(labFuori, 1, 1, 1, wx(i), y + .5, wx(LAB[3]), vetro); }
 for (const j of [LAB[3] + 1, LAB[3] + 2]) boxG(labFuori, 1, .04, 1, wx(LIC), .02, wx(j), matTex('dirt')).raycast = () => {};
-const portaLab = boxG(labFuori, .9, 1.9, .12, wx(LIC), .95, wx(LAB[3]) + .3, new THREE.MeshLambertMaterial({ color: 0x6a4ca8 }));
+const portaLab = boxG(labFuori, .9, 1.9, .12, wx(LIC), .95, wx(LAB[3]) + .3, new THREE.MeshLambertMaterial({ color: 0x2C2C2C }));
 { const ob = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .1, 12), new THREE.MeshLambertMaterial({ color: 0xcfe8ff })); ob.rotation.x = Math.PI / 2; ob.position.set(wx(LIC), 1.4, wx(LAB[3]) + .38); labFuori.add(ob); }
 // la E gialla sul tetto, di cubetti, dritta davanti alla porta
-const eLab = new THREE.Group(); eLab.scale.setScalar(.75); eLab.position.set(wx(LIC), 5.3, wx(LAB[3]) - .3); labFuori.add(eLab);
+const eLab = new THREE.Group(); eLab.scale.setScalar(.45); eLab.position.set(wx(LIC) - .1, 3.3, wx(LAB[3]) + .62); labFuori.add(eLab);
 { const gia = new THREE.MeshLambertMaterial({ color: 0xFFC300, emissive: 0x332600 }), E = ['xxxxx', 'x....', 'x....', 'xxxx.', 'x....', 'x....', 'xxxxx'];
   E.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'x') boxG(eLab, .6, .6, .6, (x - 2) * .6, (6 - y) * .6, 0, gia); })); }
-const presaLab = new THREE.Mesh(geo, matPresaC); presaLab.scale.set(5.2, 5.4, 5.2); presaLab.position.set(wx(LIC), 2.7, wx((LAB[1] + LAB[3]) / 2)); presaLab.userData = { tipo: 'laboratorio' }; labFuori.add(presaLab);
+const presaLab = new THREE.Mesh(geo, matPresaC); presaLab.scale.set(4.6, 8, 4.6); presaLab.position.set(wx(LIC) + .5, 4, wx((LAB[1] + LAB[3]) / 2)); presaLab.userData = { tipo: 'laboratorio' }; labFuori.add(presaLab);
+// una casa tutta sua (utente 28/11/2026: «ogni casa deve essere diversa dall'altra»): alta e stretta, grigia sotto e crema sopra, cupola di vetro e un tubo che fuma
+const cx0 = wx(LIC) + .5, cz0 = wx((LAB[1] + LAB[3]) / 2);
+{ const cup = new THREE.Mesh(new THREE.SphereGeometry(1.7, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xe9eef0, transparent: true, opacity: .85 })); cup.position.set(cx0, 6.5, cz0); cup.castShadow = true; labFuori.add(cup);
+  const tubo = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, 2.2, 10), new THREE.MeshLambertMaterial({ color: 0x2C2C2C })); tubo.position.set(cx0 + 1.2, 7.6, cz0 - .9); tubo.castShadow = true; labFuori.add(tubo);
+  boxG(labFuori, 1.3, .4, 1.3, cx0 + 1.2, 6.2, cz0 - .9, mt8(0xFFC300)); }
+let tFumoL = 0; effetti.push(dt => { tFumoL += dt; if (tFumoL < .5) return true; tFumoL = 0; const f = sbuffo(.8, 0xdddddd); f.scale.setScalar(.35); f.position.set(cx0 + 1.2, 8.8, cz0 - .9); scene.add(f); let t = 0;
+  effetti.push(d2 => { t += d2; f.position.y += d2 * .9; f.position.x += d2 * .3; f.scale.setScalar(.35 + t * .5); f.material.opacity = .8 * (1 - t / 2); if (t > 2) { scene.remove(f); return false; } return true; }); return true; });
 const anelloLab = new THREE.Mesh(new THREE.RingGeometry(.55, .78, 32), new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, side: THREE.DoubleSide }));
 anelloLab.position.set(wx(LIC), 2.55, wx(LAB[3]) + .75); anelloLab.visible = false; anelloLab.raycast = () => {}; labFuori.add(anelloLab);
 
@@ -2848,24 +2855,27 @@ function persL(nome, x, z, ry, dati = {}) { const p = { g: new THREE.Group(), az
     p.mixer = new THREE.AnimationMixer(o); mixL.push(p.mixer); for (const c of gl.animations) p.az[c.name] = p.mixer.clipAction(c); p.anima('idle'); return p; });
   return p; }
 function faiStanzaL() { if (stanzaLFatta) return; stanzaLFatta = true;
+  // il laboratorio come quello vero di Einstein Coding (foto dell'utente 28/11/2026): pannello nero col logo, fascia gialla, muri bianchi, scrivanie nere coi monitor, pavimento a graniglia
   const lot = {}, bg = (x, y, z, top, side) => (lot[top + '|' + (side || top)] ||= []).push([x, y, z]);
-  for (let x = -4; x <= 4; x++) for (let z = -3; z <= 5; z++) bg(x, -1, z, (x + z) & 1 ? 'lana_crema' : 'greystone');
-  for (let x = -4; x <= 4; x++) for (let y = 0; y < 4; y++) if (!(x === -2 && y < 2)) bg(x, y, 5, 'lana_crema');
-  for (let z = -1; z <= 4; z++) for (let y = 0; y < 4; y++) { bg(-4, y, z, 'lana_crema'); bg(4, y, z, 'lana_crema'); }
+  for (let x = -4; x <= 4; x++) for (let z = -3; z <= 5; z++) bg(x, -1, z, 'terrazzo');
+  for (let x = -4; x <= 4; x++) for (let y = 0; y < 4; y++) if (!(x === -2 && y < 2)) bg(x, y, 5, y < 1 ? 'lana_gialla' : 'lana_nera');
+  for (let z = -1; z <= 4; z++) for (let y = 0; y < 4; y++) { if (y < 1) bg(-4, y, z, 'lana_gialla'); bg(4, y, z, 'lana_gialla'); }   /* il muro bianco davanti è solo la fascia gialla: così si vedono le due postazioni a destra */
   const d = new THREE.Object3D(); for (const k in lot) { const [t, s] = k.split('|'), a = lot[k], im = new THREE.InstancedMesh(geo, mat3(t, s), a.length);
     a.forEach(([x, y, z], n) => { d.position.set(x, y + .5, z); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.castShadow = im.receiveShadow = true; sceneL.add(im); }
-  boxG(sceneL, .9, 1.9, .12, -2, .95, 4.45, new THREE.MeshLambertMaterial({ color: 0x6a4ca8 }));
-  { const ob = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .12, 12), new THREE.MeshLambertMaterial({ color: 0xcfe8ff })); ob.rotation.x = Math.PI / 2; ob.position.set(-2, 1.4, 4.38); sceneL.add(ob); }
-  // la lavagna verde sul muro in fondo, col disegno di un'invenzione, e la E gialla di Einstein Coding
-  boxG(sceneL, 3.4, 1.8, .08, 1.6, 2.3, 4.45, mt8(0x2d5a47)); for (const [w, h, x, y] of [[3.6, .12, 1.6, 3.25], [3.6, .12, 1.6, 1.35], [.12, 2, -.2, 2.3], [.12, 2, 3.4, 2.3]]) boxG(sceneL, w, h, .1, x, y, 4.42, matTex('wood'));
-  { const gia = mt8(0xFFC300); ['xxx', 'x..', 'xx.', 'x..', 'xxx'].forEach((r, y) => [...r].forEach((c, x) => { if (c === 'x') boxG(sceneL, .22, .22, .06, 1.9 - x * .24, 2.8 - y * .24, 4.38, gia); })); }
-  boxG(sceneL, .6, .4, .06, 2.4, 2.5, 4.38, mt8(0xffffff)); boxG(sceneL, .6, .4, .06, 2.4, 1.9, 4.38, mt8(0xf28cb1));
-  // il tavolo con le provette a destra
-  boxG(sceneL, 1.4, .9, 3, 3.1, .45, 1.6, matTex('wood'));
-  [[0x2fd35c, 0], [0xff6aa0, .5], [0x4aa8ff, 1], [0xffd84a, 1.5], [0xb07cff, 2]].forEach(([c, z]) => { boxG(sceneL, .22, .6, .22, 3.1, 1.2, .6 + z * .55, mt8(0xeaf6ff)); boxG(sceneL, .24, .3, .24, 3.1, 1.05, .6 + z * .55, new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .25 })); });
-  // il palco dell'invenzione al centro
-  boxG(sceneL, 3.2, .3, 3, 0, .15, 1.4, mat3('lana_crema', 'wood'));
-  scienziatoL = persL('male-e', -2.9, 1.9, Math.PI - .4, { tipoL: 'scienziato' }); scienziatoL.pronto.then(p => { p.provetta = vestiScienziato(p.o); }); }
+  boxG(sceneL, .9, 1.9, .12, -2, .95, 4.45, mt8(0x2C2C2C));
+  { const ob = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .12, 12), mt8(0xFFC300)); ob.rotation.x = Math.PI / 2; ob.position.set(-2, 1.4, 4.38); sceneL.add(ob); }
+  // il logo grande sul pannello nero in fondo, con le proporzioni vere (il logo ufficiale dato dall'utente è quadrato): mai tirato (utente 28/11/2026: «l'immagine di Einstein è tutta tirata»)
+  const lg = tl.load(A + 'icone/logo-einstein.png'); lg.colorSpace = THREE.SRGBColorSpace;
+  { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), new THREE.MeshBasicMaterial({ map: lg })); p.rotation.y = Math.PI; p.position.set(1.4, 2.3, 4.44); sceneL.add(p); }
+  // quattro postazioni: due sulla scrivania a destra, due su quella a sinistra, ognuna con un monitor che mostra il logo
+  const postazione = (x, zs, dir, z0, lung) => { boxG(sceneL, 1.4, .9, lung, x, .45, z0, mt8(0x2C2C2C));
+    for (const z of zs) { boxG(sceneL, .12, .9, .75, x + dir * .45, 1.4, z, mt8(0x1a1a1a)); const sc = new THREE.Mesh(new THREE.PlaneGeometry(.78, .78), new THREE.MeshBasicMaterial({ map: lg })); sc.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2; sc.position.set(x + dir * .38, 1.4, z); sceneL.add(sc); boxG(sceneL, .1, .5, .1, x + dir * .45, .95, z, mt8(0x1a1a1a)); } };
+  postazione(3.1, [.7, 2.5], 1, 1.6, 3); postazione(-3.2, [3.5, 4.4], -1, 4.05, 1.8);
+  // le provette sulla scrivania a destra, tra i due monitor
+  [[0x2fd35c, 0], [0xff6aa0, .5], [0x4aa8ff, 1]].forEach(([c, z]) => { boxG(sceneL, .22, .6, .22, 2.8, 1.2, 1.2 + z * .4, mt8(0xeaf6ff)); boxG(sceneL, .24, .3, .24, 2.8, 1.05, 1.2 + z * .4, new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .25 })); });
+  // il palco dell'invenzione al centro: nero col bordo giallo
+  boxG(sceneL, 3.2, .3, 3, 0, .15, 1.4, mt8(0x2C2C2C)); boxG(sceneL, 3.3, .08, 3.1, 0, .31, 1.4, mt8(0xFFC300));
+  scienziatoL = persL('male-e', -2.2, .2, Math.PI - .4, { tipoL: 'scienziato' }); scienziatoL.pronto.then(p => { p.provetta = vestiScienziato(p.o); }); }
 
 // ----- le tre invenzioni: scena 3D del problema + figure da scegliere -----
 const svgPal = (x, y, c) => `<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="#2C2C2C" stroke-width="1"/>`;
@@ -2986,7 +2996,7 @@ function entraLab() { if (LR.dentro || GR.dentro) return; labVeloEl.style.opacit
     labVeloEl.style.opacity = 0; window.gioco.registro.push('laboratorio:dentro');
     if (!LS.benvenuto) { LS.benvenuto = true; salvaLS(); dopoL(600, () => dilloVoce(FRASI_LAB.benvenuto, 4000)); } }, 320); }
 function esciLab() { if (!LR.dentro) return; labVeloEl.style.opacity = 1;
-  setTimeout(() => { LR.dentro = false; LR.gen++; LR.blocca = false; camminaL.length = 0; if (scienziatoL && scienziatoL.o) { scienziatoL.g.position.set(-2.9, 0, 1.9); scienziatoL.g.rotation.y = Math.PI - .4; scienziatoL.anima('idle'); }
+  setTimeout(() => { LR.dentro = false; LR.gen++; LR.blocca = false; camminaL.length = 0; if (scienziatoL && scienziatoL.o) { scienziatoL.g.position.set(-2.2, 0, .2); scienziatoL.g.rotation.y = Math.PI - .4; scienziatoL.anima('idle'); }
     document.body.classList.remove('lab'); controls.enabled = true; etEl.style.display = 'none';
     omino.percorso = []; omino.pos.set(wx(LDAV[0] + 1), 0, wx(LDAV[1] + 1)); controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z + 19); controls.update();
     labVeloEl.style.opacity = 0; window.gioco.registro.push('laboratorio:esci'); { const mz = document.getElementById('maestro'); mz.style.pointerEvents = 'none'; setTimeout(() => mz.style.pointerEvents = '', 1800); } }, 320); }
