@@ -2470,8 +2470,8 @@ try { Object.assign(G, JSON.parse(localStorage.getItem(G_CHIAVE) || '{}')); } ca
 const salvaG = () => { try { localStorage.setItem(G_CHIAVE, JSON.stringify(G)); } catch (e) {} };
 const clientiOggi = () => { if (G.giorno !== oggi()) { G.giorno = oggi(); G.oggi = 0; salvaG(); } return G.oggi; };
 const chiusaG = () => clientiOggi() >= 8;
-const FRASI_GEL = { invito: 'È aperta la gelateria!', fumetto: 'Il cliente vuole il gelato del fumetto.', pezzi: 'Clicca i pezzi qui sotto, dal basso in alto.', aiuto: 'Prova questo!',
-  scienziato: 'Arriva lo scienziato!', nuovi: 'Ci sono gusti nuovi! Si comprano con le monete.', robot: 'Il robot vuole un gelato. Fallo come vuoi tu!', robot2: 'Tocca al robot!',
+const FRASI_GEL = { invito: 'È aperta la gelateria! Clicca la porta rosa.', arriva: 'Arriva un cliente!', fumetto: 'Il cliente vuole il gelato del fumetto.', pezzi: 'Clicca i pezzi qui sotto. Prima il cono!', sbagliato: 'No, non è quello! Guarda il fumetto.', bravo: 'Gelato perfetto!', aiuto: 'Prova questo!',
+  scienziato: 'Arriva lo scienziato!', nuovi: 'Ci sono gusti nuovi! Si comprano con le monete.', robot: 'Il robot vuole un gelato. Fallo come vuoi tu, poi clicca il bottone verde!', robot2: 'Tocca al robot!',
   dai: 'Dai il gelato al robot', fragola: 'Fragola, tre monete.', panna: 'Panna, quattro monete.', ciliegia: 'Ciliegia, cinque monete.', poche: 'Servono più monete.',
   basta: 'Per oggi basta gelati!', chiusa: 'La gelateria è chiusa. Torna domani!', esci: 'Esci dalla gelateria', cartello: 'Adesso vai al cartello!',
   cono: 'Cono', menta: 'Menta', cioccolato: 'Cioccolato', fragolaN: 'Fragola', pannaN: 'Panna', ciliegiaN: 'Ciliegia', nuovo: 'Hai un gusto nuovo!' };
@@ -2498,6 +2498,7 @@ const boxG = (par, w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.
 const matTex = n => new THREE.MeshLambertMaterial({ map: tex(n) });
 { const vetro = new THREE.MeshLambertMaterial({ map: tex('glass_frame'), transparent: true, alphaTest: .1 }), tenda = matTex('lana_crema');
   for (const [i, j, y] of FINESTRE_G) { boxG(gelFuori, 1, 1, 1, wx(i), y + .5, wx(j), vetro); boxG(gelFuori, .92, .92, .08, wx(i), y + .5, wx(j) - .3, tenda); } }
+for (const j of [GEL[3] + 1, GEL[3] + 2]) boxG(gelFuori, 1, .04, 1, wx(GIC), .02, wx(j), matTex('dirt')).raycast = () => {};   /* il sentiero fino alla porta */
 const portaFuori = boxG(gelFuori, .9, 1.9, .12, wx(GIC), .95, wx(GEL[3]) + .3, new THREE.MeshLambertMaterial({ color: 0x2a9d7c }));
 { const ob = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .1, 12), new THREE.MeshLambertMaterial({ color: 0xcfe8ff })); ob.rotation.x = Math.PI / 2; ob.position.set(wx(GIC), 1.4, wx(GEL[3]) + .38); gelFuori.add(ob); }
 // tenda a righe rosse e crema sopra porta e finestre
@@ -2506,7 +2507,7 @@ for (let i = GEL[0]; i <= GEL[2]; i++) { const t = boxG(gelFuori, 1, .3, 1.3, wx
 // il cono gigante a cubetti sul tetto: cialda, pallina rosa, pallina crema, ciliegia
 const conoG = new THREE.Group(); conoG.position.set(wx(GIC), 5, wx(8)); gelFuori.add(conoG);
 const matCono = [matTex('sand'), matTex('sand'), matTex('lana_rosa'), matTex('lana_crema'), matTex('cotton_red')];
-[[.8, 1, .5], [1.3, .6, 1.3], [2, 1.2, 2.2], [1.4, .6, 3.1], [.55, .55, 3.68]].forEach(([s, h, y], k) => boxG(conoG, s, h, s, 0, y, 0, matCono[k]));
+[[.35, .4, .2, 0], [.6, .4, .6, 0], [.85, .4, 1, 0], [1.1, .4, 1.4, 0], [1.5, .8, 2, 2], [1.15, .6, 2.65, 3], [.5, .5, 3.15, 4]].forEach(([s, h, y, m]) => boxG(conoG, s, h, s, 0, y, 0, matCono[m]));   /* cono a gradini con la punta in basso, due palline e la ciliegia (revisione grafica 27/11/2026: «sembra un fungo») */
 // zona di clic grande quanto la casa
 const presaGel = new THREE.Mesh(geo, matPresaC); presaGel.scale.set(5.2, 5.4, 5.2); presaGel.position.set(wx(GIC), 2.7, wx(8)); presaGel.userData = { tipo: 'gelateria' }; gelFuori.add(presaGel);
 // saracinesca chiusa con la luna, quando per oggi i clienti sono finiti
@@ -2518,7 +2519,7 @@ const anelloGel = new THREE.Mesh(new THREE.RingGeometry(.55, .78, 32), new THREE
 anelloGel.position.set(wx(GIC), 2.55, wx(GEL[3]) + .75); anelloGel.visible = false; anelloGel.raycast = () => {}; gelFuori.add(anelloGel);
 
 // ----- dentro: la stanza rosa (una scena a parte) -----
-const sceneG = new THREE.Scene(); sceneG.background = new THREE.Color(0xf7e6ee);
+const sceneG = new THREE.Scene(); sceneG.background = new THREE.Color(0x4a3352);   /* fondo scuro: la stanza rosa si stacca */
 sceneG.add(new THREE.HemisphereLight(0xffffff, 0xd8b8c8, 2.1));
 const soleG = new THREE.DirectionalLight(0xffffff, 1.5); soleG.position.set(5, 12, -7); soleG.castShadow = true; soleG.shadow.mapSize.set(1024, 1024);
 Object.assign(soleG.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, far: 40 }); sceneG.add(soleG);
@@ -2548,7 +2549,7 @@ function vestiScienziato(o) { const bianco = new THREE.MeshLambertMaterial({ col
     const pz = (y, sx, sy, col, em) => { const k = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sx), new THREE.MeshLambertMaterial({ color: col, emissive: em || 0 })); k.position.y = y; k.castShadow = true; g.add(k); };
     pz(0, .12, .3, 0xeaf6ff); pz(-.04, .125, .2, 0x2fd35c, 0x157a2c); pz(.18, .1, .07, 0x8a5a2b); return g; } return null; }
 let gelataio = null, robotG = null;
-const ROBOT_CASA = [2.9, -1.4], BANCO_Z = -.5, CLIENTE = [-.6, .95], PORTA_G = [-2, 4.2], GELATO_POS = new THREE.Vector3(.15, 1, BANCO_Z);
+const ROBOT_CASA = [2.9, -1.4], BANCO_Z = -.5, CLIENTE = [-.6, .95], PORTA_G = [-2, 4.2], GELATO_POS = new THREE.Vector3(.15, .7, BANCO_Z);
 let gelatoG = new THREE.Group(), altezzaG = 0, pezziG = [];
 function nuovoGelato() { if (gelatoG.parent) gelatoG.parent.remove(gelatoG); gelatoG = new THREE.Group(); gelatoG.position.copy(GELATO_POS); sceneG.add(gelatoG); altezzaG = 0; pezziG = []; }
 function faiStanza() { if (stanzaFatta) return; stanzaFatta = true;
@@ -2556,13 +2557,20 @@ function faiStanza() { if (stanzaFatta) return; stanzaFatta = true;
   for (let x = -4; x <= 4; x++) for (let z = -3; z <= 5; z++) bg(x, -1, z, (x + z) & 1 ? 'lana_rosa' : 'lana_crema');
   for (let x = -4; x <= 4; x++) for (let y = 0; y < 4; y++) if (!(x === -2 && y < 2)) bg(x, y, 5, 'mattoni_rosa');
   for (let z = -1; z <= 4; z++) for (let y = 0; y < 4; y++) { bg(-4, y, z, 'mattoni_rosa'); bg(4, y, z, 'mattoni_rosa'); }
-  for (let x = -2; x <= 2; x++) bg(x, 0, BANCO_Z, 'lana_crema', 'wood');
   const d = new THREE.Object3D(); for (const k in lot) { const [t, s] = k.split('|'), a = lot[k], im = new THREE.InstancedMesh(geo, mat3(t, s), a.length);
     a.forEach(([x, y, z], n) => { d.position.set(x, y + .5, z); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.castShadow = im.receiveShadow = true; sceneG.add(im); }
   boxG(sceneG, .9, 1.9, .12, -2, .95, 4.45, new THREE.MeshLambertMaterial({ color: 0x2a9d7c }));
   { const ob = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .12, 12), new THREE.MeshLambertMaterial({ color: 0xcfe8ff })); ob.rotation.x = Math.PI / 2; ob.position.set(-2, 1.4, 4.38); sceneG.add(ob); }
-  // la macchina del gelato: cassa crema e rosa coi tre beccucci colorati
-  { const m = boxG(sceneG, 1.2, 1.6, 1.2, -3, .8, BANCO_Z, [matTex('mattoni_rosa'), matTex('mattoni_rosa'), matTex('lana_crema'), matTex('lana_crema'), matTex('mattoni_rosa'), matTex('mattoni_rosa')]);
+  // il bancone basso (si vedono camice e vestiti dei clienti): piano crema, fianchi di legno, una striscia rosa
+  { const mb = mat3('lana_crema', 'wood'); for (let x = -2; x <= 2; x++) boxG(sceneG, 1, .7, 1, x, .35, BANCO_Z, mb); boxG(sceneG, 5.02, .12, .05, 0, .5, BANCO_Z + .51, new THREE.MeshLambertMaterial({ color: 0xe8679a })); }
+  // la finestra col cielo e il quadro col gelato sul muro in fondo
+  boxG(sceneG, 1.6, 1.3, .06, 2, 2, 4.47, new THREE.MeshBasicMaterial({ color: 0x8fd3ff })); boxG(sceneG, 1.5, .3, .05, 2, 1.65, 4.44, new THREE.MeshBasicMaterial({ color: 0x5cbf5a }));
+  for (const [w, h, x, y] of [[1.8, .12, 2, 2.7], [1.8, .12, 2, 1.3], [.12, 1.5, 1.1, 2], [.12, 1.5, 2.9, 2], [.1, 1.4, 2, 2]]) boxG(sceneG, w, h, .1, x, y, 4.42, matTex('wood'));
+  boxG(sceneG, 1.1, 1.3, .08, 0, 2.3, 4.45, new THREE.MeshLambertMaterial({ color: 0xfff3c4 })); for (const [w, h, x, y] of [[1.25, .1, 0, 3], [1.25, .1, 0, 1.6], [.1, 1.4, -.6, 2.3], [.1, 1.4, .6, 2.3]]) boxG(sceneG, w, h, .1, 0 + x, y, 4.4, matTex('wood'));
+  cibo('ice-cream').then(c => { const o = c.o.clone(); o.scale.setScalar(2.4); o.position.set(0, 1.75 - c.y0 * 2.4, 4.3); sceneG.add(o); }).catch(() => {});
+  // la macchina del gelato: cassa bianca e rosa coi tre beccucci colorati e le vaschette dei gusti
+  { const m = boxG(sceneG, 1.3, 1.7, 1.3, -3.1, .85, BANCO_Z, [mt8(0xeef2f4), mt8(0xeef2f4), matTex('lana_rosa'), mt8(0xeef2f4), mt8(0xe8679a), mt8(0xe8679a)]);
+    [0xf28cb1, 0x3fbf7f, 0x7a4a2a].forEach((c, k) => boxG(sceneG, .22, .22, .22, -3.5 + k * .4, 1.95, BANCO_Z - .8, new THREE.MeshLambertMaterial({ color: c })));
     [0xf28cb1, 0x3fbf7f, 0x7a4a2a].forEach((c, k) => boxG(sceneG, .25, .45, .25, -3.35 + k * .35, 1.75, BANCO_Z - .4, new THREE.MeshLambertMaterial({ color: c }))); }
   // la mensola coi coni sul muro
   boxG(sceneG, .6, .15, 4, 3.2, 2.27, 1.5, matTex('wood'));
@@ -2581,19 +2589,19 @@ body.gel #gelBar{display:flex}
 #gelBar .pz:hover{transform:translateY(-3px)}#gelBar .pz img{width:60px;height:60px;pointer-events:none}
 #gelBar .pz.sel{border-color:#FFC300}#gelBar .pz.ok{background:#2f9e4f}#gelBar .pz.err{background:#e03a3a;animation:trema .4s}
 #gelBar .pz.aiuto{border-color:#FFC300;animation:luce .8s ease-in-out infinite;transform:scale(1.12)}
-#gelBar .pz.chiuso{background:#cfe9ff}#gelBar .pz.basta{border-color:#FFC300;animation:luce 1s ease-in-out infinite}#gelBar .pz.nascosto{display:none}
-#gelBar .pz .luc{position:absolute;right:-10px;top:-12px;width:32px;height:32px;image-rendering:pixelated}
+#gelBar .pz.chiuso{background:#b9c7d6;border-color:#dfe6ee}#gelBar .pz.chiuso img:not(.luc){opacity:.75}#gelBar .pz.nascosto{visibility:hidden}
+#gelBar .pz .luc{position:absolute;right:-14px;top:-16px;width:42px;height:42px;image-rendering:pixelated}
 #gelBar .pz .pal{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);display:flex;gap:2px}
-#gelBar .pz .pal i{display:block;width:11px;height:11px;border-radius:50%;background:#FFC300;border:2px solid #7a4a00}#gelBar .pz .pal i.manca{background:#9a9a9a;border-color:#555}
+#gelBar .pz .pal i{display:block;width:14px;height:14px;border-radius:50%;background:#FFC300;border:2px solid #7a4a00}#gelBar .pz .pal i.manca{background:#9a9a9a;border-color:#555}
 #gelBar .dai{display:none;width:96px;height:80px;border-radius:16px;background:#2ea84f;border:5px solid #9be3ae;box-sizing:border-box;cursor:pointer;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.35)}
-#gelBar .dai svg{width:56px;height:56px;pointer-events:none}#gelBar .dai.su{display:flex;opacity:.35;pointer-events:none}#gelBar .dai.su.acceso{opacity:1;pointer-events:auto;border-color:#FFC300;animation:luce 1s ease-in-out infinite}
+#gelBar .dai *{pointer-events:none}#gelBar .dai.su{display:flex;opacity:.35;pointer-events:none}#gelBar .dai.su.acceso{opacity:1;pointer-events:auto;border-color:#FFC300;animation:luce 1s ease-in-out infinite}
 #gelFum{position:fixed;z-index:6;display:none;transform:translate(-50%,-100%);background:#fff;border:4px solid #2C2C2C;border-radius:20px;padding:6px 8px;flex-direction:column-reverse;align-items:center;pointer-events:none}
 #gelFum:after{content:'';position:absolute;left:50%;bottom:-16px;margin-left:-11px;border:11px solid transparent;border-top:13px solid #2C2C2C}
 #gelFum .f{position:relative;width:50px;height:46px;display:flex;align-items:center;justify-content:center}#gelFum .f img{width:50px;height:50px}
 #gelFum .f.fatto:after{content:'✓';position:absolute;right:-12px;top:6px;width:22px;height:22px;border-radius:50%;background:#2f9e4f;color:#fff;font:900 15px/22px Arial;text-align:center}
 #gelEsci{position:fixed;right:14px;top:14px;width:70px;height:70px;border-radius:18px;background:#FFC300;border:5px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.3);display:none;cursor:pointer;z-index:7;align-items:center;justify-content:center;box-sizing:border-box}
 #gelEsci svg{width:44px;height:44px;pointer-events:none}body.gel #gelEsci{display:flex}
-#gelSara{position:fixed;inset:0;z-index:13;display:flex;background:repeating-linear-gradient(#9aa4a8 0 28px,#7d878c 28px 32px);transform:translateY(-102%);transition:transform 1.4s ease-in;align-items:center;justify-content:center;pointer-events:none}
+#gelSara{position:fixed;inset:0;z-index:13;display:flex;background:repeating-linear-gradient(#c3cbcf 0 5px,#a3adb1 5px 26px,#6f797e 26px 32px);transform:translateY(-102%);transition:transform 1.4s ease-in;align-items:center;justify-content:center;pointer-events:none}
 #gelSara.giu{transform:none;pointer-events:auto}#gelSara svg{width:170px;height:170px}
 #gelVelo{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;transition:opacity .3s}`; document.head.appendChild(st); }
 const barEl = document.createElement('div'); barEl.id = 'gelBar'; document.body.appendChild(barEl);
@@ -2606,13 +2614,13 @@ const slotG = {};
 for (const n of ORDINE_BAR) { const d = document.createElement('div'); d.className = 'pz'; d.dataset.n = n; d.innerHTML = `<img src="${A}icone/${ICO_PZ[n]}.png">` + (PEZZI[n].prezzo ? `<img class="luc" src="${A}icone/lock_yellow.png"><span class="pal">${'<i></i>'.repeat(PEZZI[n].prezzo)}</span>` : '');
   d.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); clicPezzo(n); }); barEl.appendChild(d); slotG[n] = d; }
 const daiEl = document.createElement('div'); daiEl.className = 'dai'; daiEl.dataset.n = 'dai';
-daiEl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 15c2-1 4-1 6 0l5 1c1 .2 1 1.6 0 1.8l-4-.3M2 21l3-1h7l7-4c1-.6.3-2-.8-1.6L13 16" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 3l3 8 3-8z" fill="#e8b878" stroke="#fff" stroke-width="1"/><circle cx="17" cy="3.5" r="2.6" fill="#ff9ec4" stroke="#fff" stroke-width="1"/></svg>';
+daiEl.innerHTML = `<img src="${A}icone/ice-cream-cne.png" style="width:52px;height:52px"><b style="font:900 34px Arial;color:#fff;margin-left:-8px">✓</b>`;
 daiEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); daiRobot(); }); barEl.appendChild(daiEl);
 esciEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); esciGel(); });
 function aggBar() { for (const n of ORDINE_BAR) { const d = slotG[n], P = PEZZI[n], chiuso = !!P.prezzo && !G.sbloccati[n];
-    d.classList.toggle('nascosto', !!P.prezzo && !G.scienziato); d.classList.toggle('chiuso', chiuso); d.classList.toggle('basta', chiuso && M.monete >= P.prezzo);
+    d.classList.toggle('nascosto', !!P.prezzo && !G.scienziato); d.classList.toggle('chiuso', chiuso); 
     d.querySelectorAll('.luc,.pal').forEach(x => x.style.display = chiuso ? '' : 'none'); } }
-const lampeggia = (d, c) => { d.classList.remove('ok', 'err'); void d.offsetWidth; d.classList.add(c); setTimeout(() => d.classList.remove(c), 450); };
+const lampeggia = (d, c) => { for (const k in slotG) slotG[k].classList.remove('err'); d.classList.remove('ok', 'err'); void d.offsetWidth; d.classList.add(c); if (c === 'ok') setTimeout(() => d.classList.remove(c), 450); };   /* il rosso resta finché non clicca un altro pezzo */
 function selPezzo(n) { for (const k in slotG) slotG[k].classList.toggle('sel', k === n); }
 function togliAiuto() { for (const k in slotG) slotG[k].classList.remove('aiuto'); }
 function disegnaFumetto() { fumEl.innerHTML = GR.ordine.map((n, k) => `<div class="f${k < GR.fatti ? ' fatto' : ''}"><img src="${A}icone/${ICO_PZ[n]}.png"></div>`).join(''); fumEl.style.display = GR.ordine.length ? 'flex' : 'none'; }
@@ -2663,7 +2671,7 @@ function ordinePer(n) { if (n === 1) return ['cono', 'menta']; if (n === 2) retu
 function prossimo() { if (!GR.dentro) return; if (clientiOggi() >= 8) return chiudiGel();
   const n = G.oggi + 1; if (GR.robotDovuto) { GR.robotDovuto = false; return turnoRobot(); }
   const scienziato = n === 4, nome = scienziato ? 'male-e' : caso(CLIENTI.filter(c => c !== omino.nome && c !== GR.ultimo)); GR.ultimo = nome;
-  const p = persG(nome, ...PORTA_G, Math.PI, { tipoG: 'cliente' }); p.scienziato = scienziato; GR.cliente = p; GR.turno = 'cliente'; dinDon();
+  const p = persG(nome, ...PORTA_G, Math.PI, { tipoG: 'cliente' }); p.scienziato = scienziato; GR.cliente = p; GR.turno = 'cliente'; dinDon(); if (!scienziato && G.oggi === 0) dilloVoce(FRASI_GEL.arriva, 2000);
   p.pronto.then(() => { if (scienziato) { p.provetta = vestiScienziato(p.o); dopoG(300, () => dilloVoce(FRASI_GEL.scienziato)); }
     percorsoG(p, [[PORTA_G[0], 2.4], CLIENTE], () => { p.g.rotation.y = Math.PI; p.anima('idle'); arrivaCliente(n); }); }); }
 function arrivaCliente(n) { GR.ordine = ordinePer(n); GR.fatti = 0; GR.err = 0; GR.attesa = true; GR.fermo = 0; GR.aiutoDetto = false; disegnaFumetto(); nuovoGelato(); selPezzo(null); togliAiuto();
@@ -2683,7 +2691,7 @@ function clicPezzo(n) { if (!GR.dentro || GR.blocca) return; GR.fermo = 0; windo
   selPezzo(n); const vuole = GR.ordine[GR.fatti];
   if (n === vuole) { lampeggia(slotG[n], 'ok'); togliAiuto(); GR.err = 0; GR.fatti++; disegnaFumetto(); tono(660, 990, .12, 'sine', .25); accoda(n);
     if (GR.fatti >= GR.ordine.length) { GR.attesa = false; setTimeout(servito, 500); } return; }
-  lampeggia(slotG[n], 'err'); accoda(n, false); GR.err++; if (GR.cliente) GR.cliente.anima('emote-no', true); dopoG(1100, () => GR.cliente && GR.attesa && GR.cliente.anima('idle'));
+  lampeggia(slotG[n], 'err'); accoda(n, false); GR.err++; if (GR.err < 2) dilloVoce(FRASI_GEL.sbagliato, 2500); if (GR.cliente) GR.cliente.anima('emote-no', true); dopoG(1100, () => GR.cliente && GR.attesa && GR.cliente.anima('idle'));
   if (GR.err >= 2) { slotG[vuole].classList.add('aiuto'); if (!GR.aiutoDetto) { GR.aiutoDetto = true; dilloVoce(FRASI_GEL.aiuto, 2000); } } }
 function servito() { const p = GR.cliente; if (!p) return; fumEl.style.display = 'none'; selPezzo(null); togliAiuto(); tadaa();
   p.anima('jump', true); cuori(testaG(p, 2.3)); const monete = p.scienziato ? 5 : GR.ordine.length;
@@ -2691,15 +2699,16 @@ function servito() { const p = GR.cliente; if (!p) return; fumEl.style.display =
   guadagnaG(monete, testaG(p, 2.2)); G.oggi++; G.totale++; const primoScienziato = p.scienziato && !G.scienziato; if (p.scienziato) G.scienziato = true; salvaG();
   if (G.oggi % 3 === 0 && G.oggi < 8) GR.robotDovuto = true;
   // il cliente prende il gelato ed esce dalla porta
+  if (G.totale <= 2 || p.scienziato) dopoG(300, () => dilloVoce(FRASI_GEL.bravo, 2000));
   dopoG(1000, () => { const gel = gelatoG; gel.position.set(-.35, 1.25, .3); gel.scale.setScalar(.9); p.g.add(gel); gel.position.set(-.45, 1.25, .35); gelatoG = new THREE.Group(); nuovoGelato(); p.anima('walk');
-    percorsoG(p, [[PORTA_G[0], 2.4], [PORTA_G[0], 4.6]], () => { viaG(p); if (GR.cliente === p) GR.cliente = null;
-      if (primoScienziato) { aggBar(); dilloVoce(FRASI_GEL.nuovi, 3500); dopoG(2500, prossimo); } else dopoG(600, prossimo); }); }); }
+    GR.cliente = null; percorsoG(p, [[PORTA_G[0], 2.4], [PORTA_G[0], 4.6]], () => viaG(p));
+    if (primoScienziato) { aggBar(); dilloVoce(FRASI_GEL.nuovi, 3500); dopoG(3200, prossimo); } else dopoG(900, prossimo); }); }
 // ----- il robot e il gelato libero -----
 function turnoRobot() { const r = robotG; GR.turno = 'robot'; GR.aggiunti = []; GR.attesaRobot = false; nuovoGelato();
   dilloVoce(G.robotVisto ? FRASI_GEL.robot2 : FRASI_GEL.robot, 3500); G.robotVisto = true; salvaG(); beep();
-  percorsoG(r, [[3.3, -1.4], [3.3, CLIENTE[1]], CLIENTE], async () => { r.g.rotation.y = Math.PI; r.anima('holding-right'); await accoda('cono'); GR.attesaRobot = true; daiEl.classList.add('su'); daiEl.classList.remove('acceso'); GR.fermo = 0; }); }
+  percorsoG(r, [[3.3, -1.4], [3.3, CLIENTE[1]], CLIENTE], async () => { r.g.rotation.y = Math.PI; r.anima('holding-right'); await accoda('cono'); GR.attesaRobot = true; fumEl.innerHTML = `<div class="f"><b style="font:900 40px Arial;color:#e8679a">?</b></div><div class="f"><img src="${A}icone/ice-cream-cne.png"></div>`; fumEl.style.display = 'flex'; daiEl.classList.add('su'); daiEl.classList.remove('acceso'); GR.fermo = 0; }); }
 const beep = () => { tono(1200, 1200, .08, 'square', .1); tono(1600, 1600, .08, 'square', .1, .1); };
-async function daiRobot() { if (GR.turno !== 'robot' || !GR.aggiunti.length || GR.blocca) return; GR.attesaRobot = false; GR.blocca = true; daiEl.classList.remove('su', 'acceso'); selPezzo(null);
+async function daiRobot() { if (GR.turno !== 'robot' || !GR.aggiunti.length || GR.blocca) return; GR.attesaRobot = false; fumEl.style.display = 'none'; GR.blocca = true; daiEl.classList.remove('su', 'acceso'); selPezzo(null);
   const r = robotG, gel = gelatoG, a = GR.aggiunti; gelatoG = new THREE.Group(); nuovoGelato();
   r.g.add(gel); gel.position.set(-.45, 1.25, .35); r.anima('emote-yes', true); beep();
   await pausa(.9);
@@ -2737,7 +2746,7 @@ function esciGel(chiusa = false) { if (!GR.dentro) return; veloEl.style.opacity 
     if (robotG && robotG.o) { robotG.g.position.set(ROBOT_CASA[0], 0, ROBOT_CASA[1]); robotG.g.rotation.y = Math.PI - .5; robotG.anima('idle'); robotG.g.children.filter(c => c.isGroup && c !== robotG.o).forEach(c => robotG.g.remove(c)); }
     fumEl.style.display = 'none'; saraEl.classList.remove('giu'); document.body.classList.remove('gel'); controls.enabled = true; etEl.style.display = 'none';
     omino.percorso = []; omino.pos.set(wx(GDAV[0] + 1), 0, wx(GDAV[1] + 1));   // un passo a lato: la porta e la saracinesca si vedono omino.giro = omino.giroVoluto = 0; controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z + 19); controls.update();
-    sara.visible = chiusaG(); veloEl.style.opacity = 0; window.gioco.registro.push('gelateria:esci');
+    sara.visible = chiusaG(); veloEl.style.opacity = 0; window.gioco.registro.push('gelateria:esci'); { const mz = document.getElementById('maestro'); mz.style.pointerEvents = 'none'; setTimeout(() => mz.style.pointerEvents = '', 1800); }
     if (chiusa && prossimoCartello()) setTimeout(() => dilloVoce(FRASI_GEL.cartello, 3500), 700); }, 320); }
 function chiudiGel() { GR.turno = ''; GR.blocca = true; etEl.style.display = 'none'; saraEl.classList.add('giu'); setTimeout(() => { bonk(); dilloVoce(FRASI_GEL.basta, 3000); }, 1300); dopoG(4300, () => esciGel(true)); }
 function clicDentro(x, y) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camG);
@@ -2759,8 +2768,8 @@ effetti.push(dt => {
   if (GR.dentro) { if (Math.abs(camG.aspect - innerWidth / innerHeight) > .01) { camG.aspect = innerWidth / innerHeight; camG.updateProjectionMatrix(); POSA_CAM(); }
     for (const m of mixG) m.update(dt);
     for (const p of [...camminaG]) { const meta = p.percorso[0]; if (!meta) { camminaG.splice(camminaG.indexOf(p), 1); const f = p.poi; p.poi = null; if (f) f(); continue; }
-      const d = meta.clone().sub(p.g.position); d.y = 0; const l = d.length(), v = 2.4 * dt; if (l <= v) { p.g.position.copy(meta); p.percorso.shift(); } else { p.g.position.addScaledVector(d, v / l); p.g.rotation.y = Math.atan2(d.x, d.z); } }
-    if (GR.cliente && GR.attesa && GR.ordine.length) { const [x, y] = schermoG(testaG(GR.cliente, 2.75)); fumEl.style.left = x + 'px'; fumEl.style.top = y + 'px'; }
+      const d = meta.clone().sub(p.g.position); d.y = 0; const l = d.length(), v = 3.2 * dt; if (l <= v) { p.g.position.copy(meta); p.percorso.shift(); } else { p.g.position.addScaledVector(d, v / l); p.g.rotation.y = Math.atan2(d.x, d.z); } }
+    const fc = GR.attesaRobot ? robotG : GR.cliente && GR.attesa && GR.ordine.length ? GR.cliente : null; if (fc) { const [x, y] = schermoG(testaG(fc, 2.75)); fumEl.style.left = x + 'px'; fumEl.style.top = y + 'px'; }
     // aiuto da solo: dopo 12 secondi senza clic il pezzo giusto si accende
     if (GR.turno === 'cliente' && GR.attesa) { GR.fermo += dt; if (GR.fermo > 12) { const v = GR.ordine[GR.fatti]; if (v && !slotG[v].classList.contains('aiuto')) slotG[v].classList.add('aiuto'); } }
     return true; }
@@ -2800,6 +2809,27 @@ Object.assign(window.gioco, { gel: { G, GR, entraGel, esciGel, clicPezzo, clicGe
   if (P !== 'A') { const BG = ['#ffd9a8', '#ffc9d6', '#c9e4ff', '#d4f5c9', '#ffe9a8', '#e2d4ff', '#c9f5ef', '#ffd4c4']; setTimeout(() => document.querySelectorAll('#scelta .om').forEach((d, k) => d.style.background = BG[k % 8]), 200); } })();
 </script>
 <script>
+// avviso per il maestro quando il computer ha la grafica spenta: il gioco andrebbe a 1 immagine al secondo (proposta A scelta dall'utente 27/11/2026: "A")
+// compare al posto della scelta del personaggio; «▶ Gioca lo stesso» la fa comparire. Prova: ?gpuspenta
+(() => { let sw = /[?&]gpuspenta/.test(location.search);
+  try { const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'); const e = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    const r = gl ? (e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'nessuna'; if (!gl || /swiftshader|basic render|llvmpipe|software/i.test(r)) sw = true; } catch (err) {}
+  if (!sw) return;
+  const edge = /Edg\//.test(navigator.userAgent), chrome = !edge && /Chrome\//.test(navigator.userAgent);
+  const ind = edge ? 'edge://settings/system' : chrome ? 'chrome://settings/system' : '';
+  const passo1 = ind ? `Nella barra dell'indirizzo scrivi <kbd>${ind}</kbd>` : `Apri le impostazioni del browser, alla voce <b>Sistema</b>`;
+  const st = document.createElement('style'); st.textContent = `#avvisoGpu{position:fixed;inset:0;z-index:9999;background:rgba(44,44,44,.55);display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',Arial,sans-serif}
+    #avvisoGpu .c{background:#F4F5E4;border:6px solid #FFC300;border-radius:26px;padding:28px 34px;width:min(640px,92vw);box-shadow:0 14px 0 rgba(0,0,0,.25);color:#2C2C2C}
+    #avvisoGpu kbd{background:#2C2C2C;color:#FFC300;border-radius:8px;padding:3px 10px;font:700 18px Consolas,monospace}
+    #avvisoGpu button{font:700 18px 'Segoe UI';padding:12px 20px;border-radius:14px;border:0;background:#FFC300;color:#2C2C2C;cursor:pointer;animation:gpuLuce 1.2s ease-in-out infinite}
+    @keyframes gpuLuce{0%,100%{box-shadow:0 0 0 4px rgba(255,195,0,.35),0 5px 0 rgba(0,0,0,.25)}50%{box-shadow:0 0 0 12px rgba(255,195,0,.6),0 5px 0 rgba(0,0,0,.25)}}`;
+  const fai = () => { document.head.appendChild(st); const sc = document.getElementById('scelta'); if (sc) sc.style.visibility = 'hidden';
+    const d = document.createElement('div'); d.id = 'avvisoGpu'; d.innerHTML = `<div class="c"><div style="display:flex;gap:18px;align-items:center"><div style="font-size:64px;line-height:1">🐌</div><div style="font:800 26px 'Segoe UI'">Per il maestro: questo computer ha la grafica spenta</div></div>
+      <div style="font-size:19px;margin-top:12px">Il gioco andrà lentissimo. Si accende così, una volta sola:</div>
+      <ol style="margin:10px 0 0 22px;padding:0;font-size:19px;line-height:1.6"><li>${passo1}</li><li>Accendi <b>«Usa l'accelerazione grafica quando disponibile»</b></li><li>Clicca <b>Riavvia</b></li></ol>
+      <div style="display:flex;margin-top:20px;justify-content:flex-end"><button>▶ Gioca lo stesso</button></div></div>`;
+    d.querySelector('button').onclick = () => { d.remove(); if (sc) sc.style.visibility = ''; }; document.body.appendChild(d); };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', fai); else fai(); })();
 // la città si installa come app (icona, finestra sua, va anche senza internet): sw.js; dopo l'apertura salva tutti i file (utente 27/11/2026)
 if ('serviceWorker' in navigator && !navigator.webdriver) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => setTimeout(() => (r.active || r.installing || r.waiting)?.postMessage('salva-tutto'), 8000)).catch(() => {}));
 </script>
