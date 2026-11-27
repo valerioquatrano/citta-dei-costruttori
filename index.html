@@ -2,6 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>La città dei costruttori</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-192.png"><meta name="theme-color" content="#FFC300">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#a8ddff;font-family:'Segoe UI',Arial,sans-serif}canvas{display:block;touch-action:none}
 #zaino{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;background:rgba(44,44,44,.92);border-radius:14px;padding:8px;user-select:none}
 #zaino .slot{width:62px;height:62px;border-radius:10px;background:#5a5a5a;border:4px solid #5a5a5a;display:flex;align-items:center;justify-content:center;cursor:pointer;box-sizing:border-box}
@@ -129,7 +130,7 @@ const fiume2C = (i, j) => loboF(i, j) && !isolaF(i, j) && ((i >= 102 && Math.abs
 const ponte = (i, j) => (fiumeC(i, j) && PONTI.some(p => j === p || j === p + 1)) || (fiume2C(i, j) && PONTE2.includes(i)), fiume = (i, j) => (fiumeC(i, j) || fiume2C(i, j)) && !ponte(i, j);
 const stagno = (i, j) => stagnoP(i, j) || fiume(i, j);
 const viaCitta = (i, j) => i >= 33 && i <= 61 && ((j === 14 || j === 15) || ((i === 47 || i === 48) && j >= 2 && j <= 32));
-const ALBERI = [[5, 6, 3], [4, 23, 4], [26, 24, 3], [8, 36, 4], [19, 43, 3], [3, 46, 3], [38, 37, 4], [51, 44, 3], [66, 6, 4], [71, 24, 3], [66, 40, 4], [76, 9, 3], [60, 46, 3], [26, 33, 3], [74, 33, 4]].map(([i, j, h]) => [...sp(i, j), h]);
+const ALBERI = [[5, 6, 3], [4, 23, 4], [26, 24, 3], [8, 36, 4], [19, 43, 3], [3, 46, 3], [38, 37, 4], [51, 44, 3], [66, 2, 4], [71, 24, 3], [66, 40, 4], [76, 9, 3], [60, 46, 3], [26, 33, 3], [74, 33, 4]].map(([i, j, h]) => [...sp(i, j), h]);
 const libero = new Uint8Array(LX * LZ);   // 1 = si cammina, indice KEY(i, j)
 const occAlbero = new Set(); const occCitta = new Set(); // case e cose fisse della città: "i,j,y" // celle occupate da tronchi e foglie: "i,j,y"
 for (const [i, j, h] of ALBERI) { for (let y = 0; y < h; y++) occAlbero.add(`${i},${j},${y}`);
@@ -669,7 +670,7 @@ let volume = true; try { volume = localStorage.getItem('citta-volume') !== 'spen
 // il narratore usa una voce femminile naturale (Edge: Isabella/Elsa Online Natural, Chrome: Google italiano), il mercante una voce maschile
 const PREF_VOCI = { narratore: ['isabella', 'elsa', 'google italiano', 'natural', 'online'], mercante: ['diego', 'giuseppe', 'benigno', 'cosimo', 'calimero', 'luca'] };
 // i cittadini: ognuno una voce sua, mai quella del narratore (file registrati da strumenti/voci.py; senza file voce del browser con tono diverso)
-const VOCE_CITT = { cittadino0: ['elsa', 1.15], cittadino1: ['giuseppe', .9], cittadino2: ['elsa', 1.35], cittadino3: ['giuseppe', .7], strega: ['elsa', .6] }; for (const c in VOCE_CITT) PREF_VOCI[c] = [VOCE_CITT[c][0]];
+const VOCE_CITT = { cittadino0: ['elsa', 1.15], cittadino1: ['giuseppe', .9], cittadino2: ['elsa', 1.35], cittadino3: ['giuseppe', .7], strega: ['elsa', .6], strega0: ['elsa', .6], strega1: ['elsa', .5], strega2: ['elsa', .7] }; for (const c in VOCE_CITT) PREF_VOCI[c] = [VOCE_CITT[c][0]];
 function voceIt(chi = 'narratore') { const it = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.toLowerCase().startsWith('it'));
   for (const k of PREF_VOCI[chi]) { const v = it.find(v => v.name.toLowerCase().includes(k)); if (v) return v; } return chi === 'mercante' ? null : it[0]; }
 // le frasi fisse sono registrate con voci naturali (strumenti/voci.py): se c'è il file suona quello, se no la voce del browser
@@ -678,11 +679,14 @@ let VOCI = { narratore: {}, mercante: {} }, audioVoce = null; fetch('voci/indice
 // solamente se se ne pressi della persona o dell'animale che sta parlando"); il narratore si sente sempre
 const VOCE_VICINO = 8, VOCE_LONTANO = 28;   // caselle: fino a 8 piena, oltre 28 niente
 function posChi(chi) { if (chi === 'mercante') return carro8.g.position;
+  if (/^strega\d$/.test(chi)) { const s = STREGHE[+chi.slice(6)]; return s && s.g.position; }
   if (chi === 'strega') { let b = null, bd = 1e9; for (const s of STREGHE) { const d = s.g.position.distanceTo(omino.pos); if (d < bd) { bd = d; b = s.g.position; } } return b; }
   if (chi && chi.startsWith('cittadino')) { const c = cittadini[+chi.slice(9)]; return c && c.g.position; } return null; }
 function volumeChi(chi) { const p = posChi(chi); if (!p) return 1; const d = Math.hypot(p.x - omino.pos.x, p.z - omino.pos.z); return d <= VOCE_VICINO ? 1 : Math.max(0, 1 - (d - VOCE_VICINO) / (VOCE_LONTANO - VOCE_VICINO)); }
 window.volumeChi = volumeChi;   // per le prove automatiche
-function parla(t, chi = 'narratore') { if (!volume) return; const f = (VOCI[chi] || {})[t]; const vol = volumeChi(chi); if (vol <= 0) return;
+function parla(t, chi = 'narratore') { if (!volume) return; let f = (VOCI[chi] || {})[t];
+  if (!f && /^strega\d$/.test(chi)) for (const c of ['strega0', 'strega1', 'strega2', 'strega']) if ((f = (VOCI[c] || {})[t])) break;   // frase che una strega non ha: la dice con la voce di un'altra strega, mai la voce del browser
+  const vol = volumeChi(chi); if (vol <= 0) return;
   if (f) { if (window.speechSynthesis) speechSynthesis.cancel(); if (audioVoce) audioVoce.pause(); audioVoce = new Audio('voci/' + f); audioVoce.volume = vol; audioVoce.play().catch(() => {}); (window.__voci ||= []).push(t); return; }
   if (audioVoce) audioVoce.pause(); if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT';
   const v = voceIt(chi); if (v) u.voice = v; else if (chi === 'mercante') { const n = voceIt(); if (n) u.voice = n; u.pitch = .55; }   /* senza voce maschile: voce più bassa, così non sembra il narratore */
@@ -1522,7 +1526,11 @@ const texMoneta = new THREE.CanvasTexture(cvMoneta); texMoneta.magFilter = THREE
 const moneteEl = document.createElement('div'); moneteEl.id = 'monete'; moneteEl.innerHTML = `<img src="${URL_MONETA}"><b>0</b>`; document.body.appendChild(moneteEl);
 { const st = document.createElement('style'); st.textContent = `#monete{position:fixed;left:12px;top:190px;display:none;align-items:center;gap:6px;background:rgba(44,44,44,.85);border-radius:26px;padding:6px 14px 6px 8px;color:#fff;font:700 26px 'Segoe UI',Arial,sans-serif;z-index:6}#monete img{width:34px;height:34px;image-rendering:pixelated}#monete.batte{animation:batte .3s}@keyframes batte{50%{transform:scale(1.25)}}`; document.head.appendChild(st); }
 function aggiornaMonete() { moneteEl.querySelector('b').textContent = M.monete; moneteEl.style.display = M.aperto ? 'flex' : 'none'; prezziBanco(); }
-function dilloVoce(v, dur = 4000, chi) { if (chi && volumeChi(chi) <= 0) return; parla(v, chi); clearTimeout(tFumC); fumetto.textContent = (chi === 'mercante' ? '🧔 ' : chi && (chi.startsWith('cittadino') || chi === 'strega') ? '💬 ' : '🔊 ') + v; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, dur); }   // troppo lontano: niente voce e niente fumetto
+// tre streghe, tre voci rauche diverse (utente 27/11/2026: "Sono diverse streghe, quindi hanno voci diverse"): parla quella che fa la cosa, altrimenti la più vicina;
+// una voce alla volta, mai una sopra l'altra (parla() ferma la voce di prima)
+let stregaChe = null;
+function qualeStrega() { let n = stregaChe; stregaChe = null; if (n == null) { let bd = 1e9; STREGHE.forEach((s, k) => { const d = s.g.position.distanceTo(omino.pos); if (d < bd) { bd = d; n = k; } }); } return 'strega' + (n || 0); }
+function dilloVoce(v, dur = 4000, chi) { if (chi === 'strega') chi = qualeStrega(); if (chi && volumeChi(chi) <= 0) return; parla(v, chi); clearTimeout(tFumC); fumetto.textContent = (chi === 'mercante' ? '🧔 ' : chi && (chi.startsWith('cittadino') || chi.startsWith('strega')) ? '💬 ' : '🔊 ') + v; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, dur); }   // troppo lontano: niente voce e niente fumetto
 const schermo = p => { const v = p.clone().project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 // le monete volano: dal mondo al contatore (guadagni) o dal contatore al banco (spendi); ognuna fa «tin»
 function guadagna(n, da, vere = n) { const [x0, y0] = schermo(da.clone().setY(da.y + 1.5)), r = moneteEl.getBoundingClientRect(), vola = Math.min(n, 10);
@@ -1797,7 +1805,21 @@ function geoUnita(mats, inst) { const id = mats.map(m => mats.indexOf(m)); if (i
   for (const u of [...new Set(id)]) { const s = idx.length; id.forEach((v, f) => { if (v === u) for (let n = 0; n < 6; n++) idx.push(src[f * 6 + n]); }); g.addGroup(s, idx.length - s, u); }
   g.setIndex(idx); geoFacce.set(k, g); return g; }
 // i pezzi a istanze si guardano una volta: facce unite; quelli piccoli (fiori, ciuffi, sassi) si nascondono da lontano, dove sono meno di un puntino
-function pesoNuovi() { scene.traverse(o => { if (!o.isMesh || pesoVisti.has(o)) return; pesoVisti.add(o);
+// il prato è fatto di cubetti: dove i quattro vicini sono alti uguale i lati stanno sotto terra e non si vedono, resta solo la faccia di sopra (5 volte meno triangoli)
+const geoSopra = [false, true].map(arr => { const g = geo.clone(); g.setIndex([...geo.index.array.slice(12, 18)]); g.clearGroups(); if (arr) g.addGroup(0, 6, 2); return g; });
+function pesoTerreno() { const col = new Map(), m4 = new THREE.Matrix4(), cc = new THREE.Color(), lotti = [], TT = ['prato', 'mare', 'acqua', 'collina'];
+  for (const o of scene.children) if (o.isInstancedMesh && TT.includes(o.userData.tipo) && (o.geometry === geo || o.geometry.parameters?.width === 1)) { lotti.push(o);
+    for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); const e = m4.elements; if (Math.abs(e[0] - 1) > 1e-3 || Math.abs(e[5] - 1) > 1e-3) continue; const k = Math.round(e[12]) + ',' + Math.round(e[14]), t = e[13] + .5; if (!col.has(k) || col.get(k) < t) col.set(k, t); } }
+  for (const o of lotti) { if (!['prato', 'mare'].includes(o.userData.tipo)) continue; const dentro = [], bordo = [];
+    for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); const e = m4.elements, x = Math.round(e[12]), z = Math.round(e[14]), t = e[13] + .5;
+      (Math.abs(e[0] - 1) < 1e-3 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => (col.get((x + a) + ',' + (z + b)) ?? -99) >= t - 1e-4) ? dentro : bordo).push(n); }
+    if (!dentro.length) continue; const arr = Array.isArray(o.material), im = new THREE.InstancedMesh(geoSopra[+arr], o.material, dentro.length);
+    dentro.forEach((n, k) => { o.getMatrixAt(n, m4); im.setMatrixAt(k, m4); if (o.instanceColor) { o.getColorAt(n, cc); im.setColorAt(k, cc); } });
+    bordo.forEach((n, k) => { o.getMatrixAt(n, m4); o.setMatrixAt(k, m4); if (o.instanceColor) { o.getColorAt(n, cc); o.setColorAt(k, cc); } });
+    o.count = bordo.length; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; o.computeBoundingSphere(); if (!bordo.length) o.visible = false;
+    im.computeBoundingSphere(); im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.userData = { ...o.userData }; im.renderOrder = o.renderOrder; scene.add(im); } }
+let pesoT0 = false;
+function pesoNuovi() { if (!pesoT0) { pesoT0 = true; pesoTerreno(); } scene.traverse(o => { if (!o.isMesh || pesoVisti.has(o)) return; pesoVisti.add(o);
   const gp = o.geometry.parameters, cubo1 = o.geometry === geo || (o.geometry.type === 'BoxGeometry' && gp.width === 1 && gp.height === 1 && gp.depth === 1 && gp.widthSegments === 1 && gp.heightSegments === 1 && gp.depthSegments === 1 && o.geometry.groups.length === 6);
   if (cubo1 && Array.isArray(o.material) && o.material.length === 6) o.geometry = geoUnita(o.material, o.isInstancedMesh && ['prato', 'acqua', 'mare'].includes(o.userData.tipo));
   if (o.isInstancedMesh && o.parent === scene && o.count) { if (!o.boundingSphere) o.computeBoundingSphere(); let mx = 0;
@@ -1810,6 +1832,7 @@ function pesoDistanze() { const f = scene.fog.far; for (let n = pesoLotti.length
 let pesoF = 0;
 function ciclo() { const dt = Math.min(orol.getDelta(), .05); tempo += dt;
   if (pesoF++ % 60 === 0) pesoNuovi(); if (pesoF % 6 === 0) pesoDistanze();
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = cam.position.distanceTo(controls.target) < 60 || pesoF % 3 === 0;   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su tre
   if (omino.o) {
     if (omino.saltone) { const s = omino.saltone; s.t += dt; const u = Math.min(1, s.t / .9); omino.pos.lerpVectors(s.da, s.a, u); omino.o.position.y = Math.sin(u * Math.PI) * 4.5;
       if (u >= 1) { omino.saltone = null; omino.o.position.y = 0; anima('idle'); suona('sfx_bump', .3, 1.2); } }
@@ -2228,19 +2251,19 @@ function nuovaStrega(n, i, j) { const s = personaggio(n % 2 ? 'female-a' : 'fema
     const mant = box8(s.g, .62, .9, .08, 0, .75, -.25, viola, ud); s.mantello = mant;
     const scopa = new THREE.Group(); scopa.position.set(.32, .5, .1); scopa.rotation.z = .25; s.g.add(scopa); box8(scopa, .06, 1.3, .06, 0, .3, 0, mt8(0x7a5230), ud); box8(scopa, .22, .32, .22, 0, -.42, 0, mt8(0xd8b060), ud); s.cappello = cap; });
   STREGHE.push(s); return s; }
-const FRASI_STREGA = ['Ih ih ih!', 'Chi osa disturbarmi?', 'Abracadabra!', 'Via, scimmiacce!', 'Ti trasformo in un rospo!'];
-function clicStrega(n) { const s = STREGHE[n]; if (!s) return 'strega'; window.gioco.registro.push('strega:' + n); s.g.lookAt(omino.pos.x, 0, omino.pos.z); s.o.rotation.y = 0;
+const FRASI_STREGA = ['Ih ih ih!', 'Chi osa disturbarmi?', 'Abracadabra!', 'Via di qui, scimmiacce dispettose!', 'Ti trasformo in un rospo!'];
+function clicStrega(n) { const s = STREGHE[n]; if (!s) return 'strega'; window.gioco.registro.push('strega:' + n); stregaChe = n; s.g.lookAt(omino.pos.x, 0, omino.pos.z); s.o.rotation.y = 0;
   dilloVoce(FRASI_STREGA[Math.floor(Math.random() * FRASI_STREGA.length)], 3000, 'strega'); risata(); s.anima('interact-right', true); setTimeout(() => s.anima('idle'), 1100); sbuffoViola(s.g.position, 10); return 'strega'; }
 // la scimmia si arrabbia: urla, salta e tira una banana (all'omino o a una strega)
 function scimmiaTira(an, chi) { if (an.zuffa || an.salto > 0 || (an.suAlbero && an.suAlbero.fase !== 'su')) return; an.cd = 5 + Math.random() * 5; const bersaglio = chi === 'omino' ? omino.pos : chi.g.position;
   an.giro = Math.atan2(bersaglio.x - an.pos.x, bersaglio.z - an.pos.z); urlo(); if (an.suAlbero) an.suAlbero.hop = .35; else { an.percorso = []; an.salto = .3; an.altezza = .8; an.giri = 0; }
   setTimeout(() => tiraBanana(an.pos.clone().setY(an.o.position.y), () => chi === 'omino' ? omino.pos : chi.g.position, () => {
     if (chi === 'omino') { bonk(); omino.testa = 1; stelline(); suona('sfx_bump', .4, .8); if (!C8.banana) { C8.banana = 1; salvaC8(); dilloVoce('Le scimmie tirano banane! Scappa!', 4000); } }
-    else { bonk(); chi.anima('emote-no', true); stelleSu(chi.g.position, 1.2); setTimeout(() => { if (performance.now() - tStrega > 7000) { tStrega = performance.now(); dilloVoce('Brutta scimmia!', 2500, 'strega'); } chi.g.lookAt(an.pos.x, 0, an.pos.z); chi.anima('interact-right', true); sbuffoViola(an.pos, 12);
+    else { bonk(); chi.anima('emote-no', true); stelleSu(chi.g.position, 1.2); setTimeout(() => { if (performance.now() - tStrega > 7000) { tStrega = performance.now(); stregaChe = chi.n; dilloVoce('Brutta scimmia!', 2500, 'strega'); } chi.g.lookAt(an.pos.x, 0, an.pos.z); chi.anima('interact-right', true); sbuffoViola(an.pos, 12);
       if (an.salto <= 0) { an.salto = 1; an.altezza = 2.4; an.giri = 1; urlo(); } setTimeout(() => chi.anima('idle'), 1100); }, 900); } }), 350); }
 REAZIONI.monkey = an => scimmiaTira(an, 'omino');
 // la zuffa: scimmia e strega spariscono in una nuvola di polvere morbida con stelle, banane e il cappello che vola; poi escono storditi
-function zuffa(an, s) { an.zuffa = s.zuffa = true; an.percorso = []; s.percorso = []; const c = an.pos.clone().lerp(s.g.position, .5); dilloVoce('Adesso ti sistemo io!', 2500, 'strega'); urlo();
+function zuffa(an, s) { an.zuffa = s.zuffa = true; an.percorso = []; s.percorso = []; const c = an.pos.clone().lerp(s.g.position, .5); stregaChe = s.n; dilloVoce('Adesso ti sistemo io!', 2500, 'strega'); urlo();
   setTimeout(() => { an.o.visible = false; s.g.visible = false; let t = 0, prossimo = 0; const nuvola = [];
     for (let k = 0; k < 14; k++) { const sp = sbuffo(1, k % 2 ? 0xe8dcc0 : 0xffffff); sp.scale.setScalar(2.2); scene.add(sp); nuvola.push({ sp, a: k / 14 * Math.PI * 2 }); }
     effetti.push(dt => { t += dt; nuvola.forEach((q, k) => { const a = q.a + t * 5; q.sp.position.set(c.x + Math.cos(a) * .9, 1 + Math.sin(t * 13 + k) * .45, c.z + Math.sin(a) * .6); q.sp.scale.setScalar(2.1 + Math.sin(t * 9 + k) * .4); });
@@ -2351,7 +2374,7 @@ function cappelloVola(s) { const c = s.cappello; if (!c) return; let t = 0; effe
 // l'esperimento della strega: ingrediente nel pentolone, schizzo, magia sulla scimmia (o puff e cappello che vola)
 let espCd = PENT8 ? 3 : 12, espIn = 0, tStregaP = 0;
 const parlaStrega = (v, d = 2600) => { if (vicinoPent(26) && performance.now() - tStregaP > 5000) { tStregaP = performance.now(); dilloVoce(v, d, 'strega'); } };
-function buttaDentro(s, ingr = Object.keys(INGR)[Math.floor(Math.random() * 4)]) { espIn = 6; window.gioco.registro.push('pentolone:butta-' + ingr);
+function buttaDentro(s, ingr = Object.keys(INGR)[Math.floor(Math.random() * 4)]) { espIn = 6; stregaChe = s.n;   // parla la strega che butta l'ingrediente window.gioco.registro.push('pentolone:butta-' + ingr);
   s.g.lookAt(PX, 0, PZ); s.anima('interact-right', true); parlaStrega(FRASI_PENT[ingr]);
   setTimeout(() => { const o = INGR[ingr](); lancia(o, s.g.position, () => { const col = COL_INGR[ingr]; schizzo(col);
     setTimeout(() => { const sc = scimmiaVicina(); for (let k = 0; k < 8; k++) setTimeout(() => fumoP(col, 1.4), k * 60);
@@ -2435,6 +2458,322 @@ window.gioco = { omino, libero, cammina, cellaOmino, clic, colpo, bersaglio, cam
 Object.assign(window.gioco, { pent, PENT, clicPentolone, mescolaP, buttaDentro, trasforma, magiaGrande, quizP: () => quizP, SCIMMIE, STREGHE, clicStrega, zuffa, scimmiaTira, cittadini, clicCittadino, FRASI_CITT, renderer, KEY, terraK, costa, foresta, deserto, trova, piuVicina, vai, I0, I1, J0, J1 });
 Object.assign(window.gioco, { vesp, clicVesp, travolgi8, C8, carro8, parti8, clicCarro8, vendiPesce, mercante8 });
 Object.assign(window.gioco, { CARTELLI, gruppiCartelli, scena: scene, mercante, bancoG, M, clicBanco, apriMercato, guadagna, vetrina, piazzaQui, clicLampione, MAC, azioneMerce, aggPaneBanco });
+
+// ---------- settimana 9: la gelateria rosa (mini-PDF approvato dall'utente 27/11/2026: «La settimana 9 va bene") ----------
+// Fuori: casetta a mattoni rosa (scelta A) alle caselle 69-73 per 6-10, porta a sud verso la strada del mercante, cono gigante sul tetto.
+// Dentro: una scena a parte, come una stanza: il gelataio è l'avatar del bambino, i clienti sono la gente della città col fumetto del gelato,
+// al 4° cliente arriva lo scienziato (utente 27/11/2026: «levagli la barba e i baffi… semplicemente uno scienziato»), ogni 3 clienti il robot
+// vuole un gelato libero e fa una cosa buffa; dopo lo scienziato i gusti col lucchetto si comprano con le monete del mercato; dopo 8 clienti si chiude.
+const G_CHIAVE = 'citta-gelateria';
+const G = { giorno: '', oggi: 0, sbloccati: {}, scienziato: false, invito: false, totale: 0 };
+try { Object.assign(G, JSON.parse(localStorage.getItem(G_CHIAVE) || '{}')); } catch (e) {}
+const salvaG = () => { try { localStorage.setItem(G_CHIAVE, JSON.stringify(G)); } catch (e) {} };
+const clientiOggi = () => { if (G.giorno !== oggi()) { G.giorno = oggi(); G.oggi = 0; salvaG(); } return G.oggi; };
+const chiusaG = () => clientiOggi() >= 8;
+const FRASI_GEL = { invito: 'È aperta la gelateria!', fumetto: 'Il cliente vuole il gelato del fumetto.', pezzi: 'Clicca i pezzi qui sotto, dal basso in alto.', aiuto: 'Prova questo!',
+  scienziato: 'Arriva lo scienziato!', nuovi: 'Ci sono gusti nuovi! Si comprano con le monete.', robot: 'Il robot vuole un gelato. Fallo come vuoi tu!', robot2: 'Tocca al robot!',
+  dai: 'Dai il gelato al robot', fragola: 'Fragola, tre monete.', panna: 'Panna, quattro monete.', ciliegia: 'Ciliegia, cinque monete.', poche: 'Servono più monete.',
+  basta: 'Per oggi basta gelati!', chiusa: 'La gelateria è chiusa. Torna domani!', esci: 'Esci dalla gelateria', cartello: 'Adesso vai al cartello!',
+  cono: 'Cono', menta: 'Menta', cioccolato: 'Cioccolato', fragolaN: 'Fragola', pannaN: 'Panna', ciliegiaN: 'Ciliegia', nuovo: 'Hai un gusto nuovo!' };
+const FRASI_G = new Set(Object.values(FRASI_GEL));
+const PEZZI = { cono: { glb: 'ice-cream-cne', s: 1.7 }, menta: { glb: 'ice-cream-scoop-mint', s: 1.5 }, cioccolato: { glb: 'ice-cream-scoop-chocolate', s: 1.5 },
+  fragola: { glb: 'strawberry', s: 1.5, prezzo: 3 }, panna: { glb: 'whipped-cream', s: 1.5, prezzo: 4 }, ciliegia: { glb: 'cherries', s: 1.4, prezzo: 5 } };
+const ICO_PZ = { cono: 'ice-cream-cne', menta: 'ice-cream-scoop-mint', cioccolato: 'ice-cream-scoop-chocolate', fragola: 'strawberry', panna: 'whipped-cream', ciliegia: 'cherries' };
+const haPezzo = n => !PEZZI[n].prezzo || !!G.sbloccati[n];
+const GR = { dentro: false, gen: 0, cliente: null, ordine: [], fatti: 0, err: 0, attesa: false, turno: '', aggiunti: [], fermo: 0, nuovi: [], ultimo: '', invitoDetto: false, aiutoDetto: false };
+
+// ----- fuori: la casetta a mattoni rosa -----
+const GEL = [69, 6, 73, 10], GIC = 71, GDAV = [71, 11], FINESTRE_G = [];
+for (let i = GEL[0]; i <= GEL[2]; i++) for (let j = GEL[1]; j <= GEL[3]; j++) {
+  const bordo = i === GEL[0] || i === GEL[2] || j === GEL[1] || j === GEL[3];
+  if (!bordo) { for (let y = 0; y < 4; y++) occCitta.add(`${i},${j},${y}`); }
+  else for (let y = 0; y < 4; y++) {
+    if (j === GEL[3] && i === GIC && y < 2) { occCitta.add(`${i},${j},${y}`); continue; }   // la porta
+    if (j === GEL[3] && (i === GIC - 1 || i === GIC + 1) && (y === 1 || y === 2)) { occCitta.add(`${i},${j},${y}`); FINESTRE_G.push([i, j, y]); continue; }   // le finestre: vetro vero, dietro la tenda crema
+    bc(i, j, y, 'mattoni_rosa'); }
+  bc(i, j, 4, 'lana_rosa'); }
+chiudiLottiC(); aggiornaLibero();
+const gelFuori = new THREE.Group(); scene.add(gelFuori);
+const boxG = (par, w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; par.add(b); return b; };
+const matTex = n => new THREE.MeshLambertMaterial({ map: tex(n) });
+{ const vetro = new THREE.MeshLambertMaterial({ map: tex('glass_frame'), transparent: true, alphaTest: .1 }), tenda = matTex('lana_crema');
+  for (const [i, j, y] of FINESTRE_G) { boxG(gelFuori, 1, 1, 1, wx(i), y + .5, wx(j), vetro); boxG(gelFuori, .92, .92, .08, wx(i), y + .5, wx(j) - .3, tenda); } }
+const portaFuori = boxG(gelFuori, .9, 1.9, .12, wx(GIC), .95, wx(GEL[3]) + .3, new THREE.MeshLambertMaterial({ color: 0x2a9d7c }));
+{ const ob = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .1, 12), new THREE.MeshLambertMaterial({ color: 0xcfe8ff })); ob.rotation.x = Math.PI / 2; ob.position.set(wx(GIC), 1.4, wx(GEL[3]) + .38); gelFuori.add(ob); }
+// tenda a righe rosse e crema sopra porta e finestre
+const matRiga = [new THREE.MeshLambertMaterial({ map: tex('lana_rosa'), color: 0xd9487a }), matTex('lana_crema')];
+for (let i = GEL[0]; i <= GEL[2]; i++) { const t = boxG(gelFuori, 1, .3, 1.3, wx(i), 3.1, wx(GEL[3]) + .9, matRiga[i % 2 ? 0 : 1]); t.rotation.x = .25; }
+// il cono gigante a cubetti sul tetto: cialda, pallina rosa, pallina crema, ciliegia
+const conoG = new THREE.Group(); conoG.position.set(wx(GIC), 5, wx(8)); gelFuori.add(conoG);
+const matCono = [matTex('sand'), matTex('sand'), matTex('lana_rosa'), matTex('lana_crema'), matTex('cotton_red')];
+[[.8, 1, .5], [1.3, .6, 1.3], [2, 1.2, 2.2], [1.4, .6, 3.1], [.55, .55, 3.68]].forEach(([s, h, y], k) => boxG(conoG, s, h, s, 0, y, 0, matCono[k]));
+// zona di clic grande quanto la casa
+const presaGel = new THREE.Mesh(geo, matPresaC); presaGel.scale.set(5.2, 5.4, 5.2); presaGel.position.set(wx(GIC), 2.7, wx(8)); presaGel.userData = { tipo: 'gelateria' }; gelFuori.add(presaGel);
+// saracinesca chiusa con la luna, quando per oggi i clienti sono finiti
+const sara = new THREE.Group(); sara.visible = false; gelFuori.add(sara);
+for (let k = 0; k < 6; k++) boxG(sara, 1, .32, .08, wx(GIC), .16 + k * .33, wx(GEL[3]) + .52, new THREE.MeshLambertMaterial({ color: k % 2 ? 0x7d878c : 0x9aa4a8 }));
+const lunaFuori = sbuffo(1, 0xfff3a0); lunaFuori.scale.set(.6, .6, 1); lunaFuori.position.set(wx(GIC), 2.4, wx(GEL[3]) + .6); sara.add(lunaFuori);
+// l'invito: anello giallo sopra la porta, il cono gira e brilla
+const anelloGel = new THREE.Mesh(new THREE.RingGeometry(.55, .78, 32), new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, side: THREE.DoubleSide }));
+anelloGel.position.set(wx(GIC), 2.55, wx(GEL[3]) + .75); anelloGel.visible = false; anelloGel.raycast = () => {}; gelFuori.add(anelloGel);
+
+// ----- dentro: la stanza rosa (una scena a parte) -----
+const sceneG = new THREE.Scene(); sceneG.background = new THREE.Color(0xf7e6ee);
+sceneG.add(new THREE.HemisphereLight(0xffffff, 0xd8b8c8, 2.1));
+const soleG = new THREE.DirectionalLight(0xffffff, 1.5); soleG.position.set(5, 12, -7); soleG.castShadow = true; soleG.shadow.mapSize.set(1024, 1024);
+Object.assign(soleG.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, far: 40 }); sceneG.add(soleG);
+const camG = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .05, 100);
+const POSA_CAM = () => { const largo = innerWidth / innerHeight < 1.4; camG.position.set(.2, largo ? 9 : 7.6, largo ? -12 : -9.6); camG.lookAt(-.1, .7, 1.5); };
+POSA_CAM();
+let stanzaFatta = false;
+const mixG = [], camminaG = [];
+const glG = new GLTFLoader();
+function persG(nome, x, z, ry, dati = {}) { const p = { g: new THREE.Group(), az: {}, ora: null, nome }; p.g.position.set(x, 0, z); p.g.rotation.y = ry; sceneG.add(p.g);
+  p.anima = (n, una) => { const a = p.az[n]; if (!a) return; if (p.ora && p.ora !== a) p.ora.fadeOut(.15); a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = !!una; a.fadeIn(.15).play(); p.ora = a; };
+  p.pronto = glG.loadAsync(A + 'omini/character-' + nome + '.glb').then(gl => { const o = gl.scene; o.scale.setScalar(2.3); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.userData = { ...dati }; } }); p.g.add(o); p.o = o;
+    p.mixer = new THREE.AnimationMixer(o); mixG.push(p.mixer); for (const c of gl.animations) p.az[c.name] = p.mixer.clipAction(c); p.anima('idle'); return p; });
+  return p; }
+function viaG(p) { if (!p) return; sceneG.remove(p.g); const k = mixG.indexOf(p.mixer); if (k >= 0) mixG.splice(k, 1); const c = camminaG.indexOf(p); if (c >= 0) camminaG.splice(c, 1); }
+// cammina lungo i punti, poi chiama poi()
+function percorsoG(p, punti, poi) { p.percorso = punti.map(([x, z]) => new THREE.Vector3(x, 0, z)); p.poi = poi; p.anima('walk'); if (!camminaG.includes(p)) camminaG.push(p); }
+const cacheCibo = {};
+const cibo = n => (cacheCibo[n] ||= glG.loadAsync(A + 'cibo/' + n + '.glb').then(gl => { gl.scene.traverse(m => { if (m.isMesh) m.castShadow = true; }); const b = new THREE.Box3().setFromObject(gl.scene); return { o: gl.scene, h: b.max.y - b.min.y, y0: b.min.y }; }));
+async function pezzo3D(n) { const P = PEZZI[n], c = await cibo(P.glb), o = c.o.clone(); o.scale.setScalar(P.s); return { o, h: c.h * P.s, y0: c.y0 * P.s, n }; }
+// lo scienziato: personaggio Kenney male-e (occhiali, camicia bianca, niente barba), camice bianco aperto e una provetta verde in mano
+function vestiScienziato(o) { const bianco = new THREE.MeshLambertMaterial({ color: 0xf4f4f0 });
+  const busto = o.getObjectByName('torso'); if (busto) { const cm = (x, y, z, sx, sy, sz) => { const k = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), bianco); k.position.set(x, y, z); k.castShadow = true; busto.add(k); };
+    cm(-.11, .1, .02, .13, .27, .27); cm(.11, .1, .02, .13, .27, .27); cm(0, .1, -.08, .34, .27, .1); cm(-.12, -.06, .03, .12, .1, .26); cm(.12, -.06, .03, .12, .1, .26); }
+  for (const n of ['arm-left', 'arm-right']) { const br = o.getObjectByName(n); if (!br) continue; const m = new THREE.Mesh(new THREE.BoxGeometry(.16, .3, .18), bianco); m.position.set(0, -.13, 0); m.castShadow = true; br.add(m); }
+  const mano = o.getObjectByName('arm-right'); if (mano) { const g = new THREE.Group(); g.position.set(-.02, -.3, .16); mano.add(g);
+    const pz = (y, sx, sy, col, em) => { const k = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sx), new THREE.MeshLambertMaterial({ color: col, emissive: em || 0 })); k.position.y = y; k.castShadow = true; g.add(k); };
+    pz(0, .12, .3, 0xeaf6ff); pz(-.04, .125, .2, 0x2fd35c, 0x157a2c); pz(.18, .1, .07, 0x8a5a2b); return g; } return null; }
+let gelataio = null, robotG = null;
+const ROBOT_CASA = [2.9, -1.4], BANCO_Z = -.5, CLIENTE = [-.6, .95], PORTA_G = [-2, 4.2], GELATO_POS = new THREE.Vector3(.15, 1, BANCO_Z);
+let gelatoG = new THREE.Group(), altezzaG = 0, pezziG = [];
+function nuovoGelato() { if (gelatoG.parent) gelatoG.parent.remove(gelatoG); gelatoG = new THREE.Group(); gelatoG.position.copy(GELATO_POS); sceneG.add(gelatoG); altezzaG = 0; pezziG = []; }
+function faiStanza() { if (stanzaFatta) return; stanzaFatta = true;
+  const lot = {}, bg = (x, y, z, top, side) => (lot[top + '|' + (side || top)] ||= []).push([x, y, z]);
+  for (let x = -4; x <= 4; x++) for (let z = -3; z <= 5; z++) bg(x, -1, z, (x + z) & 1 ? 'lana_rosa' : 'lana_crema');
+  for (let x = -4; x <= 4; x++) for (let y = 0; y < 4; y++) if (!(x === -2 && y < 2)) bg(x, y, 5, 'mattoni_rosa');
+  for (let z = -1; z <= 4; z++) for (let y = 0; y < 4; y++) { bg(-4, y, z, 'mattoni_rosa'); bg(4, y, z, 'mattoni_rosa'); }
+  for (let x = -2; x <= 2; x++) bg(x, 0, BANCO_Z, 'lana_crema', 'wood');
+  const d = new THREE.Object3D(); for (const k in lot) { const [t, s] = k.split('|'), a = lot[k], im = new THREE.InstancedMesh(geo, mat3(t, s), a.length);
+    a.forEach(([x, y, z], n) => { d.position.set(x, y + .5, z); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.castShadow = im.receiveShadow = true; sceneG.add(im); }
+  boxG(sceneG, .9, 1.9, .12, -2, .95, 4.45, new THREE.MeshLambertMaterial({ color: 0x2a9d7c }));
+  { const ob = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .12, 12), new THREE.MeshLambertMaterial({ color: 0xcfe8ff })); ob.rotation.x = Math.PI / 2; ob.position.set(-2, 1.4, 4.38); sceneG.add(ob); }
+  // la macchina del gelato: cassa crema e rosa coi tre beccucci colorati
+  { const m = boxG(sceneG, 1.2, 1.6, 1.2, -3, .8, BANCO_Z, [matTex('mattoni_rosa'), matTex('mattoni_rosa'), matTex('lana_crema'), matTex('lana_crema'), matTex('mattoni_rosa'), matTex('mattoni_rosa')]);
+    [0xf28cb1, 0x3fbf7f, 0x7a4a2a].forEach((c, k) => boxG(sceneG, .25, .45, .25, -3.35 + k * .35, 1.75, BANCO_Z - .4, new THREE.MeshLambertMaterial({ color: c }))); }
+  // la mensola coi coni sul muro
+  boxG(sceneG, .6, .15, 4, 3.2, 2.27, 1.5, matTex('wood'));
+  for (let k = 0; k < 4; k++) cibo(k % 2 ? 'ice-cream-cup' : 'ice-cream-cne').then(c => { const o = c.o.clone(); o.scale.setScalar(1.4); o.position.set(3.2, 2.35 - c.y0 * 1.4, k); sceneG.add(o); });
+  robotG = persG('robot', ...ROBOT_CASA, Math.PI - .5, { tipoG: 'robot' });
+  nuovoGelato(); }
+function mettiGelataio() { const n = omino.nome || 'female-b'; if (gelataio && gelataio.nome === n) return; viaG(gelataio); gelataio = persG(n, 1.05, -1.75, -.35, { tipoG: 'gelataio' }); }
+
+// ----- la barra dei pezzi, il fumetto del cliente, la porta per uscire -----
+{ const st = document.createElement('style'); st.textContent = `
+body.gel #zaino,body.gel #striscia,body.gel #cartellone,body.gel .frecciaDom,body.gel .freccia8,body.gel #maestro,body.gel #casetta,body.gel #fumetto,body.gel #ricettaP,body.gel #pesci8{display:none!important}
+body.gel #monete,body.gel #stelle{display:flex!important}
+#gelBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:12px;background:rgba(44,44,44,.92);border-radius:18px;padding:12px 16px 22px;z-index:7;user-select:none;align-items:center}
+body.gel #gelBar{display:flex}
+#gelBar .pz{position:relative;width:80px;height:80px;border-radius:16px;background:#ffd9e6;border:5px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .12s}
+#gelBar .pz:hover{transform:translateY(-3px)}#gelBar .pz img{width:60px;height:60px;pointer-events:none}
+#gelBar .pz.sel{border-color:#FFC300}#gelBar .pz.ok{background:#2f9e4f}#gelBar .pz.err{background:#e03a3a;animation:trema .4s}
+#gelBar .pz.aiuto{border-color:#FFC300;animation:luce .8s ease-in-out infinite;transform:scale(1.12)}
+#gelBar .pz.chiuso{background:#cfe9ff}#gelBar .pz.basta{border-color:#FFC300;animation:luce 1s ease-in-out infinite}#gelBar .pz.nascosto{display:none}
+#gelBar .pz .luc{position:absolute;right:-10px;top:-12px;width:32px;height:32px;image-rendering:pixelated}
+#gelBar .pz .pal{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);display:flex;gap:2px}
+#gelBar .pz .pal i{display:block;width:11px;height:11px;border-radius:50%;background:#FFC300;border:2px solid #7a4a00}#gelBar .pz .pal i.manca{background:#9a9a9a;border-color:#555}
+#gelBar .dai{display:none;width:96px;height:80px;border-radius:16px;background:#2ea84f;border:5px solid #9be3ae;box-sizing:border-box;cursor:pointer;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#gelBar .dai svg{width:56px;height:56px;pointer-events:none}#gelBar .dai.su{display:flex;opacity:.35;pointer-events:none}#gelBar .dai.su.acceso{opacity:1;pointer-events:auto;border-color:#FFC300;animation:luce 1s ease-in-out infinite}
+#gelFum{position:fixed;z-index:6;display:none;transform:translate(-50%,-100%);background:#fff;border:4px solid #2C2C2C;border-radius:20px;padding:6px 8px;flex-direction:column-reverse;align-items:center;pointer-events:none}
+#gelFum:after{content:'';position:absolute;left:50%;bottom:-16px;margin-left:-11px;border:11px solid transparent;border-top:13px solid #2C2C2C}
+#gelFum .f{position:relative;width:50px;height:46px;display:flex;align-items:center;justify-content:center}#gelFum .f img{width:50px;height:50px}
+#gelFum .f.fatto:after{content:'✓';position:absolute;right:-12px;top:6px;width:22px;height:22px;border-radius:50%;background:#2f9e4f;color:#fff;font:900 15px/22px Arial;text-align:center}
+#gelEsci{position:fixed;right:14px;top:14px;width:70px;height:70px;border-radius:18px;background:#FFC300;border:5px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.3);display:none;cursor:pointer;z-index:7;align-items:center;justify-content:center;box-sizing:border-box}
+#gelEsci svg{width:44px;height:44px;pointer-events:none}body.gel #gelEsci{display:flex}
+#gelSara{position:fixed;inset:0;z-index:13;display:flex;background:repeating-linear-gradient(#9aa4a8 0 28px,#7d878c 28px 32px);transform:translateY(-102%);transition:transform 1.4s ease-in;align-items:center;justify-content:center;pointer-events:none}
+#gelSara.giu{transform:none;pointer-events:auto}#gelSara svg{width:170px;height:170px}
+#gelVelo{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;transition:opacity .3s}`; document.head.appendChild(st); }
+const barEl = document.createElement('div'); barEl.id = 'gelBar'; document.body.appendChild(barEl);
+const fumEl = document.createElement('div'); fumEl.id = 'gelFum'; document.body.appendChild(fumEl);
+const esciEl = document.createElement('button'); esciEl.id = 'gelEsci'; esciEl.title = ''; esciEl.innerHTML = '<svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="12" height="19" rx="1.2" fill="#2a9d7c" stroke="#2C2C2C" stroke-width="1.6"/><circle cx="14" cy="12.5" r="1.3" fill="#FFC300"/><path d="M19 12h4m-2-2 2 2-2 2" stroke="#2C2C2C" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'; document.body.appendChild(esciEl);
+const saraEl = document.createElement('div'); saraEl.id = 'gelSara'; saraEl.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2c3e6b"/><path d="M15.5 5.5a7 7 0 1 0 3 10.5 6 6 0 1 1-3-10.5z" fill="#ffe38a"/></svg>'; document.body.appendChild(saraEl);
+const veloEl = document.createElement('div'); veloEl.id = 'gelVelo'; document.body.appendChild(veloEl);
+const ORDINE_BAR = ['cono', 'menta', 'cioccolato', 'fragola', 'panna', 'ciliegia'];
+const slotG = {};
+for (const n of ORDINE_BAR) { const d = document.createElement('div'); d.className = 'pz'; d.dataset.n = n; d.innerHTML = `<img src="${A}icone/${ICO_PZ[n]}.png">` + (PEZZI[n].prezzo ? `<img class="luc" src="${A}icone/lock_yellow.png"><span class="pal">${'<i></i>'.repeat(PEZZI[n].prezzo)}</span>` : '');
+  d.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); clicPezzo(n); }); barEl.appendChild(d); slotG[n] = d; }
+const daiEl = document.createElement('div'); daiEl.className = 'dai'; daiEl.dataset.n = 'dai';
+daiEl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 15c2-1 4-1 6 0l5 1c1 .2 1 1.6 0 1.8l-4-.3M2 21l3-1h7l7-4c1-.6.3-2-.8-1.6L13 16" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 3l3 8 3-8z" fill="#e8b878" stroke="#fff" stroke-width="1"/><circle cx="17" cy="3.5" r="2.6" fill="#ff9ec4" stroke="#fff" stroke-width="1"/></svg>';
+daiEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); daiRobot(); }); barEl.appendChild(daiEl);
+esciEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); esciGel(); });
+function aggBar() { for (const n of ORDINE_BAR) { const d = slotG[n], P = PEZZI[n], chiuso = !!P.prezzo && !G.sbloccati[n];
+    d.classList.toggle('nascosto', !!P.prezzo && !G.scienziato); d.classList.toggle('chiuso', chiuso); d.classList.toggle('basta', chiuso && M.monete >= P.prezzo);
+    d.querySelectorAll('.luc,.pal').forEach(x => x.style.display = chiuso ? '' : 'none'); } }
+const lampeggia = (d, c) => { d.classList.remove('ok', 'err'); void d.offsetWidth; d.classList.add(c); setTimeout(() => d.classList.remove(c), 450); };
+function selPezzo(n) { for (const k in slotG) slotG[k].classList.toggle('sel', k === n); }
+function togliAiuto() { for (const k in slotG) slotG[k].classList.remove('aiuto'); }
+function disegnaFumetto() { fumEl.innerHTML = GR.ordine.map((n, k) => `<div class="f${k < GR.fatti ? ' fatto' : ''}"><img src="${A}icone/${ICO_PZ[n]}.png"></div>`).join(''); fumEl.style.display = GR.ordine.length ? 'flex' : 'none'; }
+// le etichette: passando sopra (e col clic destro) il nome del pezzo e la voce
+let gelDetto = '';
+function etichettaG(el, voce) { const d = el && el.closest && el.closest('#gelBar .pz, #gelBar .dai'); if (!d) return false; const n = d.dataset.n;
+  const t = n === 'dai' ? FRASI_GEL.dai : PEZZI[n].prezzo && !G.sbloccati[n] ? FRASI_GEL[n] : FRASI_GEL[PEZZI[n].prezzo ? n + 'N' : n];
+  const q = d.getBoundingClientRect(); etEl.textContent = t; etEl.style.transform = ''; etEl.style.left = (q.left + q.width / 2) + 'px'; etEl.style.top = (q.top - 14) + 'px'; etEl.style.display = 'block';
+  if (voce || gelDetto !== n) { gelDetto = n; parla(t); } return true; }
+barEl.addEventListener('pointerover', e => { if (e.pointerType !== 'touch' && !etichettaG(e.target)) { etEl.style.display = 'none'; gelDetto = ''; } });
+barEl.addEventListener('pointerleave', () => { etEl.style.display = 'none'; gelDetto = ''; });
+barEl.addEventListener('contextmenu', e => { if (etichettaG(e.target, true)) e.preventDefault(); });
+NOMI_HUD.gelEsci = () => FRASI_GEL.esci;
+// dentro la gelateria si sentono solo le frasi della gelateria (le altre del mondo restano fuori)
+const parlaVecchia9 = parla; parla = function (t, chi) { if (GR.dentro && !FRASI_G.has(t)) return; return parlaVecchia9(t, chi); };
+const dilloVecchio9 = dilloVoce; dilloVoce = function (v, dur, chi) { if (GR.dentro && !FRASI_G.has(v)) return; return dilloVecchio9(v, dur, chi); };
+
+// ----- monete, cuori, bolle -----
+const schermoG = p => { const v = p.clone().project(camG); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+function guadagnaG(n, da) { const [x0, y0] = schermoG(da), r = moneteEl.getBoundingClientRect();
+  for (let k = 0; k < n; k++) { const im = document.createElement('img'); im.src = URL_MONETA; im.className = 'volante'; im.style.left = x0 + 'px'; im.style.top = y0 + 'px'; document.body.appendChild(im);
+    setTimeout(() => { im.style.left = (r.left + 20) + 'px'; im.style.top = (r.top + 20) + 'px'; im.style.transform = 'translate(-50%,-50%) scale(.6)'; }, 60 + k * 200);
+    setTimeout(() => { im.remove(); suona('sfx_coin', .35, 1.4 + k * .06); M.monete++; salvaM(); aggiornaMonete(); aggBar(); moneteEl.classList.remove('batte'); void moneteEl.offsetWidth; moneteEl.classList.add('batte'); }, 900 + k * 200); } }
+function spendiG(n, el) { return new Promise(fatto => { const r = moneteEl.getBoundingClientRect(), q = el.getBoundingClientRect();
+  for (let k = 0; k < n; k++) { const im = document.createElement('img'); im.src = URL_MONETA; im.className = 'volante'; im.style.left = (r.left + 20) + 'px'; im.style.top = (r.top + 20) + 'px'; document.body.appendChild(im);
+    setTimeout(() => { M.monete--; aggiornaMonete(); im.style.left = (q.left + q.width / 2) + 'px'; im.style.top = (q.top + q.height / 2) + 'px'; im.style.transform = 'translate(-50%,-50%) scale(.5)'; }, 60 + k * 200);
+    setTimeout(() => { im.remove(); suona('sfx_coin', .35, 1.2 - k * .05); if (k === n - 1) { salvaM(); fatto(); } }, 900 + k * 200); } }); }
+const texCuore = tl.load(A + 'icone/heart.png'); texCuore.colorSpace = THREE.SRGBColorSpace;
+function cuori(pos, n = 4) { for (let k = 0; k < n; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCuore, transparent: true, depthWrite: false })); s.scale.setScalar(.45); sceneG.add(s);
+  const x0 = pos.x + (Math.random() - .5) * 1, z0 = pos.z, d = k * .15; let t = -d; effetti.push(dt => { t += dt; if (t < 0) { s.visible = false; return true; } s.visible = true; s.position.set(x0 + Math.sin(t * 6 + k) * .15, pos.y + t * 1.4, z0); s.material.opacity = 1 - t / 1.3; if (t > 1.3) { sceneG.remove(s); return false; } return true; }); } }
+function sbuffiG(pos, col, n = 8, su = 1.2, lato = 0) { for (let k = 0; k < n; k++) { const s = sbuffo(.9, col); s.scale.setScalar(.25); sceneG.add(s); const ritardo = k * .12; let t = -ritardo;
+  effetti.push(dt => { t += dt; if (t < 0) { s.visible = false; return true; } s.visible = true; s.position.set(pos.x + lato * t * .8 + Math.sin(t * 7 + k) * .08, pos.y + t * su, pos.z); s.scale.setScalar(.25 + t * .5); s.material.opacity = .9 * (1 - t / 1.1); if (t > 1.1) { sceneG.remove(s); return false; } return true; }); } }
+const testaG = (p, y = 2.55) => p.g.position.clone().setY(y);
+const dinDon = () => { tono(880, 880, .35, 'sine', .3); tono(660, 660, .5, 'sine', .3, .35); };
+const dopoG = (ms, f) => { const g = GR.gen; setTimeout(() => { if (g === GR.gen && GR.dentro) f(); }, ms); };
+
+// ----- i clienti -----
+const CLIENTI = ['worker', 'male-c', 'female-c', 'male-a', 'female-e', 'female-a', 'female-d', 'male-f', 'female-f'];
+const caso = a => a[Math.floor(Math.random() * a.length)];
+function ordinePer(n) { if (n === 1) return ['cono', 'menta']; if (n === 2) return ['cono', 'cioccolato']; if (n === 3) return ['cono', 'menta', 'cioccolato'];
+  if (n === 4 && !G.scienziato) return ['cono', 'menta', 'cioccolato', 'menta'];
+  const gusti = ['menta', 'cioccolato'], sopra = ['fragola', 'panna'].filter(haPezzo), nuovo = GR.nuovi.shift();   // un gusto appena comprato va nel gelato del cliente dopo
+  const cil = haPezzo('ciliegia') && (nuovo === 'ciliegia' || Math.random() < .4), o = ['cono', caso(gusti)];
+  if (nuovo && nuovo !== 'ciliegia') o.push(nuovo);
+  const max = Math.max(n === 4 ? 4 : 2 + Math.floor(Math.random() * 3), o.length + (cil ? 1 : 0));
+  while (o.length < max - (cil ? 1 : 0)) o.push(sopra.length && Math.random() < .4 ? caso(sopra) : caso(gusti));
+  if (cil) o.push('ciliegia'); return o; }
+function prossimo() { if (!GR.dentro) return; if (clientiOggi() >= 8) return chiudiGel();
+  const n = G.oggi + 1; if (GR.robotDovuto) { GR.robotDovuto = false; return turnoRobot(); }
+  const scienziato = n === 4, nome = scienziato ? 'male-e' : caso(CLIENTI.filter(c => c !== omino.nome && c !== GR.ultimo)); GR.ultimo = nome;
+  const p = persG(nome, ...PORTA_G, Math.PI, { tipoG: 'cliente' }); p.scienziato = scienziato; GR.cliente = p; GR.turno = 'cliente'; dinDon();
+  p.pronto.then(() => { if (scienziato) { p.provetta = vestiScienziato(p.o); dopoG(300, () => dilloVoce(FRASI_GEL.scienziato)); }
+    percorsoG(p, [[PORTA_G[0], 2.4], CLIENTE], () => { p.g.rotation.y = Math.PI; p.anima('idle'); arrivaCliente(n); }); }); }
+function arrivaCliente(n) { GR.ordine = ordinePer(n); GR.fatti = 0; GR.err = 0; GR.attesa = true; GR.fermo = 0; GR.aiutoDetto = false; disegnaFumetto(); nuovoGelato(); selPezzo(null); togliAiuto();
+  if (!G.totale && n === 1) { dopoG(400, () => dilloVoce(FRASI_GEL.fumetto, 3000)); dopoG(3300, () => { if (GR.attesa && !GR.fatti) dilloVoce(FRASI_GEL.pezzi, 3500); }); } }
+const accoda = (n, giusto = true) => (GR.coda = (GR.coda || Promise.resolve()).then(() => aggiungiPezzo(n, giusto)).catch(() => null));
+async function aggiungiPezzo(n, giusto = true) { const pz = await pezzo3D(n); if (!GR.dentro) return null;
+  const affonda = pezziG.length ? pz.h * (n === 'ciliegia' || n === 'panna' ? .25 : .35) : 0, y = altezzaG - pz.y0 - affonda;
+  pz.o.position.set(0, y + 1.2, 0); gelatoG.add(pz.o);
+  if (!giusto) { boing(); let t = 0, v = 4; effetti.push(dt => { t += dt; v -= 14 * dt; pz.o.position.y += v * dt; pz.o.position.x += dt * 1.6; pz.o.rotation.z -= dt * 5; if (t > 1.1) { gelatoG.remove(pz.o); return false; } return true; }); return null; }
+  pezziG.push(pz); altezzaG = y + pz.y0 + pz.h; await anim(.18, u => pz.o.position.y = y + 1.2 * (1 - u) * (1 - u)); plop(); return pz; }
+function clicPezzo(n) { if (!GR.dentro || GR.blocca) return; GR.fermo = 0; window.gioco.registro.push('gelato:' + n);
+  if (PEZZI[n].prezzo && !G.sbloccati[n]) return compraPezzo(n);
+  if (GR.turno === 'robot' && GR.attesaRobot) { if (n === 'cono' || GR.aggiunti.length >= 5) { nono(); lampeggia(slotG[n], 'err'); return; }
+    selPezzo(n); lampeggia(slotG[n], 'ok'); GR.aggiunti.push(n); accoda(n); tono(700 + GR.aggiunti.length * 120, 900 + GR.aggiunti.length * 120, .12, 'sine', .25);
+    daiEl.classList.add('acceso'); if (GR.aggiunti.length >= 5) { GR.attesaRobot = false; setTimeout(daiRobot, 700); } return; }
+  if (GR.turno !== 'cliente' || !GR.attesa) { nono(); return; }
+  selPezzo(n); const vuole = GR.ordine[GR.fatti];
+  if (n === vuole) { lampeggia(slotG[n], 'ok'); togliAiuto(); GR.err = 0; GR.fatti++; disegnaFumetto(); tono(660, 990, .12, 'sine', .25); accoda(n);
+    if (GR.fatti >= GR.ordine.length) { GR.attesa = false; setTimeout(servito, 500); } return; }
+  lampeggia(slotG[n], 'err'); accoda(n, false); GR.err++; if (GR.cliente) GR.cliente.anima('emote-no', true); dopoG(1100, () => GR.cliente && GR.attesa && GR.cliente.anima('idle'));
+  if (GR.err >= 2) { slotG[vuole].classList.add('aiuto'); if (!GR.aiutoDetto) { GR.aiutoDetto = true; dilloVoce(FRASI_GEL.aiuto, 2000); } } }
+function servito() { const p = GR.cliente; if (!p) return; fumEl.style.display = 'none'; selPezzo(null); togliAiuto(); tadaa();
+  p.anima('jump', true); cuori(testaG(p, 2.3)); const monete = p.scienziato ? 5 : GR.ordine.length;
+  if (p.scienziato && p.provetta) { const v = new THREE.Vector3(); p.provetta.getWorldPosition(v); sbuffiG(v.setY(v.y + .2), 0x5ee05a, 12, 1.6); tono(500, 1200, .5, 'sine', .15); }
+  guadagnaG(monete, testaG(p, 2.2)); G.oggi++; G.totale++; const primoScienziato = p.scienziato && !G.scienziato; if (p.scienziato) G.scienziato = true; salvaG();
+  if (G.oggi % 3 === 0 && G.oggi < 8) GR.robotDovuto = true;
+  // il cliente prende il gelato ed esce dalla porta
+  dopoG(1000, () => { const gel = gelatoG; gel.position.set(-.35, 1.25, .3); gel.scale.setScalar(.9); p.g.add(gel); gel.position.set(-.45, 1.25, .35); gelatoG = new THREE.Group(); nuovoGelato(); p.anima('walk');
+    percorsoG(p, [[PORTA_G[0], 2.4], [PORTA_G[0], 4.6]], () => { viaG(p); if (GR.cliente === p) GR.cliente = null;
+      if (primoScienziato) { aggBar(); dilloVoce(FRASI_GEL.nuovi, 3500); dopoG(2500, prossimo); } else dopoG(600, prossimo); }); }); }
+// ----- il robot e il gelato libero -----
+function turnoRobot() { const r = robotG; GR.turno = 'robot'; GR.aggiunti = []; GR.attesaRobot = false; nuovoGelato();
+  dilloVoce(G.robotVisto ? FRASI_GEL.robot2 : FRASI_GEL.robot, 3500); G.robotVisto = true; salvaG(); beep();
+  percorsoG(r, [[3.3, -1.4], [3.3, CLIENTE[1]], CLIENTE], async () => { r.g.rotation.y = Math.PI; r.anima('holding-right'); await accoda('cono'); GR.attesaRobot = true; daiEl.classList.add('su'); daiEl.classList.remove('acceso'); GR.fermo = 0; }); }
+const beep = () => { tono(1200, 1200, .08, 'square', .1); tono(1600, 1600, .08, 'square', .1, .1); };
+async function daiRobot() { if (GR.turno !== 'robot' || !GR.aggiunti.length || GR.blocca) return; GR.attesaRobot = false; GR.blocca = true; daiEl.classList.remove('su', 'acceso'); selPezzo(null);
+  const r = robotG, gel = gelatoG, a = GR.aggiunti; gelatoG = new THREE.Group(); nuovoGelato();
+  r.g.add(gel); gel.position.set(-.45, 1.25, .35); r.anima('emote-yes', true); beep();
+  await pausa(.9);
+  if (a.length >= 4) {   // la torre traballa e cade sul naso
+    await anim(1, u => { gel.rotation.z = Math.sin(u * 30) * .25 * u; }); fiuu();
+    const pezzi = [...gel.children].slice(1); for (const [k, o] of pezzi.entries()) { const w = new THREE.Vector3(); o.getWorldPosition(w); sceneG.attach(o); const da = o.position.clone(), aa = testaG(r, 2.05).add(new THREE.Vector3((k - 2) * .12, k * .12, -.45));
+      anim(.45 + k * .08, u => o.position.lerpVectors(da, aa, u).setY(da.y + (aa.y - da.y) * u + Math.sin(u * Math.PI) * .6)).then(() => { setTimeout(() => sceneG.remove(o), 1600); }); }
+    await pausa(.6); boing(); r.anima('emote-no', true); stelleG(testaG(r, 2.6)); await pausa(1.6); }
+  else if (a.includes('ciliegia')) { fiuu(); const g0 = r.g.rotation.y; await anim(1.2, u => r.g.rotation.y = g0 + u * Math.PI * 4); r.anima('jump', true); cuori(testaG(r, 2.3)); await pausa(1); }
+  else if (a.includes('menta')) { pepe(); for (const l of [-1, 1]) sbuffiG(testaG(r, 1.95).add(new THREE.Vector3(l * .38, 0, 0)), 0x5ee05a, 10, .9, l); await pausa(.4); pernacchia(); await pausa(1.6); }
+  else { r.anima('jump', true); cuori(testaG(r, 2.3)); tadaa(); await pausa(1.4); }
+  r.g.remove(gel); GR.blocca = false; if (!GR.dentro) return;
+  percorsoG(r, [[3.3, CLIENTE[1]], [3.3, -1.4], ROBOT_CASA], () => { r.g.rotation.y = Math.PI - .5; r.anima('idle'); GR.turno = ''; prossimo(); }); }
+function stelleG(pos) { for (let k = 0; k < 3; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('star'), transparent: true, depthWrite: false })); s.scale.setScalar(.35); sceneG.add(s); let t = 0;
+  effetti.push(dt => { t += dt; const a = t * 5 + k * 2.1; s.position.set(pos.x + Math.cos(a) * .45, pos.y, pos.z + Math.sin(a) * .45); if (t > 1.8) { sceneG.remove(s); return false; } return true; }); } }
+// ----- comprare un gusto col lucchetto -----
+async function compraPezzo(n) { const P = PEZZI[n], d = slotG[n]; dilloVoce(FRASI_GEL[n], 2500);
+  if (M.monete >= P.prezzo) { GR.blocca = true; await spendiG(P.prezzo, d); G.sbloccati[n] = true; GR.nuovi.push(n); salvaG(); GR.blocca = false; aggBar(); suona('sfx_magic', .5); lampeggia(d, 'ok'); dopoG(300, () => dilloVoce(FRASI_GEL.nuovo, 2500)); return; }
+  const pal = [...d.querySelectorAll('.pal i')]; pal.forEach((x, k) => x.classList.toggle('manca', k >= M.monete)); setTimeout(() => pal.forEach(x => x.classList.remove('manca')), 2600);
+  nono(); if (gelataio) { gelataio.anima('emote-no', true); setTimeout(() => gelataio && gelataio.anima('idle'), 1200); } dopoG(1700, () => dilloVoce(FRASI_GEL.poche, 2500)); }
+
+// ----- entrare, uscire, chiudere -----
+function clicGelateria() { audio(); window.gioco.registro.push('gelateria');
+  if (chiusaG()) { nono(); dilloVoce(FRASI_GEL.chiusa, 3500); return 'gelateria-chiusa'; }
+  vai(...GDAV, { tipo: 'gelateria' }); return 'gelateria'; }
+AZIONI.gelateria = () => { if (chiusaG()) { nono(); return; } girati(wx(GIC), wx(GEL[3])); anima('idle'); dinDon(); omino.occupato = .9; anim(.4, u => portaFuori.rotation.y = -u * 1.4); setTimeout(entraGel, 550); };
+function entraGel() { if (GR.dentro) return; veloEl.style.opacity = 1;
+  setTimeout(() => { if (STR.aperta) chiudiStriscia(); scegli('cammina'); faiStanza(); mettiGelataio(); GR.dentro = true; GR.gen++; GR.turno = ''; GR.cliente = null; GR.blocca = false; GR.robotDovuto = false;
+    if (robotG) { robotG.g.position.set(ROBOT_CASA[0], 0, ROBOT_CASA[1]); robotG.g.rotation.y = Math.PI - .5; }
+    nuovoGelato(); aggBar(); daiEl.classList.remove('su', 'acceso'); fumEl.style.display = 'none'; document.body.classList.add('gel'); controls.enabled = false; etEl.style.display = 'none';
+    if (!G.invito) { G.invito = true; salvaG(); } anelloGel.visible = false; portaFuori.rotation.y = 0; POSA_CAM();
+    veloEl.style.opacity = 0; setTimeout(prossimo, 700); }, 320); }
+function esciGel(chiusa = false) { if (!GR.dentro) return; veloEl.style.opacity = 1;
+  setTimeout(() => { GR.dentro = false; GR.gen++; if (GR.cliente) { viaG(GR.cliente); GR.cliente = null; } camminaG.length = 0; GR.turno = ''; GR.attesa = false; GR.attesaRobot = false; GR.blocca = false;
+    if (robotG && robotG.o) { robotG.g.position.set(ROBOT_CASA[0], 0, ROBOT_CASA[1]); robotG.g.rotation.y = Math.PI - .5; robotG.anima('idle'); robotG.g.children.filter(c => c.isGroup && c !== robotG.o).forEach(c => robotG.g.remove(c)); }
+    fumEl.style.display = 'none'; saraEl.classList.remove('giu'); document.body.classList.remove('gel'); controls.enabled = true; etEl.style.display = 'none';
+    omino.percorso = []; omino.pos.set(wx(GDAV[0] + 1), 0, wx(GDAV[1] + 1));   // un passo a lato: la porta e la saracinesca si vedono omino.giro = omino.giroVoluto = 0; controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z + 19); controls.update();
+    sara.visible = chiusaG(); veloEl.style.opacity = 0; window.gioco.registro.push('gelateria:esci');
+    if (chiusa && prossimoCartello()) setTimeout(() => dilloVoce(FRASI_GEL.cartello, 3500), 700); }, 320); }
+function chiudiGel() { GR.turno = ''; GR.blocca = true; etEl.style.display = 'none'; saraEl.classList.add('giu'); setTimeout(() => { bonk(); dilloVoce(FRASI_GEL.basta, 3000); }, 1300); dopoG(4300, () => esciGel(true)); }
+function clicDentro(x, y) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camG);
+  const h = ray.intersectObjects(sceneG.children, true).find(q => q.object.userData.tipoG), t = h && h.object.userData.tipoG;
+  if (t === 'robot' && GR.turno !== 'robot' && robotG) { robotG.anima('jump', true); beep(); setTimeout(() => robotG.anima('idle'), 900); }
+  if (t === 'gelataio' && gelataio) { gelataio.anima('emote-yes', true); suona('sfx_jump', .3); setTimeout(() => gelataio.anima('idle'), 1100); }
+  if (t === 'cliente' && GR.cliente && GR.attesa) { boing(); }
+  return 'gelateria-dentro:' + (t || 'niente'); }
+const clicVecchio9 = clic;
+clic = function (x, y) { if (GR.dentro) return clicDentro(x, y);
+  const h = colpo(x, y), t = h && h.object.userData.tipo;
+  if (t === 'gelateria' && !STR.aperta && tut < 0) { if (strumento !== 'cammina') { nono(); return 'gelateria-costruisci'; } return clicGelateria(); }
+  return clicVecchio9(x, y); };
+// la scena di dentro si disegna al posto del mondo
+const renderVero = renderer.render.bind(renderer);
+renderer.render = (s, c) => renderVero(GR.dentro && s === scene ? sceneG : s, GR.dentro && s === scene ? camG : c);
+let tSara = 0;
+effetti.push(dt => {
+  if (GR.dentro) { if (Math.abs(camG.aspect - innerWidth / innerHeight) > .01) { camG.aspect = innerWidth / innerHeight; camG.updateProjectionMatrix(); POSA_CAM(); }
+    for (const m of mixG) m.update(dt);
+    for (const p of [...camminaG]) { const meta = p.percorso[0]; if (!meta) { camminaG.splice(camminaG.indexOf(p), 1); const f = p.poi; p.poi = null; if (f) f(); continue; }
+      const d = meta.clone().sub(p.g.position); d.y = 0; const l = d.length(), v = 2.4 * dt; if (l <= v) { p.g.position.copy(meta); p.percorso.shift(); } else { p.g.position.addScaledVector(d, v / l); p.g.rotation.y = Math.atan2(d.x, d.z); } }
+    if (GR.cliente && GR.attesa && GR.ordine.length) { const [x, y] = schermoG(testaG(GR.cliente, 2.75)); fumEl.style.left = x + 'px'; fumEl.style.top = y + 'px'; }
+    // aiuto da solo: dopo 12 secondi senza clic il pezzo giusto si accende
+    if (GR.turno === 'cliente' && GR.attesa) { GR.fermo += dt; if (GR.fermo > 12) { const v = GR.ordine[GR.fatti]; if (v && !slotG[v].classList.contains('aiuto')) slotG[v].classList.add('aiuto'); } }
+    return true; }
+  tSara += dt; if (tSara > 2) { tSara = 0; sara.visible = chiusaG(); }
+  // l'invito la prima volta: il cono sul tetto gira e brilla, l'anello giallo sopra la porta, la voce
+  if (!G.invito) { const vicino = Math.hypot(omino.pos.x - wx(GIC), omino.pos.z - wx(GDAV[1])) < 22, libero = sceltaEl.style.display === 'none' && tut < 0 && !STR.aperta;
+    anelloGel.visible = vicino && libero; conoG.rotation.y += dt * (vicino ? 1.6 : 0);
+    const luce = vicino && libero ? (Math.sin(tempo * 5) * .5 + .5) * .5 : 0; conoG.children.forEach(m => m.material.emissive && m.material.emissive.setRGB(luce, luce * .8, luce * .3));
+    if (anelloGel.visible) { anelloGel.scale.setScalar(1 + Math.sin(tempo * 6) * .12); anelloGel.lookAt(cam.position.x, anelloGel.position.y, cam.position.z); if (!GR.invitoDetto && fumetto.style.display === 'none') { GR.invitoDetto = true; dilloVoce(FRASI_GEL.invito, 3500); }   /* aspetta che finisca chi sta parlando */ } }
+  else if (conoG.rotation.y) { conoG.rotation.y = 0; conoG.children.forEach(m => m.material.emissive && m.material.emissive.setRGB(0, 0, 0)); }
+  return true; });
+window.gioco.clic = clic;
+Object.assign(window.gioco, { gel: { G, GR, entraGel, esciGel, clicPezzo, clicGelateria, daiRobot, compraPezzo, aggBar, sceneG, camG, chiusaG, ordinePer, PEZZI } });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', piccone: '#efe2d0' };
@@ -2459,5 +2798,9 @@ Object.assign(window.gioco, { CARTELLI, gruppiCartelli, scena: scene, mercante, 
   if (P === 'C') c = `#scelta{background:linear-gradient(rgba(168,221,255,.15),rgba(168,221,255,.55))}#scelta .riga{background:transparent;gap:22px}#scelta .om{width:150px;height:150px;border-radius:50%;border:6px solid #fff;box-shadow:0 8px 0 rgba(0,0,0,.2)}#scelta .om img{width:120px;height:120px}`;
   const st = document.createElement('style'); st.textContent = c; document.head.appendChild(st);
   if (P !== 'A') { const BG = ['#ffd9a8', '#ffc9d6', '#c9e4ff', '#d4f5c9', '#ffe9a8', '#e2d4ff', '#c9f5ef', '#ffd4c4']; setTimeout(() => document.querySelectorAll('#scelta .om').forEach((d, k) => d.style.background = BG[k % 8]), 200); } })();
+</script>
+<script>
+// la città si installa come app (icona, finestra sua, va anche senza internet): sw.js; dopo l'apertura salva tutti i file (utente 27/11/2026)
+if ('serviceWorker' in navigator && !navigator.webdriver) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => setTimeout(() => (r.active || r.installing || r.waiting)?.postMessage('salva-tutto'), 8000)).catch(() => {}));
 </script>
 </body></html>

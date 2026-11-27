@@ -1,0 +1,17 @@
+{
+  "name": "La città dei costruttori",
+  "short_name": "Città",
+  "description": "Costruisci la tua città a blocchi e programma le macchine.",
+  "lang": "it",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#a8ddff",
+  "theme_color": "#FFC300",
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icona-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
