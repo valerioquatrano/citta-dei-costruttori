@@ -1159,6 +1159,7 @@ const FRASI_CITT = [
   { t: 'Che spavento!', a: 'spavento' }, { t: 'Uh! Mi hai spaventato!', a: 'spavento' }, { t: 'Mamma mia!', a: 'spavento' }];
 let ultimaCitt = -1;
 function clicCittadino(n) { const q = cittadini[n]; if (!q || !q.o) return 'cittadino'; window.gioco.registro.push('cittadino:' + n);
+  if (murato(q)) { gridaMurato(n, true); return 'cittadino'; }   // chiuso tra i mattoni: chiede solo di uscire
   if (q.occ) { blabla(); return 'cittadino'; }   // sta già facendo qualcosa: borbotta e basta
   let k; do k = Math.floor(Math.random() * FRASI_CITT.length); while (k === ultimaCitt); ultimaCitt = k;
   const f = FRASI_CITT[k]; dilloVoce(f.t, 3000, 'cittadino' + n); q.occ = true;
@@ -1182,6 +1183,36 @@ function clicCittadino(n) { const q = cittadini[n]; if (!q || !q.o) return 'citt
       q.anima('walk'); q.o.rotation.y = dir + Math.PI; await anim(2.2, u => q.g.position.lerpVectors(meta, da, u)); q.g.position.copy(da); } };
   AZ[f.a]().then(fine, fine);
   return 'cittadino'; }
+// cittadino murato vivo: grida per uscire finché non lo liberi, ma non muore mai (utente 28/11/2026: "lui grida dicendo fatemi uscire,
+// fatemi uscire, aiuto… ti inventi un po' di frasi perché lui chiede di uscire e grida di voler uscire, però non muore mai")
+const FRASI_MURATO = [
+  { t: 'Fatemi uscire!', a: 'murato' }, { t: 'Aiuto! Fatemi uscire!', a: 'murato' }, { t: 'Fatemi uscire, fatemi uscire!', a: 'murato' },
+  { t: 'Aiuto! Sono chiuso dentro!', a: 'murato' }, { t: 'C’è nessuno? Aiuto!', a: 'murato' }, { t: 'Voglio uscire!', a: 'murato' },
+  { t: 'Ehi, costruttore! Fammi uscire!', a: 'murato' }, { t: 'Toglietemi questi mattoni!', a: 'murato' }, { t: 'Aprite! Aprite!', a: 'murato' },
+  { t: 'Qui dentro è buio! Aiuto!', a: 'murato' }, { t: 'Aiuto! Mi hanno murato!', a: 'murato' }, { t: 'Per favore, fatemi uscire!', a: 'murato' },
+  // anche arrabbiato e minaccioso, per ridere (utente 28/11/2026: "Qualcuno mi ha incastrato, fatemi uscire, se prendo chi mi ha fatto questo, gliela faccio vedere. Cose del genere, anche minacce")
+  { t: 'Qualcuno mi ha incastrato! Fatemi uscire!', a: 'murato' }, { t: 'Se prendo chi mi ha fatto questo, gliela faccio vedere!', a: 'murato' },
+  { t: 'Chi è stato? Quando esco, guai a te!', a: 'murato' }, { t: 'Lo so che sei stato tu, costruttore!', a: 'murato' },
+  { t: 'Appena esco ti rincorro per tutta la città!', a: 'murato' }, { t: 'Me la pagherai, mattonaro!', a: 'murato' },
+  { t: 'Ti ho visto! Aspetta che esco!', a: 'murato' }, { t: 'Quando esco, ti tiro le orecchie!', a: 'murato' }];
+// murato = da dove sta non può andare lontano camminando (al massimo 40 caselle libere intorno)
+function murato(q) { if (!q || !q.o) return false; const si = cella(q.g.position.x), sj = cella(q.g.position.z), visti = new Set([si + ',' + sj]), coda = [[si, sj]];
+  while (coda.length) { const [i, j] = coda.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + b, k = ni + ',' + nj;
+    if (visti.has(k) || !cammina(ni, nj)) continue; visti.add(k); if (visti.size > 40) return false; coda.push([ni, nj]); } }
+  return true; }
+let ultimaMur = -1, tMurato = 0;
+function gridaMurato(n, cliccato) { const q = cittadini[n]; let k; do k = Math.floor(Math.random() * FRASI_MURATO.length); while (k === ultimaMur); ultimaMur = k;
+  dilloVoce(FRASI_MURATO[k].t, 2600, 'cittadino' + n); window.gioco.registro.push('murato:' + n);
+  if (q.occ) return; q.occ = true; const sc0 = q.o.scale.x, giro0 = q.o.rotation.y;   // salta e si agita sul posto, poi torna come prima
+  (async () => { for (let r = 0; r < 2; r++) { q.anima('jump', true); await anim(.45, u => { q.o.position.y = Math.sin(u * Math.PI) * .7; q.o.rotation.z = Math.sin(u * Math.PI * 4) * .12; }); }
+    q.anima('emote-no', true); await anim(.8, u => q.o.rotation.y = giro0 + Math.sin(u * Math.PI * 6) * .5); })()
+    .finally(() => { q.o.position.y = 0; q.o.rotation.set(0, giro0, 0); q.o.scale.setScalar(sc0); q.anima('idle'); q.occ = false; }); }
+// ogni 4-6 secondi uno dei cittadini murati grida, se nessun altro sta parlando (mai durante il tutorial, una prova o dentro gelateria e laboratorio)
+setInterval(() => { if (tut >= 0 || STR.aperta || GR.dentro || LR.dentro || Date.now() < tMurato) return;
+  const chiusi = cittadini.map((q, n) => n).filter(n => murato(cittadini[n])); if (!chiusi.length) return;
+  if (fumetto.style.display !== 'none' && !FRASI_MURATO.some(f => fumetto.textContent.endsWith(f.t))) return;
+  tMurato = Date.now() + 4000 + Math.random() * 2000; gridaMurato(chiusi[Math.floor(Math.random() * chiusi.length)]); }, 700);
+window.murato = n => murato(cittadini[n]);   // per le prove automatiche
 function stelleSu(pos, tempo) { const s = [0, 1, 2].map(() => sprite('star', 0, 0, 0, .4)); s.forEach(x => x.material.fog = true); let t = 0;
   effetti.push(dt => { t += dt; s.forEach((x, k) => { const a = t * 6 + k * 2.1; x.position.set(pos.x + Math.cos(a) * .45, .9 + Math.sin(t * 9 + k) * .05, pos.z + Math.sin(a) * .45); }); if (t > tempo) { s.forEach(x => scene.remove(x)); return false; } return true; }); }
 // il carro del fornaio: legno rosso, 3 pagnotte
