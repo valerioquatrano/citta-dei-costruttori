@@ -670,9 +670,10 @@ let volume = true; try { volume = localStorage.getItem('citta-volume') !== 'spen
 // il narratore usa una voce femminile naturale (Edge: Isabella/Elsa Online Natural, Chrome: Google italiano), il mercante una voce maschile
 const PREF_VOCI = { narratore: ['isabella', 'elsa', 'google italiano', 'natural', 'online'], mercante: ['diego', 'giuseppe', 'benigno', 'cosimo', 'calimero', 'luca'] };
 // i cittadini: ognuno una voce sua, mai quella del narratore (file registrati da strumenti/voci.py; senza file voce del browser con tono diverso)
-const VOCE_CITT = { cittadino0: ['elsa', 1.15], cittadino1: ['giuseppe', .9], cittadino2: ['elsa', 1.35], cittadino3: ['giuseppe', .7], strega: ['elsa', .6], strega0: ['elsa', .6], strega1: ['elsa', .5], strega2: ['elsa', .7] }; for (const c in VOCE_CITT) PREF_VOCI[c] = [VOCE_CITT[c][0]];
+const VOCE_CITT = { cittadino0: ['elsa', 1.15], cittadino1: ['giuseppe', .9], cittadino2: ['elsa', 1.35], cittadino3: ['giuseppe', .7], strega: ['elsa', .6], strega0: ['elsa', .6], strega1: ['elsa', .5], strega2: ['elsa', .7] }; for (const c in VOCE_CITT) PREF_VOCI[c] = [VOCE_CITT[c][0]]; PREF_VOCI.scienziato = ['giuseppe', 'diego', 'luca'];   // lo scienziato: voce maschile del browser solo se manca il file registrato
+
 function voceIt(chi = 'narratore') { const it = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.toLowerCase().startsWith('it'));
-  for (const k of PREF_VOCI[chi]) { const v = it.find(v => v.name.toLowerCase().includes(k)); if (v) return v; } return chi === 'mercante' ? null : it[0]; }
+  for (const k of PREF_VOCI[chi] || PREF_VOCI.narratore) { const v = it.find(v => v.name.toLowerCase().includes(k)); if (v) return v; } return chi === 'mercante' ? null : it[0]; }
 // le frasi fisse sono registrate con voci naturali (strumenti/voci.py): se c'è il file suona quello, se no la voce del browser
 let VOCI = { narratore: {}, mercante: {} }, audioVoce = null; fetch('voci/indice.json').then(r => r.json()).then(j => VOCI = j).catch(() => {});
 // chi parla nel mondo si sente solo da vicino, più piano man mano che ci si allontana (utente 27/11/2026: "le voci si devono sentire
@@ -1834,8 +1835,8 @@ function ciclo() { const dt = Math.min(orol.getDelta(), .05); tempo += dt;
   if (pesoF++ % 60 === 0) pesoNuovi(); if (pesoF % 6 === 0) pesoDistanze();
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = cam.position.distanceTo(controls.target) < 60 || pesoF % 3 === 0;   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su tre
   if (omino.o) {
-    if (omino.saltone) { const s = omino.saltone; s.t += dt; const u = Math.min(1, s.t / .9); omino.pos.lerpVectors(s.da, s.a, u); omino.o.position.y = Math.sin(u * Math.PI) * 4.5;
-      if (u >= 1) { omino.saltone = null; omino.o.position.y = 0; anima('idle'); suona('sfx_bump', .3, 1.2); } }
+    if (omino.saltone) { const s = omino.saltone; s.t += dt; const u = Math.min(1, s.t / (s.dur || .9)); omino.pos.lerpVectors(s.da, s.a, u); omino.o.position.y = Math.sin(u * Math.PI) * (s.alt === undefined ? 4.5 : s.alt);
+      if (u >= 1) { omino.saltone = null; omino.o.position.y = 0; anima('idle'); suona('sfx_bump', .3, 1.2); if (s.fine) s.fine(); } }
     else if (omino.occupato > 0) omino.occupato -= dt;
     else if (omino.percorso.length) { const meta = omino.percorso[0], d = meta.clone().sub(omino.pos); d.y = 0; const l = d.length(), passoV = 3.6 * dt;
       if (l <= passoV) { omino.pos.copy(meta); omino.percorso.shift(); } else { omino.pos.addScaledVector(d, passoV / l); omino.giroVoluto = Math.atan2(d.x, d.z); }
@@ -2001,7 +2002,7 @@ scene.add(carro8.g); carro8.g.position.set(carro8.x, 0, wx(STRADA_J)); carro8.g.
   for (const z of [.42, -.42]) { const pb = new THREE.Mesh(geo, matPresaC); pb.scale.set(1.3, 1.3, .8); pb.position.set(3.4, .6, z); pb.userData = { tipo: 'mercante8', k: -2 }; g.add(pb); } presa.userData = { ...ud }; g.add(presa); }
 const mercante8 = personaggio('male-a', 0, 0, Math.PI / 2, { tipo: 'mercante8', k: -1 });
 mercante8.pronto.then(() => { carro8.g.add(mercante8.g); mercante8.g.position.set(1.15, .68, 0); mercante8.g.scale.setScalar(.9); scene.remove(mercante8.g); carro8.g.add(mercante8.g);
-  const paglia = mt8(0xe8c66a), nastro = mt8(0xd64545); const cap = new THREE.Group(); cap.position.set(0, 1.62, 0); mercante8.g.add(cap); box8(cap, .9, .06, .9, 0, 0, 0, paglia); box8(cap, .5, .28, .5, 0, .16, 0, paglia); box8(cap, .52, .08, .52, 0, .08, 0, nastro); });
+  const paglia = mt8(0xe8c66a), nastro = mt8(0xd64545); const cap = new THREE.Group(); cap.position.set(0, 1.3, 0); mercante8.g.add(cap); box8(cap, .9, .06, .9, 0, 0, 0, paglia); box8(cap, .5, .28, .5, 0, .16, 0, paglia); box8(cap, .52, .08, .52, 0, .08, 0, nastro); });
 // i due buoi: la mucca del gioco, marrone, con le corna
 animaliPronti.then(() => gla.loadAsync(A + 'animali/animal-cow.glb')).then(gl => { for (const z of [.42, -.42]) { const o = gl.scene.clone(true); o.scale.setScalar(.62); o.rotation.y = Math.PI / 2;
   o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.userData = { tipo: 'mercante8', k: -2 }; m.material = m.material.clone(); const c = m.material.color; if (c && c.r + c.g + c.b > 1.6) c.setHex(0x9a6436); else if (c && c.r > .5 && c.g > .3) c.setHex(0x6e4424); } });
@@ -2156,10 +2157,16 @@ const vesp = { g: new THREE.Group(), porta: new THREE.Group(), apre: 0, aperta: 
   box(.08, 1.88, .9, verde, 0, .94, .45, vesp.porta); box(.1, .1, .1, giallo, .05, .95, .78, vesp.porta); box(.09, .9, .7, chiaro, 0, 1.05, .45, vesp.porta);
   // dentro: pavimento a piastrelle e il gabinetto bianco (da fuori non si vede)
   for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) box(.58, .03, .58, (a + b) % 2 ? bianco : new THREE.MeshLambertMaterial({ color: 0x8fc8e8 }), x0 + .4 + a * .6, .015, z0 + .4 + b * .6);
-  box(.42, .42, .48, bianco, x0 + .5, .21, z0 + W / 2); box(.56, .07, .6, bianco, x0 + .52, .45, z0 + W / 2); box(.18, .55, .52, bianco, x0 + .22, .7, z0 + W / 2);
-  box(.06, .06, .14, new THREE.MeshLambertMaterial({ color: 0xb8c0c8 }), x0 + .3, 1.02, z0 + W / 2 - .2);
+  // pareti di dentro azzurro chiaro, così il gabinetto bianco si stacca e si vede bene
+  { const az = new THREE.MeshLambertMaterial({ color: 0xcfeaf7, emissive: 0x6fa8c4, emissiveIntensity: .35 });
+    box(.03, H - .45, W - .2, az, x0 + .135, .3 + (H - .45) / 2, z0 + W / 2); box(W - .2, H - .45, .03, az, x0 + W / 2, .3 + (H - .45) / 2, z0 + .135); box(W - .2, H - .45, .03, az, x0 + W / 2, .3 + (H - .45) / 2, z0 + W - .135); }
+  // il gabinetto: tazza bianca con la tavoletta, cassetta bianca dietro con la leva gialla
+  { const bi = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x888888, emissiveIntensity: .5 }), grigio = new THREE.MeshLambertMaterial({ color: 0xd8dde2, emissive: 0x555555, emissiveIntensity: .4 }), buco = new THREE.MeshLambertMaterial({ color: 0x3a6fa0 });
+    const zc = z0 + W / 2; box(.7, .42, .7, bi, x0 + .8, .21, zc); box(.8, .12, .8, grigio, x0 + .8, .48, zc); box(.5, .03, .5, buco, x0 + .83, .55, zc);   // base, tavoletta, buco
+    box(.3, .9, .8, bi, x0 + .3, .65, zc); box(.1, .1, .3, giallo, x0 + .42, 1.14, zc); box(.36, .08, .86, grigio, x0 + .3, 1.14, zc); }
   // girato con la porta verso sud: dalla telecamera di sempre si vede la porta, e il carro fermo non lo copre
   const cx0 = x0 + W / 2, cz0 = z0 + W / 2; for (const o of g.children) { o.position.x -= cx0; o.position.z -= cz0; } g.position.set(cx0, 0, cz0); g.rotation.y = -Math.PI / 2; vesp.x = cx0;
+  { const luce = new THREE.PointLight(0xfff3d0, 1.6, 4.5, 1.5); luce.position.set(0, 1.8, 0); g.add(luce); }
   scene.add(g); for (let i = VESP[0]; i < VESP[0] + 2; i++) for (let j = VESP[1]; j < VESP[1] + 2; j++) for (let y = 0; y < 3; y++) occCitta.add(`${i},${j},${y}`); aggiornaLibero(); }
 function sciacquone() { if (!ac) return; const t = ac.currentTime, n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 1.6, ac.sampleRate), d = b.getChannelData(0);
   for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.min(1, k / 3000) * (1 - k / d.length);
@@ -2448,7 +2455,8 @@ const NOMI_HUD = { volume: () => volume ? 'Voce e suoni: accesi' : 'Voce e suoni
 let hudDetto = '';
 function hudSopra(el, voce) { const b = el && el.closest && el.closest(Object.keys(NOMI_HUD).map(k => '#' + k).join(',')); if (!b) return false;
   const t = NOMI_HUD[b.id](), q = b.getBoundingClientRect(); etEl.textContent = t; etEl.style.transform = 'translate(0,-50%)'; etEl.style.left = (q.right + 10) + 'px'; etEl.style.top = (q.top + q.height / 2) + 'px';
-  if (q.left > innerWidth / 2) { etEl.style.transform = 'translate(-50%,0)'; etEl.style.left = (q.left + q.width / 2) + 'px'; etEl.style.top = (q.bottom + 8) + 'px'; }
+  if (q.left > innerWidth / 2) { etEl.style.transform = 'translate(-50%,0)'; etEl.style.left = (q.left + q.width / 2) + 'px'; etEl.style.top = (q.bottom + 8) + 'px';
+    if (q.right > innerWidth - 90) { etEl.style.transform = 'translate(-100%,0)'; etEl.style.left = q.right + 'px'; } }   // vicino al bordo destro: la scritta si allinea a destra, mai tagliata
   etEl.style.display = 'block'; if (voce || hudDetto !== b.id) { hudDetto = b.id; parla(t); } return true; }
 addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; if (hudSopra(e.target)) return; if (hudDetto) { etEl.style.display = 'none'; etEl.style.transform = ''; hudDetto = ''; } });
 addEventListener('contextmenu', e => { if (hudSopra(e.target, true)) e.preventDefault(); });
@@ -2798,10 +2806,11 @@ try { Object.assign(LS, JSON.parse(localStorage.getItem(L_CHIAVE) || '{}')); } c
 const salvaLS = () => { try { localStorage.setItem(L_CHIAVE, JSON.stringify(LS)); } catch (e) {} };
 const PROVA_INV = /[?&]invenzioni/.test(location.search);
 const FRASI_LAB = { invito: 'C’è un laboratorio! Clicca la porta.', benvenuto: 'Benvenuto! Io sono lo scienziato. Scegli un’invenzione.', chiusa: 'Questa invenzione è chiusa col lucchetto.', esci: 'Esci dal laboratorio',
-  aiuto: 'Prova questo!', bravo: 'Bravissimo, ce l’hai fatta!',
-  oq: 'L’ombrello è pesante! Quanti palloncini servono?', ono1: 'Troppo pochi: l’ombrello non si alza!', ono3: 'Quasi! Si alza un po’ e poi cade.', osi: 'Ci siamo! L’ombrello vola!',
-  lq: 'La lampada è spenta. Quale filo la collega?', lno1: 'Troppo corto: non arriva alla lampada!', lno3: 'Troppo lungo: non ci sta!', lsi: 'Il circuito è chiuso: luce!',
+  aiuto: 'Guarda, prova quella che si accende!', bravo: 'Bravissimo, ce l’hai fatta!',
+  oq: 'L’ombrello è pesante! Quanti palloncini servono?', ono1: 'Troppo pochi: l’ombrello non si alza!', ono3: 'Quasi! Si alza un po’ e poi cade.', osi: 'Bravo! Adesso l’ombrello si alza e vola nel cielo!',
+  lq: 'La lampada è spenta. Quale filo arriva fino alla lampada?', lno1: 'Troppo corto: non arriva alla lampada!', lno3: 'Troppo lungo: non ci sta!', lsi: 'Il circuito è chiuso: luce!',
   sq: 'Il fiume è largo! Quanti salti servono per arrivare dall’altra parte?', sno1: 'Un salto solo: resta sul primo sasso!', sno5: 'Troppi salti: bonk, contro il muro!', ssi: 'Tre salti: arrivato dall’altra parte!',
+  tutte: 'Hai finito tutte le invenzioni! Esci dalla porta e provale!',
   ombrello: 'Ombrello coi palloncini', lampada: 'Lampada a cubetti', scarpe: 'Scarpe a molla' };
 const FRASI_L = new Set(Object.values(FRASI_LAB));
 const LEZ_INV = { ombrello: () => L6.every(k => CS.stelle[k]) || PROVA_INV, lampada: () => PROVA_INV, scarpe: () => PROVA_INV };   // le lezioni 8 e 10 non sono ancora nel gioco
@@ -2875,24 +2884,24 @@ function faiStanzaL() { if (stanzaLFatta) return; stanzaLFatta = true;
   [[0x2fd35c, 0], [0xff6aa0, .5], [0x4aa8ff, 1]].forEach(([c, z]) => { boxG(sceneL, .22, .6, .22, 2.8, 1.2, 1.2 + z * .4, mt8(0xeaf6ff)); boxG(sceneL, .24, .3, .24, 2.8, 1.05, 1.2 + z * .4, new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .25 })); });
   // il palco dell'invenzione al centro: nero col bordo giallo
   boxG(sceneL, 3.2, .3, 3, 0, .15, 1.4, mt8(0x2C2C2C)); boxG(sceneL, 3.3, .08, 3.1, 0, .31, 1.4, mt8(0xFFC300));
-  scienziatoL = persL('male-e', -2.2, .2, Math.PI - .4, { tipoL: 'scienziato' }); scienziatoL.pronto.then(p => { p.provetta = vestiScienziato(p.o); }); }
+  scienziatoL = persL('male-e', -2.6, 2.9, Math.PI - .3, { tipoL: 'scienziato' }); scienziatoL.pronto.then(p => { p.provetta = vestiScienziato(p.o); }); }
 
 // ----- le tre invenzioni: scena 3D del problema + figure da scegliere -----
 const svgPal = (x, y, c) => `<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="#2C2C2C" stroke-width="1"/>`;
 const COL_PAL = ['#ff5a7a', '#4aa8ff', '#ffd84a', '#5ee05a', '#b07cff', '#ff9a3a', '#f28cb1', '#5fe0d0'];
 const svgOmbrello = n => { const cx = 40, p = []; for (let k = 0; k < n; k++) { const r = k < 4 ? 0 : 1, m = r ? Math.min(4, n - 4) : Math.min(4, n), i = r ? k - 4 : k; p.push(svgPal(cx + (i - (m - 1) / 2) * 11, 12 - r * 9 + (r ? 3 : 0), COL_PAL[k])); }
   return `<svg viewBox="0 0 80 80">${p.map((_, k) => `<line x1="${cx}" y1="50" x2="${cx + (((k < 4 ? k : k - 4) - ((k < 4 ? Math.min(4, n) : Math.min(4, n - 4)) - 1) / 2) * 11)}" y2="${k < 4 ? 14 : 8}" stroke="#555" stroke-width=".8"/>`).join('')}${p.join('')}<path d="M16 54a24 22 0 0 1 48 0z" fill="#e8679a" stroke="#2C2C2C" stroke-width="2"/><path d="M40 54v18a5 5 0 0 1-10 0" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linecap="round"/></svg>`; };
-const svgFilo = n => { const w = [26, 50, 72][n]; return `<svg viewBox="0 0 80 80"><rect x="${40 - w / 2}" y="34" width="${w}" height="12" rx="6" fill="#ffc300" stroke="#2C2C2C" stroke-width="2.5"/><circle cx="${40 - w / 2}" cy="40" r="5" fill="#9aa4a8" stroke="#2C2C2C" stroke-width="2"/><circle cx="${40 + w / 2}" cy="40" r="5" fill="#9aa4a8" stroke="#2C2C2C" stroke-width="2"/></svg>`; };
-const svgSalti = n => `<svg viewBox="0 0 80 80">${Array.from({ length: n }, (_, k) => { const s = n > 3 ? 14 : 20, x = 40 + (k - (n - 1) / 2) * s; return `<path d="M${x - s / 2 + 2} 52q${s / 2 - 2} -26 ${s - 4} 0" fill="none" stroke="#2f7fd8" stroke-width="5.5" stroke-linecap="round"/><path d="M${x + s / 2 - 6} 44l5 8-9 -1z" fill="#2f7fd8"/>`; }).join('')}<rect x="8" y="58" width="64" height="6" rx="3" fill="#6bbf59"/></svg>`;
+const svgFilo = n => { const w = [18, 40, 62][n]; return `<svg viewBox="0 0 80 80"><rect x="${40 - w / 2}" y="34" width="${w}" height="12" rx="6" fill="#ffc300" stroke="#2C2C2C" stroke-width="2.5"/><circle cx="${40 - w / 2}" cy="40" r="5" fill="#9aa4a8" stroke="#2C2C2C" stroke-width="2"/><circle cx="${40 + w / 2}" cy="40" r="5" fill="#9aa4a8" stroke="#2C2C2C" stroke-width="2"/></svg>`; };
+const svgSalti = n => `<svg viewBox="0 0 80 80">${Array.from({ length: n }, (_, k) => { const s = n > 3 ? 14 : 20, x = 40 + (k - (n - 1) / 2) * s; return `<path d="M${x - s / 2 + 2} 52q${s / 2 - 2} -26 ${s - 4} 0" fill="none" stroke="#1a4fa0" stroke-width="7" stroke-linecap="round"/><path d="M${x + s / 2 - 6} 44l5 8-9 -1z" fill="#2f7fd8"/>`; }).join('')}<rect x="8" y="58" width="64" height="6" rx="3" fill="#6bbf59"/></svg>`;
 const svgLampada = '<svg viewBox="0 0 80 80"><circle cx="40" cy="32" r="18" fill="#fff3a0" stroke="#2C2C2C" stroke-width="3"/><rect x="31" y="48" width="18" height="14" rx="3" fill="#9aa4a8" stroke="#2C2C2C" stroke-width="3"/><path d="M34 32l6 8 6-8" fill="none" stroke="#e08a00" stroke-width="3"/></svg>';
 const svgScarpe = '<svg viewBox="0 0 80 80"><path d="M14 52v-22h20v12l22 4q10 2 10 12v6H14z" fill="#e8679a" stroke="#2C2C2C" stroke-width="3" stroke-linejoin="round"/><path d="M16 68q6 -6 0 -10m10 10q6 -6 0 -10m10 10q6 -6 0 -10" stroke="#2C2C2C" stroke-width="3" fill="none"/></svg>';
 const matL = c => new THREE.MeshLambertMaterial({ color: c });
 const INVENZIONI = {
   ombrello: { svg: svgOmbrello(3), frase: 'ombrello', q: 'oq', giusta: 2,
     opz: [1, 3, 8].map(n => ({ svg: svgOmbrello(n), no: n === 8 ? null : n === 1 ? 'ono1' : 'ono3' })),
-    prepara(g) { const ombr = new THREE.Group(); ombr.position.set(0, .3, 1.4); g.add(ombr);
+    prepara(g) { const ombr = new THREE.Group(); ombr.position.set(0, .3, 1.4); ombr.scale.setScalar(1.12); g.add(ombr);
       boxG(ombr, .1, 1.5, .1, 0, .75, 0, matL(0x6a4a2a)); const tetto = new THREE.Mesh(new THREE.ConeGeometry(.95, .55, 10), matL(0xe8679a)); tetto.position.y = 1.7; tetto.castShadow = true; ombr.add(tetto);
-      boxG(ombr, .75, .75, .75, .55, .38, 0, matL(0x5f6468));   /* il mattone che la rende pesante */
+      boxG(ombr, .5, .4, .5, 0, .2, 0, matL(0x5f6468));   /* il mattone che la rende pesante */
       const pal = new THREE.Group(); ombr.add(pal); g.userData = { ombr, pal }; },
     async prova(g, i) { const { ombr, pal } = g.userData, n = [1, 3, 8][i]; pal.clear();
       for (let k = 0; k < n; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), matL(parseInt(COL_PAL[k].slice(1), 16))); const a = k / n * Math.PI * 2, r = n === 1 ? 0 : .45; b.position.set(Math.cos(a) * r, 2.9 + (k % 2) * .25, Math.sin(a) * r * .6); b.castShadow = true; pal.add(b);
@@ -2902,19 +2911,21 @@ const INVENZIONI = {
       if (n === 8) { fiuu(); await pausa(1.2); return true; }
       if (n === 3) { await anim(.5, u => ombr.position.y = .3 + alto * (1 - u * u)); bonk(); } else await pausa(.5);
       return false; },
-    ripara(g) { const { ombr, pal } = g.userData; pal.clear(); ombr.position.y = .3; } },
+    ripara(g) { const { ombr, pal } = g.userData; pal.clear(); ombr.position.y = .3; },
+    vinta(g) { g.userData.ombr.position.y = 1.4; } },   // dopo la risposta giusta l'ombrello torna giù e resta in aria coi suoi palloncini
   lampada: { svg: svgLampada, frase: 'lampada', q: 'lq', giusta: 1,
     opz: [0, 1, 2].map(n => ({ svg: svgFilo(n), no: n === 1 ? null : n === 0 ? 'lno1' : 'lno3' })),
-    prepara(g) { const b = new THREE.Mesh(new THREE.SphereGeometry(.4, 14, 12), new THREE.MeshLambertMaterial({ color: 0xc9d4da, emissive: 0 })); b.position.set(1.6, 1.5, 1.4); b.castShadow = true; g.add(b);
-      boxG(g, .3, .4, .3, 1.6, .75, 1.4, matL(0x9aa4a8)); boxG(g, 1, .8, .9, -1.6, .7, 1.4, matL(0x2f7fd8)); boxG(g, .3, .2, .3, -1.6, 1.2, 1.4, matL(0xd64545));
-      boxG(g, .22, .3, .3, -1.1, .85, 1.4, matL(0xd64545)); boxG(g, .22, .3, .3, 1.1, .85, 1.4, matL(0xd64545)); boxG(g, .5, .12, .12, 1.35, .85, 1.4, matL(0xffc300));
-      const filo = boxG(g, .01, .14, .14, -1.1, .85, 1.4, matL(0xffc300)); filo.visible = false; g.userData = { b, filo, luce: new THREE.PointLight(0xffe080, 0, 8) }; g.userData.luce.position.copy(b.position); g.add(g.userData.luce); },
+    prepara(g) { const b = new THREE.Mesh(new THREE.SphereGeometry(.36, 14, 12), new THREE.MeshLambertMaterial({ color: 0xc9d4da, emissive: 0 })); b.position.set(1.6, 1.62, 1.4); b.castShadow = true; g.add(b);
+      /* lampada da tavolo vera: base scura, asta, lampadina e paralume; pila a cilindro blu col polo rosso */ { const cil = (rt, rb, h, x, y, c, aperto) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 18, 1, !!aperto), new THREE.MeshLambertMaterial({ color: c, side: aperto ? THREE.DoubleSide : THREE.FrontSide })); m.position.set(x, y, 1.4); m.castShadow = true; g.add(m); return m; }; cil(.5, .55, .14, 1.6, .38, 0x2C2C2C); cil(.06, .06, .8, 1.6, .8, 0x2C2C2C); cil(.3, .66, .48, 1.6, 2.0, 0xf4f0e0, true); cil(.42, .42, 1.1, -1.6, .85, 0x2f7fd8); cil(.43, .43, .25, -1.6, 1.28, 0xd64545); cil(.14, .14, .16, -1.6, 1.48, 0xd64545); }
+      boxG(g, .22, .3, .3, -1.1, .85, 1.4, matL(0xd64545)); boxG(g, .22, .3, .3, 1.1, .85, 1.4, matL(0xd64545)); boxG(g, .5, .12, .12, 1.35, .85, 1.4, matL(0xff7a1a));
+      const filo = boxG(g, .01, .14, .14, -1.1, .85, 1.4, matL(0xff7a1a));   /* fili arancioni: si vedono sul palco giallo */ filo.visible = false; const alone = sbuffo(.6, 0xffe066); alone.scale.setScalar(2.2); alone.position.copy(b.position); alone.visible = false; alone.raycast = () => {}; g.add(alone); g.userData = { b, filo, alone, luce: new THREE.PointLight(0xffe080, 0, 8) }; g.userData.luce.position.copy(b.position); g.add(g.userData.luce); },
     async prova(g, i) { const { b, filo, luce } = g.userData, lung = [.8, 2.2, 3.2][i]; filo.visible = true; filo.scale.x = 1; filo.geometry.dispose(); filo.geometry = new THREE.BoxGeometry(lung, .14, .14); filo.position.x = -1.1 + lung / 2;
       await pausa(.4);
-      if (i === 1) { b.material.emissive.setRGB(1, .85, .3); luce.intensity = 20; tono(500, 1200, .5, 'sine', .15); suona('sfx_magic', .5); await pausa(1.2); return true; }
+      if (i === 1) { accendiL(g); luce.intensity = 20; tono(500, 1200, .5, 'sine', .15); suona('sfx_magic', .5); await pausa(1.2); return true; }
       if (i === 0) { sbuffiG2(new THREE.Vector3(-.3, .95, 1.4), 0xffc300, 6); tono(900, 200, .3, 'sawtooth', .12); } else { await anim(.4, u => filo.position.y = .85 + Math.sin(u * Math.PI) * .5); bonk(); }
       await pausa(.5); return false; },
-    ripara(g) { const { b, filo, luce } = g.userData; filo.visible = false; b.material.emissive.setRGB(0, 0, 0); luce.intensity = 0; } },
+    ripara(g) { const { b, filo, luce, alone } = g.userData; filo.visible = false; b.material.color.setHex(0xc9d4da); b.material.emissive.setRGB(0, 0, 0); luce.intensity = 0; alone.visible = false; },
+    vinta(g) { accendiL(g); } },
   scarpe: { svg: svgScarpe, frase: 'scarpe', q: 'sq', giusta: 1,
     opz: [1, 3, 5].map(n => ({ svg: svgSalti(n), no: n === 3 ? null : n === 1 ? 'sno1' : 'sno5' })),
     prepara(g) { boxG(g, 3.2, .1, 2.2, -.4, .34, 1.5, new THREE.MeshLambertMaterial({ color: 0x3f9bd8 })); boxG(g, 1.4, .6, 3, -3.4, .3, 1.5, mat3('grass_top', 'dirt_grass')); boxG(g, 1.6, .6, 3, 3.2, .3, 1.5, mat3('grass_top', 'dirt_grass'));
@@ -2923,9 +2934,11 @@ const INVENZIONI = {
       for (let k = 1; k <= n; k++) { if (X(k) > 3.3) { await anim(.3, u => p.g.position.x = X(k - 1) + (3.7 - X(k - 1)) * u); bonk(); p.anima('emote-no', true); stelleG2(p.g.position.clone().setY(2.6)); await pausa(.7); break; }
         boing(); p.anima('jump', true); await anim(.45, u => { p.g.position.x = X(k - 1) + 1.6 * u; p.g.position.y = .6 + Math.sin(u * Math.PI) * 1.2; }); p.g.position.y = .6; ok = k === 3 && n === 3; }
       if (ok) { tadaa(); p.anima('emote-yes', true); await pausa(.9); }
-      p.g.position.copy(base); p.g.rotation.y = Math.PI - .4; p.anima('idle'); return ok; },
+      p.g.position.copy(base); p.g.rotation.y = Math.PI - .3; p.anima('idle'); return ok; },
     ripara() {} } };
+function accendiL(g) { const { b, alone, luce } = g.userData; b.material.color.setHex(0xfff27a); b.material.emissive.setRGB(1, .85, .2); alone.visible = true; luce.intensity = 20; }   // la lampadina accesa: gialla con l'alone, si vede subito
 const ORDINE_INV = ['ombrello', 'lampada', 'scarpe'];
+function festaL() { tadaa(); if (scienziatoL) { scienziatoL.anima('jump', true); cuoriL(scienziatoL.g.position.clone().setY(2.3), 8); } for (const [x, c] of [[-1.5, 0xffd23a], [0, 0xd64545], [1.5, 0x2f7fd8]]) sbuffiG2(new THREE.Vector3(x, 1.2, 1.4), c, 6); }   // tutte finite: festa nella stanza
 function sbuffiG2(pos, col, n = 8) { for (let k = 0; k < n; k++) { const s = sbuffo(.9, col); s.scale.setScalar(.25); sceneL.add(s); let t = -k * .08;
   effetti.push(dt => { t += dt; if (t < 0) { s.visible = false; return true; } s.visible = true; s.position.set(pos.x + Math.sin(t * 9 + k) * .2, pos.y + t * 1.1, pos.z); s.scale.setScalar(.25 + t * .4); s.material.opacity = .9 * (1 - t / 1); if (t > 1) { sceneL.remove(s); return false; } return true; }); } }
 function stelleG2(pos) { for (let k = 0; k < 3; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('star'), transparent: true, depthWrite: false })); s.scale.setScalar(.35); sceneL.add(s); let t = 0;
@@ -2939,13 +2952,13 @@ body.lab #monete,body.lab #stelle{display:flex!important}
 body.lab #labBar{display:flex}
 #labBar .pz{position:relative;width:110px;height:110px;border-radius:16px;background:#e6efff;border:5px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .12s}
 #labBar .pz:hover{transform:translateY(-3px)}#labBar .pz svg{width:90px;height:90px;pointer-events:none}
-#labBar .pz.ok{background:#2f9e4f}#labBar .pz.err{background:#e03a3a;animation:trema .4s}
+#labBar .pz.ok{background:#c9f2d3;border-color:#2f9e4f}#labBar .pz.err{background:#ffd9d9;border-color:#e03a3a;animation:trema .4s}#labBar .pz .no{position:absolute;right:-12px;top:-14px;width:30px;height:30px;border-radius:50%;background:#e03a3a;color:#fff;font:900 20px/30px Arial;text-align:center;border:3px solid #fff}
 #labBar .pz.aiuto{border-color:#FFC300;animation:luce .8s ease-in-out infinite;transform:scale(1.12)}
 #labBar .pz.fatta{background:#bff0c8}#labBar .pz.chiuso{background:#7f93a8;border-color:#c9d3de}#labBar .pz.chiuso svg{opacity:.7}
 #labBar .pz .luc{position:absolute;right:-14px;top:-16px;width:42px;height:42px;image-rendering:pixelated}
 #labBar .pz .vi{position:absolute;right:-12px;top:-14px;width:30px;height:30px;border-radius:50%;background:#2f9e4f;color:#fff;font:900 20px/30px Arial;text-align:center;border:3px solid #fff}
 #labEsci{position:fixed;right:14px;top:14px;width:70px;height:70px;border-radius:18px;background:#FFC300;border:5px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.3);display:none;cursor:pointer;z-index:7;align-items:center;justify-content:center;box-sizing:border-box}
-#labEsci svg{width:44px;height:44px;pointer-events:none}body.lab #labEsci{display:flex}
+#labEsci svg{width:44px;height:44px;pointer-events:none}#labEsci.vai{animation:luce .8s ease-in-out infinite;transform:scale(1.12)}body.lab #labEsci{display:flex}
 #labVelo{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;transition:opacity .3s}`; document.head.appendChild(st); }
 const labBarEl = document.createElement('div'); labBarEl.id = 'labBar'; document.body.appendChild(labBarEl);
 const labEsciEl = document.createElement('button'); labEsciEl.id = 'labEsci'; labEsciEl.title = ''; labEsciEl.innerHTML = esciEl.innerHTML; document.body.appendChild(labEsciEl);
@@ -2968,11 +2981,13 @@ function iniziaQuesito(id) { const I = INVENZIONI[id]; LR.quesito = id; LR.error
     d.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); clicOpzione(k); }); labBarEl.appendChild(d); });
   dilloVoce(FRASI_LAB[I.q], 4500); if (scienziatoL) scienziatoL.anima('emote-yes', true), setTimeout(() => scienziatoL && scienziatoL.anima('idle'), 1200); }
 async function clicOpzione(k) { const id = LR.quesito; if (!LR.dentro || !id || LR.blocca) return; LR.blocca = true; const I = INVENZIONI[id], d = labBarEl.children[k], o = I.opz[k];
-  [...labBarEl.children].forEach(x => x.classList.remove('aiuto', 'err'));
+  [...labBarEl.children].forEach(x => { x.classList.remove('aiuto', 'err'); x.querySelectorAll('.no').forEach(n => n.remove()); });
   const ok = await I.prova(invGruppo, k); if (!LR.dentro) return;
-  if (ok) { d.classList.add('ok'); LS.fatte[id] = true; salvaLS(); tadaa(); cuoriL(scienziatoL.g.position.clone().setY(2.3)); dilloVoce(FRASI_LAB[id === 'ombrello' ? 'osi' : id === 'lampada' ? 'lsi' : 'ssi'], 3000);
-    if (scienziatoL) scienziatoL.anima('jump', true); await pausa(2.2); if (!LR.dentro) return; dilloVoce(FRASI_LAB.bravo, 2500); await pausa(1.6); if (!LR.dentro) return; I.ripara(invGruppo); LR.blocca = false; disegnaMenu(); return; }
-  d.classList.add('err'); nono(); dilloVoce(FRASI_LAB[o.no], 3000); LR.errori++; if (scienziatoL) { scienziatoL.anima('emote-no', true); setTimeout(() => scienziatoL && scienziatoL.anima('idle'), 1200); }
+  if (ok) { d.classList.add('ok'); d.insertAdjacentHTML('beforeend', '<span class="vi">✓</span>'); LS.fatte[id] = true; salvaLS(); aggPoteri(); tadaa(); cuoriL(scienziatoL.g.position.clone().setY(2.3)); dilloVoce(FRASI_LAB[id === 'ombrello' ? 'osi' : id === 'lampada' ? 'lsi' : 'ssi'], 3000);
+    if (scienziatoL) scienziatoL.anima('jump', true); await pausa(2.4); if (!LR.dentro) return; (I.vinta || I.ripara)(invGruppo); LR.blocca = false; disegnaMenu();
+    if (ORDINE_INV.every(k => LS.fatte[k] || !LEZ_INV[k]())) { festaL(); labEsciEl.classList.add('vai'); dilloVoce(FRASI_LAB.tutte, 4500); }
+    return; }
+  d.classList.add('err'); d.insertAdjacentHTML('beforeend', '<span class="no">✗</span>'); nono(); dilloVoce(FRASI_LAB[o.no], 3000); LR.errori++; if (scienziatoL) { scienziatoL.anima('emote-no', true); setTimeout(() => scienziatoL && scienziatoL.anima('idle'), 1200); }
   await pausa(1.2); if (!LR.dentro) return; I.ripara(invGruppo); LR.blocca = false;
   if (LR.errori >= 2) { labBarEl.children[I.giusta].classList.add('aiuto'); if (!LR.aiutoDetto) { LR.aiutoDetto = true; dilloVoce(FRASI_LAB.aiuto, 2000); } } }
 const texCuoreL = texCuore;
@@ -2995,11 +3010,12 @@ function entraLab() { if (LR.dentro || GR.dentro) return; labVeloEl.style.opacit
     if (!LS.invito) { LS.invito = true; salvaLS(); } anelloLab.visible = false; portaLab.rotation.y = 0; POSA_CAM_L();
     labVeloEl.style.opacity = 0; window.gioco.registro.push('laboratorio:dentro');
     if (!LS.benvenuto) { LS.benvenuto = true; salvaLS(); dopoL(600, () => dilloVoce(FRASI_LAB.benvenuto, 4000)); } }, 320); }
-function esciLab() { if (!LR.dentro) return; labVeloEl.style.opacity = 1;
-  setTimeout(() => { LR.dentro = false; LR.gen++; LR.blocca = false; camminaL.length = 0; if (scienziatoL && scienziatoL.o) { scienziatoL.g.position.set(-2.2, 0, .2); scienziatoL.g.rotation.y = Math.PI - .4; scienziatoL.anima('idle'); }
+function esciLab() { if (!LR.dentro) return; labVeloEl.style.opacity = 1; labEsciEl.classList.remove('vai');
+  setTimeout(() => { LR.dentro = false; LR.gen++; LR.blocca = false; camminaL.length = 0; if (scienziatoL && scienziatoL.o) { scienziatoL.g.position.set(-2.6, 0, 2.9); scienziatoL.g.rotation.y = Math.PI - .3; scienziatoL.anima('idle'); }
     document.body.classList.remove('lab'); controls.enabled = true; etEl.style.display = 'none';
-    omino.percorso = []; omino.pos.set(wx(LDAV[0] + 1), 0, wx(LDAV[1] + 1)); controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z + 19); controls.update();
-    labVeloEl.style.opacity = 0; window.gioco.registro.push('laboratorio:esci'); { const mz = document.getElementById('maestro'); mz.style.pointerEvents = 'none'; setTimeout(() => mz.style.pointerEvents = '', 1800); } }, 320); }
+    omino.percorso = []; omino.pos.set(wx(LDAV[0] + 1), 0, wx(LDAV[1] + 1)); controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z + 19); controls.update(); girati(omino.pos.x, omino.pos.z + 5);   // esce guardando la strada, non di spalle
+    labVeloEl.style.opacity = 0; window.gioco.registro.push('laboratorio:esci');
+    { const nuove = ORDINE_INV.filter(k => LS.fatte[k] && !(LS.annunciate || {})[k]); if (nuove.length) { LS.annunciate = { ...(LS.annunciate || {}) }; nuove.forEach(k => { LS.annunciate[k] = true; ptEl[k].classList.add('nuovo'); }); salvaLS(); setTimeout(() => dilloVoce(FRASI_POT.nuove, 3500), 700); } } { const mz = document.getElementById('maestro'); mz.style.pointerEvents = 'none'; setTimeout(() => mz.style.pointerEvents = '', 1800); } }, 320); }
 function clicDentroL(x, y) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camL);
   const h = ray.intersectObjects(sceneL.children, true).find(q => q.object.userData.tipoL), t = h && h.object.userData.tipoL;
   if (t === 'scienziato' && scienziatoL && !LR.blocca) { scienziatoL.anima('emote-yes', true); suona('sfx_jump', .3); setTimeout(() => scienziatoL && scienziatoL.anima('idle'), 1100); }
@@ -3020,12 +3036,72 @@ effetti.push(dt => {
   // l'invito la prima volta: l'anello giallo sopra la porta, la E gialla brilla, la voce
   if (!LS.invito) { const vicino = Math.hypot(omino.pos.x - wx(LIC), omino.pos.z - wx(LDAV[1])) < 22, libero = sceltaEl.style.display === 'none' && tut < 0 && !STR.aperta;
     if (vicino && libero && !LR.invitoDetto && fumetto.style.display === 'none') { LR.invitoDetto = true; dilloVoce(FRASI_LAB.invito, 3500); }
-    anelloLab.visible = vicino && libero && LR.invitoDetto;
+    anelloLab.visible = vicino && libero;
     const luce = vicino && libero ? (Math.sin(tempo * 5) * .5 + .5) * .5 : 0; eLab.children.forEach(m => m.material.emissive && m.material.emissive.setRGB(.2 + luce, .15 + luce * .8, 0));
     if (anelloLab.visible) { anelloLab.scale.setScalar(1 + Math.sin(tempo * 6) * .12); anelloLab.lookAt(cam.position.x, anelloLab.position.y, cam.position.z); } }
   return true; });
 window.gioco.clic = clic;
 Object.assign(window.gioco, { lab: { LS, LR, entraLab, esciLab, clicInvenzione, clicOpzione, INVENZIONI, sceneL, camL, LAB } });
+
+// ---------- le invenzioni nel mondo (scelta A dell'utente 28/11/2026): ombrello = si vola piano sopra il fiume, lampada = si accendono le luci della strada, scarpe a molla = si salta il fiume ----------
+// Le tre icone compaiono a destra solo per le invenzioni finite nel laboratorio. Ombrello e scarpe: si tocca l'icona, poi il posto dove arrivare.
+// (Nel gioco non c'è ancora la sera: le luci della strada si accendono quando la lampada è finita e restano accese; si possono spegnere toccando l'icona.)
+const FRASI_POT = { ombrello: 'Apri l’ombrello! Tocca dentro il cerchio giallo.', scarpe: 'Scarpe a molla! Tocca dentro il cerchio giallo.', luci: 'Che belle luci!', spente: 'Luci spente.', lontano: 'È troppo lontano! Tocca dentro il cerchio giallo.', lino: 'Lì non si arriva.', salto: 'Evviva, che salto altissimo!', volo: 'Wow, che volo!', nuove: 'Le tue invenzioni sono qui a destra. Toccane una!' };
+// la voce dello scienziato (utente 28/11/2026, scelta A): le sue frasi (laboratorio e poteri) le dice sempre lui, con la sua voce
+const FRASI_SC = new Set([...Object.values(FRASI_LAB), ...Object.values(FRASI_POT)]);
+const dilloVecchio11 = dilloVoce; dilloVoce = function (v, dur, chi) { return dilloVecchio11(v, dur, chi || (FRASI_SC.has(v) ? 'scienziato' : undefined)); };
+const POTERI = { ombrello: { dist: 13, dur: 2.8, alt: 3.4 }, scarpe: { dist: 9, dur: 1, alt: 4.8 } };
+let potere = null;
+const giroPot = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 48), new THREE.MeshBasicMaterial({ color: 0xe0a000, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false }));
+giroPot.rotation.x = -Math.PI / 2; giroPot.visible = false; giroPot.raycast = () => {}; scene.add(giroPot);
+const discoPot = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: .35, depthWrite: false })); discoPot.rotation.x = -Math.PI / 2; discoPot.raycast = () => {}; giroPot.add(discoPot); discoPot.rotation.x = 0;   // fin dove si arriva: tocca dentro il cerchio giallo
+effetti.push(() => { giroPot.visible = !!potere && !LR.dentro && !GR.dentro; if (giroPot.visible) { const P = POTERI[potere]; giroPot.scale.setScalar(P.dist); giroPot.position.set(omino.pos.x, .06, omino.pos.z); giroPot.material.opacity = .8 + Math.sin(tempo * 5) * .2; } return true; });
+{ const st = document.createElement('style'); st.textContent = `
+#poteri{position:fixed;right:14px;top:140px;display:none;flex-direction:column;gap:12px;z-index:6;user-select:none}
+body.lab #poteri,body.gel #poteri{display:none!important}
+#poteri .pt{position:relative;width:76px;height:76px;border-radius:16px;background:#e6efff;border:5px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#poteri .pt svg{width:60px;height:60px;pointer-events:none}#poteri .pt.su{border-color:#FFC300;transform:scale(1.1);box-shadow:0 0 0 6px rgba(255,195,0,.5),0 5px 0 rgba(0,0,0,.35)}
+#poteri .pt.spento{background:#8f9aa6}#poteri .pt.nuovo{border-color:#FFC300;animation:luce .8s ease-in-out infinite}`; document.head.appendChild(st); }
+const poteriEl = document.createElement('div'); poteriEl.id = 'poteri'; document.body.appendChild(poteriEl);
+const ptEl = {};
+for (const id of ORDINE_INV) { const d = document.createElement('div'); d.className = 'pt'; d.dataset.n = id; d.innerHTML = INVENZIONI[id].svg; d.style.display = 'none';
+  d.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); for (const k in ptEl) ptEl[k].classList.remove('nuovo'); clicPotere(id); });   /* tocchi un'invenzione: resta accesa solo quella */ poteriEl.appendChild(d); ptEl[id] = d;
+  d.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const q = d.getBoundingClientRect(); etEl.textContent = FRASI_LAB[id]; etEl.style.transform = ''; etEl.style.left = (q.left - 12) + 'px'; etEl.style.top = (q.top + q.height / 2) + 'px'; etEl.style.transform = 'translate(-100%,-50%)'; etEl.style.display = 'block'; });
+  d.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
+  d.addEventListener('contextmenu', e => { e.preventDefault(); parla(FRASI_LAB[id]); }); }
+function aggPoteri() { let n = 0; for (const id of ORDINE_INV) { const si = !!LS.fatte[id]; ptEl[id].style.display = si ? 'flex' : 'none'; if (si) n++; } poteriEl.style.display = n ? 'flex' : 'none';
+  ptEl.lampada.classList.toggle('spento', LS.luci === false); luciStrada(LS.luci !== false && !!LS.fatte.lampada); }
+function togliPotere() { potere = null; for (const id in ptEl) ptEl[id].classList.remove('su'); }
+function clicPotere(id) { if (LR.dentro || GR.dentro) return; window.gioco.registro.push('potere:' + id);
+  if (id === 'lampada') { LS.luci = LS.luci === false; salvaLS(); aggPoteri(); if (LS.luci) { for (const [i, j] of LAMPE) if (cammina(i, j) && Math.hypot(wx(i) - omino.pos.x, wx(j) - omino.pos.z) < 25) pezzi(wx(i), 2.6, wx(j), 8, 0xffd23a, 2); suona('sfx_magic', .4); } dilloVoce(LS.luci ? FRASI_POT.luci : FRASI_POT.spente, 2000); return; }
+  if (potere === id) { togliPotere(); return; } togliPotere(); potere = id; ptEl[id].classList.add('su'); dilloVoce(FRASI_POT[id], 3500); }
+// ----- le luci lungo la strada -----
+const luciG = new THREE.Group(); scene.add(luciG); let luciFatte = false;
+const LAMPE = [[36, 13], [41, 13], [53, 13], [58, 13], [39, 16], [44, 16], [51, 16], [56, 16], [66, 16], [72, 16], [76, 16], [81, 16], [86, 16]];   // anche davanti al laboratorio: la lampada accende le luci dove sei
+function luciStrada(on) { if (on && !luciFatte) { luciFatte = true;
+    const pozza = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .35, depthWrite: false });
+    for (const [i, j] of LAMPE) { if (!cammina(i, j)) continue; const x = wx(i), z = wx(j);
+      boxG(luciG, .14, 2.4, .14, x, 1.2, z, mt8(0x2C2C2C)); boxG(luciG, .5, .1, .5, x, 2.78, z, mt8(0x2C2C2C));
+      boxG(luciG, .4, .4, .4, x, 2.5, z, new THREE.MeshLambertMaterial({ color: 0xffe27a, emissive: 0xffc300, emissiveIntensity: 1 }));
+      const al = sbuffo(.75, 0xffd23a); al.scale.setScalar(3.2); al.position.set(x, 2.5, z); al.raycast = () => {}; luciG.add(al);
+      const p = new THREE.Mesh(new THREE.CircleGeometry(2.2, 20), pozza); p.rotation.x = -Math.PI / 2; p.position.set(x, .04, z); p.raycast = () => {}; luciG.add(p); } }
+  luciG.visible = on; }
+// ----- volare e saltare -----
+const ombrelloOm = new THREE.Group(); { const tt = new THREE.Mesh(new THREE.ConeGeometry(.5, .28, 10), new THREE.MeshLambertMaterial({ color: 0xe8679a })); tt.position.y = 1.55; ombrelloOm.add(tt);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(.03, .6, .03), mt8(0x6a4a2a)); m.position.y = 1.25; ombrelloOm.add(m); ombrelloOm.visible = false; }
+function usaPotere(i, j) { const P = POTERI[potere]; if (!P || !omino.o || omino.saltone) return 'niente';
+  if (!cammina(i, j)) { nono(); dilloVoce(FRASI_POT.lino, 2500); return 'potere-no'; }
+  const [si, sj] = cellaOmino(); if (Math.hypot(i - si, j - sj) > P.dist) { nono(); dilloVoce(FRASI_POT.lontano, 2500); return 'potere-lontano'; }
+  const uso = potere; togliPotere(); omino.percorso = []; omino.dopo = null; anello.visible = false;
+  omino.saltone = { da: omino.pos.clone(), a: new THREE.Vector3(wx(i), 0, wx(j)), t: 0, dur: P.dur, alt: P.alt, fine: () => { ombrelloOm.visible = false; pezzi(omino.pos.x, 1, omino.pos.z, 14, 0xffd23a, 3); tadaa(); dilloVoce(uso === 'ombrello' ? FRASI_POT.volo : FRASI_POT.salto, 2500); } };   // atterrato: stelline e voce
+  girati(wx(i), wx(j)); anima('jump', true); if (uso === 'ombrello') { omino.o.add(ombrelloOm); ombrelloOm.visible = true; tono(500, 900, .5, 'sine', .2); } else boing();
+  window.gioco.registro.push('potere-usa:' + uso); return 'potere-' + uso; }
+const clicVecchio11 = clic;
+clic = function (x, y) { if (potere && !LR.dentro && !GR.dentro) { const h = colpo(x, y); if (h) return usaPotere(cella(h.point.x), cella(h.point.z)); }
+  return clicVecchio11(x, y); };
+window.gioco.clic = clic;
+aggPoteri();
+Object.assign(window.gioco, { poteri: { usaPotere, clicPotere, aggPoteri, POTERI, LS, setPotere: id => { potere = id; } } });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', piccone: '#efe2d0' };
