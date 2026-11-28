@@ -107,7 +107,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const CIELO = 0xa8ddff; scene.background = new THREE.Color(CIELO); scene.fog = new THREE.Fog(CIELO, 70, 260);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.5));
+const cieloLuce = new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.5); scene.add(cieloLuce);
 const luce = new THREE.DirectionalLight(0xffffff, 2.4); luce.position.set(14, 26, -18); luce.castShadow = true;
 scene.add(luce.target); luce.shadow.mapSize.set(2048, 2048); Object.assign(luce.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, far: 90 }); scene.add(luce);
 const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 1500);
@@ -1083,7 +1083,7 @@ setTimeout(() => { const AM = 'C';
     istanze(aiuole.st || [], geo, new THREE.MeshLambertMaterial({ color: 0x3f8f2f }), false); istanze(aiuole.pe || [], geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), false); }
   if (AM >= 'B') {
     // sole a blocchi con i raggi
-    sole.visible = false; const gs = new THREE.Group(); gs.position.set(60, 34, -330); gs.lookAt(0, 0, 0);
+    sole.visible = false; const gs = new THREE.Group(); gs.name = 'soleBlocchi'; gs.position.set(60, 34, -330); gs.lookAt(0, 0, 0);
     const mSol = new THREE.MeshBasicMaterial({ color: 0xffd23f, fog: false, toneMapped: false }), mRag = new THREE.MeshBasicMaterial({ color: 0xffe98a, fog: false, toneMapped: false });
     const q = new THREE.Mesh(new THREE.BoxGeometry(26, 26, 2), mSol); gs.add(q); const q2 = new THREE.Mesh(new THREE.BoxGeometry(18, 18, 2.2), new THREE.MeshBasicMaterial({ color: 0xfff1a8, fog: false, toneMapped: false })); q2.position.z = .2; gs.add(q2);
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 1.5), mRag); r.position.set(Math.sin(a) * 23, Math.cos(a) * 23, 0); r.rotation.z = -a; gs.add(r); } scene.add(gs);
@@ -3117,11 +3117,20 @@ for (const id of ORDINE_INV) { const d = document.createElement('div'); d.classN
   d.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
   d.addEventListener('contextmenu', e => { e.preventDefault(); parla(FRASI_LAB[id]); }); }
 function aggPoteri() { let n = 0; for (const id of ORDINE_INV) { const si = !!LS.fatte[id]; ptEl[id].style.display = si ? 'flex' : 'none'; if (si) n++; } poteriEl.style.display = n ? 'flex' : 'none';
-  ptEl.lampada.classList.toggle('spento', LS.luci !== true); luciStrada(LS.luci === true && !!LS.fatte.lampada); }   // spente finché non le accendi tu (utente 28/11/2026: "non devono essere accesi di giorno")
+  ptEl.lampada.classList.toggle('spento', !SERA.on); luciStrada(SERA.on && !!LS.fatte.lampada); }   // di giorno spente (utente 28/11/2026: "non devono essere accesi di giorno")
 function togliPotere() { potere = null; for (const id in ptEl) ptEl[id].classList.remove('su'); }
 function clicPotere(id) { if (LR.dentro || GR.dentro) return; window.gioco.registro.push('potere:' + id);
-  if (id === 'lampada') { LS.luci = LS.luci !== true; salvaLS(); aggPoteri(); if (LS.luci) { for (const [i, j] of LAMPE) if (cammina(i, j) && Math.hypot(wx(i) - omino.pos.x, wx(j) - omino.pos.z) < 25) pezzi(wx(i), 2.6, wx(j), 8, 0xffd23a, 2); suona('sfx_magic', .4); } dilloVoce(LS.luci ? FRASI_POT.luci : FRASI_POT.spente, 2000); return; }
+  if (id === 'lampada') { if (SERA.on) { finisciSera(); return; } SERA.on = true; SERA.fine = Date.now() + 30000; aggPoteri(); for (const [i, j] of LAMPE) if (cammina(i, j) && Math.hypot(wx(i) - omino.pos.x, wx(j) - omino.pos.z) < 25) pezzi(wx(i), 2.6, wx(j), 8, 0xffd23a, 2); suona('sfx_magic', .4); dilloVoce(FRASI_POT.luci, 2000); return; }
   if (potere === id) { togliPotere(); return; } togliPotere(); potere = id; ptEl[id].classList.add('su'); dilloVoce(FRASI_POT[id], 3500); }
+// ----- la lampada fa venire sera per mezzo minuto: cielo blu scuro, sole debole, lampioni accesi; poi torna giorno e si spengono
+// (scelta A dell'utente 28/11/2026: "A, sera"; prima: "non devono essere accesi di giorno")
+const SERA = { on: false, fine: 0, t: 0 }, CIELO_SERA = new THREE.Color(0x1d2a55), CIELO_GIORNO = new THREE.Color(CIELO);
+function finisciSera() { SERA.on = false; aggPoteri(); dilloVoce(FRASI_POT.spente, 2000); }
+let seraOra = performance.now();
+effetti.push(() => { if (SERA.on && Date.now() > SERA.fine) finisciSera(); const ora = performance.now(), dt = Math.min(.5, (ora - seraOra) / 1000); seraOra = ora;   // tempo vero, anche se i fotogrammi rallentano
+  const prima = SERA.t; SERA.t = Math.max(0, Math.min(1, SERA.t + (SERA.on ? dt : -dt) / 1.5)); if (SERA.t === prima && (SERA.t === 0 || SERA.t === 1)) return true;   // passa in un secondo e mezzo
+  scene.background.copy(CIELO_GIORNO).lerp(CIELO_SERA, SERA.t); scene.fog.color.copy(scene.background); cieloLuce.intensity = 1.5 - SERA.t * 1.05; luce.intensity = 2.4 - SERA.t * 1.9;
+  const gsun = scene.getObjectByName('soleBlocchi'); if (gsun) gsun.visible = SERA.t < .5; SERA.nube ??= matNuvola.emissiveIntensity; matNuvola.emissiveIntensity = SERA.nube * (1 - SERA.t * .85); return true; });   // di sera niente sole e nuvole scure
 // ----- le luci lungo la strada -----
 const luciG = new THREE.Group(); scene.add(luciG); let luciFatte = false;
 const LAMPE = [[44, 16], [51, 16], [66, 16], [76, 16], [86, 16]];   // meno lampioni, uno ogni 10 caselle circa, lontani da quelli fissi della via (utente 28/11/2026: "troppi lampioni")   // anche davanti al laboratorio: la lampada accende le luci dove sei
