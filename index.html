@@ -1094,7 +1094,7 @@ setTimeout(() => { const AM = 'C';
     for (const [i, j] of [[36, 13], [40, 21], [53, 13], [58, 21]]) { if (!libCart(i, j)) continue; const g = new THREE.Group(); g.position.set(wx(i), 0, wx(j)); const legno = new THREE.MeshLambertMaterial({ map: tex('wood') });
       const sed = new THREE.Mesh(new THREE.BoxGeometry(1.2, .1, .4), legno); sed.position.y = .4; g.add(sed); const sch = new THREE.Mesh(new THREE.BoxGeometry(1.2, .35, .08), legno); sch.position.set(0, .65, .18); g.add(sch);
       for (const x of [-.5, .5]) { const z = new THREE.Mesh(new THREE.BoxGeometry(.08, .4, .35), new THREE.MeshLambertMaterial({ color: 0x555555 })); z.position.set(x, .2, 0); g.add(z); } scene.add(g); }
-    for (const [i, j] of [[38, 13], [43, 21], [56, 13]]) { if (!libCart(i, j)) continue; bx(.12, 2.4, .12, 0x3b3b3b, wx(i), 1.2, wx(j)); bx(.4, .4, .4, 0xffe27a, wx(i), 2.5, wx(j), { emissive: 0xffc300, emissiveIntensity: .6 }); bx(.5, .08, .5, 0x3b3b3b, wx(i), 2.74, wx(j)); }
+    for (const [i, j] of [[38, 13], [43, 21], [56, 13]]) { if (!libCart(i, j)) continue; bx(.12, 2.4, .12, 0x3b3b3b, wx(i), 1.2, wx(j)); bx(.4, .4, .4, 0xd9d2b0, wx(i), 2.5, wx(j));   /* spento: è giorno */ bx(.5, .08, .5, 0x3b3b3b, wx(i), 2.74, wx(j)); }
     for (const [i, j] of [[30, 4], [32, 8], [31, 22], [30, 26]]) bx(.55, .04, .55, 0x4fae3a, wx(i) + .1, -.27, wx(j));
     const bar = new THREE.Group(); bar.position.set(wx(31), -.2, wx(20)); const sc = new THREE.Mesh(new THREE.BoxGeometry(.8, .3, 1.6), new THREE.MeshLambertMaterial({ map: tex('wood_red') })); bar.add(sc);
     const vel = new THREE.Mesh(new THREE.BoxGeometry(.05, .9, .6), new THREE.MeshLambertMaterial({ color: 0xffffff })); vel.position.set(0, .7, 0); bar.add(vel); bar.scale.setScalar(1.8); bar.position.y = -.1; scene.add(bar); } }, 0);
@@ -3117,14 +3117,14 @@ for (const id of ORDINE_INV) { const d = document.createElement('div'); d.classN
   d.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
   d.addEventListener('contextmenu', e => { e.preventDefault(); parla(FRASI_LAB[id]); }); }
 function aggPoteri() { let n = 0; for (const id of ORDINE_INV) { const si = !!LS.fatte[id]; ptEl[id].style.display = si ? 'flex' : 'none'; if (si) n++; } poteriEl.style.display = n ? 'flex' : 'none';
-  ptEl.lampada.classList.toggle('spento', LS.luci === false); luciStrada(LS.luci !== false && !!LS.fatte.lampada); }
+  ptEl.lampada.classList.toggle('spento', LS.luci !== true); luciStrada(LS.luci === true && !!LS.fatte.lampada); }   // spente finché non le accendi tu (utente 28/11/2026: "non devono essere accesi di giorno")
 function togliPotere() { potere = null; for (const id in ptEl) ptEl[id].classList.remove('su'); }
 function clicPotere(id) { if (LR.dentro || GR.dentro) return; window.gioco.registro.push('potere:' + id);
-  if (id === 'lampada') { LS.luci = LS.luci === false; salvaLS(); aggPoteri(); if (LS.luci) { for (const [i, j] of LAMPE) if (cammina(i, j) && Math.hypot(wx(i) - omino.pos.x, wx(j) - omino.pos.z) < 25) pezzi(wx(i), 2.6, wx(j), 8, 0xffd23a, 2); suona('sfx_magic', .4); } dilloVoce(LS.luci ? FRASI_POT.luci : FRASI_POT.spente, 2000); return; }
+  if (id === 'lampada') { LS.luci = LS.luci !== true; salvaLS(); aggPoteri(); if (LS.luci) { for (const [i, j] of LAMPE) if (cammina(i, j) && Math.hypot(wx(i) - omino.pos.x, wx(j) - omino.pos.z) < 25) pezzi(wx(i), 2.6, wx(j), 8, 0xffd23a, 2); suona('sfx_magic', .4); } dilloVoce(LS.luci ? FRASI_POT.luci : FRASI_POT.spente, 2000); return; }
   if (potere === id) { togliPotere(); return; } togliPotere(); potere = id; ptEl[id].classList.add('su'); dilloVoce(FRASI_POT[id], 3500); }
 // ----- le luci lungo la strada -----
 const luciG = new THREE.Group(); scene.add(luciG); let luciFatte = false;
-const LAMPE = [[36, 13], [41, 13], [53, 13], [58, 13], [39, 16], [44, 16], [51, 16], [56, 16], [66, 16], [72, 16], [76, 16], [81, 16], [86, 16]];   // anche davanti al laboratorio: la lampada accende le luci dove sei
+const LAMPE = [[44, 16], [51, 16], [66, 16], [76, 16], [86, 16]];   // meno lampioni, uno ogni 10 caselle circa, lontani da quelli fissi della via (utente 28/11/2026: "troppi lampioni")   // anche davanti al laboratorio: la lampada accende le luci dove sei
 function luciStrada(on) { if (on && !luciFatte) { luciFatte = true;
     const pozza = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .35, depthWrite: false });
     for (const [i, j] of LAMPE) { if (!cammina(i, j)) continue; const x = wx(i), z = wx(j);
