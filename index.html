@@ -2968,7 +2968,23 @@ const parlaVecchia10 = parla; parla = function (t, chi) { if (LR.dentro && !FRAS
 const dilloVecchio10 = dilloVoce; dilloVoce = function (v, dur, chi) { if (LR.dentro && !FRASI_L.has(v)) return; return dilloVecchio10(v, dur, chi); };
 const dopoL = (ms, f) => { const g = LR.gen; setTimeout(() => { if (g === LR.gen && LR.dentro) f(); }, ms); };
 const scegliInvEl = {};
-function disegnaMenu() { LR.quesito = null; labBarEl.innerHTML = '';
+
+// ----- le invenzioni finite in mostra nella stanza, su tre piedistalli neri davanti al palco (utente 29/11/2026: «Sì, mettile», poi «B, i piedistalli») -----
+let vetrinaG = null;
+function miniInv(id) { const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c });
+  if (id === 'ombrello') { boxG(g, .05, .7, .05, 0, .35, 0, m(0x6a4a2a)); const t = new THREE.Mesh(new THREE.ConeGeometry(.42, .25, 10), m(0xe8679a)); t.position.y = .78; g.add(t);
+    [[-.18, 0xff5a7a], [0, 0x4aa8ff], [.18, 0xffd84a]].forEach(([x, c]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), m(c)); b.position.set(x, 1.3, 0); g.add(b); boxG(g, .01, .4, .01, x * .5, 1.05, 0, m(0x555555)); }); }
+  if (id === 'lampada') { const cil = (rt, rb, h, y, c, ap) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 14, 1, !!ap), new THREE.MeshLambertMaterial({ color: c, side: ap ? THREE.DoubleSide : THREE.FrontSide })); q.position.y = y; g.add(q); };
+    cil(.22, .25, .07, .04, 0x2C2C2C); cil(.03, .03, .45, .3, 0x2C2C2C); cil(.14, .3, .24, .7, 0xf4f0e0, true);
+    const lb = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshLambertMaterial({ color: 0xfff27a, emissive: 0xffc300, emissiveIntensity: .9 })); lb.position.y = .6; g.add(lb); }
+  if (id === 'scarpe') for (const x of [-.17, .17]) { boxG(g, .22, .3, .22, x, .45, -.05, m(0xe8679a)); boxG(g, .22, .14, .42, x, .37, .05, m(0xe8679a));
+    for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.08, .02, 6, 12), m(0x9aa4a8)); r.rotation.x = Math.PI / 2; r.position.set(x, .08 + k * .09, 0); g.add(r); } }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
+function aggVetrina() { if (vetrinaG) sceneL.remove(vetrinaG); vetrinaG = new THREE.Group(); sceneL.add(vetrinaG);
+  for (let k = 0; k < 3; k++) { const x = (1 - k) * 1.4, id = ORDINE_INV[k];
+    boxG(vetrinaG, .7, .6, .7, x, .3, -1.3, mt8(0x2C2C2C)); boxG(vetrinaG, .74, .06, .74, x, .62, -1.3, mt8(0xFFC300));   // il piedistallo c'è sempre: vuoto finché l'invenzione non è finita
+    if (LS.fatte[id]) { const q = miniInv(id); q.position.set(x, .65, -1.3); q.rotation.y = Math.PI; vetrinaG.add(q); } } }
+function disegnaMenu() { LR.quesito = null; labBarEl.innerHTML = ''; aggVetrina();
   for (const id of ORDINE_INV) { const d = document.createElement('div'), chiuso = !LEZ_INV[id](), fatta = !!LS.fatte[id]; d.className = 'pz' + (chiuso ? ' chiuso' : '') + (fatta ? ' fatta' : '') + (!chiuso && !fatta && !ORDINE_INV.some(k => LEZ_INV[k]() && !LS.fatte[k] && ORDINE_INV.indexOf(k) < ORDINE_INV.indexOf(id)) ? ' aiuto' : ''); d.dataset.n = id;
     d.innerHTML = INVENZIONI[id].svg + (chiuso ? `<img class="luc" src="${A}icone/lock_yellow.png">` : fatta ? '<span class="vi">✓</span>' : '');
     d.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); clicInvenzione(id); }); labBarEl.appendChild(d); scegliInvEl[id] = d; } }
