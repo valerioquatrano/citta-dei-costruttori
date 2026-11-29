@@ -148,8 +148,25 @@ function aggiornaLibero() { let a0 = 0, a1 = NX - 1, b0 = 0, b1 = N - 1;
 const dentro = (i, j) => i >= I0 && j >= J0 && i < I1 && j < J1 && TERRA[KEY(i, j)] === 1;
 const cammina = (i, j) => dentro(i, j) && libero[KEY(i, j)] === 1;
 // gli alberi della campagna nuova vanno in occAlbero prima del primo aggiornaLibero (sotto, con le decorazioni dell'isola)
+const MON = [-226, -64, -66, 3];   // la montagna della miniera (settimana 11): i, j della casella in alto a sinistra e in basso a destra; sale dalle colline del tunnel ovest (i da -190) fino a qui
+const MTI = -113, MI_APERT = [-114, -112], MI_POST = [-115, -111], ORO9 = [-110, -109, -108, -107];   // l'entrata della miniera: al centro della montagna, sul lato che guarda la strada (j = MON[3])
+// altezza della montagna in ogni casella: una sola catena, alta come le colline accanto a ovest (sale piano dal loro profilo) e più alta sopra l'entrata; scende piano verso prato e mare
+const tK = (a, b) => terraK(a, b) || (a < I0 && linguaF(a, b));   // oltre il bordo ovest c'è la terra delle colline, non il mare: la montagna continua lì, senza bordo dritto
+function montH(i, j) {   // il piede a fasce: baie larghe, sporgenze strette e dentini
+  if (i < MON[0] || i > MON[2] || j < MON[1] || j > MON[3]) return 0;
+  const dc = Math.abs(i - MTI), jS = MON[3] - Math.floor((rumI(i / 9, 0, 330) * 5 + rumI(i / 3.2, 0, 337) * 4 + (Math.sin(i / 15) * .5 + .5) * 3) * Math.min(1, Math.max(0, (dc - 5) / 5))), jN = MON[1] + 2 + Math.floor(rumI(i / 9, 1, 331) * 5);
+  const on = (rumI(i / 4 + j / 7, j / 4, 333) - .5) * 3.2, dS = jS - j + (jS - j > 1 ? on : 0), dN = j - jN + on * .5; if (jS - j < 0 || dN < 0) return 0;
+  if (!tK(i, j)) return 0;
+  const cr = Math.max(1 - Math.abs(2 * rumI(i / 13, j / 8, 366) - 1), .85 * (1 - Math.abs(2 * rumI(i / 7, j / 6, 367) - 1))), Hr = 16 + 5 * Math.exp(-Math.pow((i - MTI) / 40, 2)) + rumI(i / 11, j / 9, 332) * 4 + 3 * Math.max(0, Math.sin(i / 12.5)) + 12 * cr * cr + 4 * Math.pow(rumI(i / 6.5, j / 6.5, 335), 3), H = Math.min(30, Hr > 21 ? 21 + (Hr - 21) * .55 + 7 * Math.pow(rumI(i / 2.6, j / 2.6, 341), 3) : Hr);   // sopra i 21 la cima si addolcisce e ha punte e rilievi: niente più tavolo piatto   // sale come le cime a ovest e ha le sue punte: la neve arriva anche qui
+  const sS = 1 + dS * (.6 + rumI(i / 8, 3, 339) * 1.7) + Math.max(0, 4 - Math.max(0, dc - 3) * .45), sN = 1 + dN * 1.4, wR = 2 + (i - MON[0] - rumI(j / 6, 4, 362) * 16) * .8, eR = 1 + (MON[2] - i + (rumI(j / 6, 2, 334) - .5) * 14) * .4;   // la lingua di roccia sopra l'entrata scende fino alla strada
+  let cf = 12; for (let k = 1; k <= 12; k++) if (!tK(i + k, j) || !tK(i - k, j) || !tK(i, j + k) || !tK(i, j - k)) { cf = k - 1; break; }   // verso il mare scende fino alla spiaggia
+  let h = Math.min(H, sS, sN, wR, eR, 1 + cf * 2.2); h += (hsI(i, j, 311) - .5) * (h > 4 ? 1.8 : 2.8);   if (h > 8) h += (rumI(i / 4.5, j / 4.5, 338) - .5) * 6 * Math.min(1, (h - 8) / 6);   // pareti a rocce e punte, non una cupola liscia
+  return Math.max(1, Math.min(30, Math.round(h))); }
+// il materiale di ogni cubetto, uguale per le colline e per la montagna: erba in cima, terra sotto, roccia in alto, neve sulle cime
+function montMat(y, h, i, j) { const v = hsI(i, j, 350 + y), sR = 3 + Math.floor(rumI(i / 5, j / 5, 360) * 9), sN = 17 + Math.floor(rumI(i / 9, j / 9, 363) * 4); return y >= sN + (v < .5 ? 1 : 0) + (v < .2 ? 1 : 0) ? 'neve' : y >= sR || rumI(i / 4, j / 4, 365) > .64 ? 'pietra' : y === h - 1 ? (v < .12 ? 'pietra' : 'erba') : y >= h - 3 ? (v < .3 ? 'pietra' : 'terra') : 'pietra'; }
+let altMonti = () => 0;
 const ALBERI_ISOLA = [], CACTUS = [];
-for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j)) continue;
+for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12)) continue;
   if (fiume2C(i, j) || fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i, j - 2) || fiume2C(i, j + 2) || (i >= PONTE2[0] - 3 && i <= PONTE2[1] + 3 && Math.abs(j - yF2(PONTE2[0])) < 7)) continue;
   if (i >= -4 && i <= NX + 3 && j >= -4 && j <= N + 3) continue;                       // attorno alla città di prima un giro di prato pulito
   if (PONTI.some(p => Math.abs(j - p - .5) < 4 && Math.abs(i - 31 - offF(j)) < 6)) continue;   // i ponti restano liberi
@@ -1932,29 +1949,48 @@ const RESTA = VELOCE8 ? 60 : 600, TORNA = VELOCE8 ? 30 : 900;
 // la strada del mercante entra ed esce da un tunnel scavato nella collina, così il carro va da terra a terra e mai dal mare ----------
 const TUN_L = 12, TUN_H = 3, LARGO_COL = 16, tunnel = j => j >= 13 && j <= 16;
 { const col = new Map(), K = (i, j) => i + ',' + j, piano = [];
-  for (const lato of [-1, 1]) for (let d = 1; d <= LARGO_COL; d++) for (let j = -50; j <= 80; j++) { const i = lato < 0 ? I0 - d : EST - 1 + d;   // ai bordi dell'isola, solo sulla lingua di terra
+  for (const lato of [-1, 1]) for (let d = 1; d <= 46; d++) for (let j = -50; j <= 80; j++) { const i = lato < 0 ? I0 - d : EST - 1 + d;   // ai bordi dell'isola, solo sulla lingua di terra
     if (!linguaF(i, j)) continue;
     // colline a gobba, larghe in modo diverso riga per riga: dall'alto non sembrano un muro dritto (controllore grafico 27/11/2026)
-    const vicinoTun = j >= 8 && j <= 21, Lj = vicinoTun ? LARGO_COL : 10 + Math.round(rumI(j / 14, 0, 44) * 6);
-    if (d > Lj) { piano.push([i, j]); continue; }
-    const hm = vicinoTun ? 6.5 : 3 + rumI(j / 12, 1, 45) * 3.5;
-    let h = Math.round(1 + hm * Math.pow(Math.sin(Math.PI * d / (Lj + 1)), .8));
-    if (j >= 10 && j <= 19 && d <= TUN_L) h = Math.max(h, 5);                                  // sopra il tunnel la collina è alta
-    let bordo = 0; while (bordo < 6 && linguaF(i, j - bordo - 1) && linguaF(i, j + bordo + 1)) bordo++;
-    if (bordo < 6) h = Math.max(1, Math.min(h, 1 + Math.floor(bordo * 1.6)));                // verso il mare scende
-    col.set(K(i, j), { i, j, d, h, tun: d <= TUN_L && tunnel(j) }); }
-  const vuoto = (i, j, k) => { const c = col.get(K(i, j)); if (!c) return true; return k >= c.h || (c.tun && k < TUN_H && k >= 0); };
-  const L = { erba: [], terra: [], pietra: [], arco: [], fondo: [] };
+    // montagne di confine (utente 29/11/2026: «estendi le montagne… più alte, tutte quante… un ambiente montagnoso»): vicino al tunnel restano colline basse, lontano dal tunnel diventano catene alte e larghe
+    const dj = Math.abs(j - 14.5), amp = Math.min(1, Math.max(0, (dj - 4) / 6)), Lj = Math.min(44, Math.round(16 + amp * (12 + rumI(j / 14, 0, 44) * 22))), piede = Math.floor(amp * (rumI(j / 4, 3, 47) * 8 + rumI(j / 11, 5, 48) * 10));   // il piede della montagna entra nel prato a zig zag, mai in linea retta
+    const mh = montH(i, j);
+    if ((d > Lj || d <= piede) && !mh) { piano.push([i, j]); continue; }   /* dove sale la montagna della miniera niente striscia piatta tra le cime */
+    const hm = 9 + amp * (7 + rumI(j / 12, 1, 45) * 10);
+    const sd = Math.sin(Math.PI * (d - piede) / (Lj - piede + 1));   /* il profilo parte dal piede: niente parete dritta dove finisce il prato (controllore grafico 28/11/2026) */
+    let h = Math.round(1 + hm * Math.pow(sd, 1.25) + (rumI(i / 5, j / 5, 46) - .5) * 8 * amp * sd + 7 * amp * sd * Math.pow(rumI(i / 3, j / 3, 49), 3) + (hsI(i, j, 312) - .5) * 2.4 * amp);   /* piede dolce, cima a punte: niente tavolo con le pareti dritte */
+    if (j >= 10 && j <= 19 && d <= TUN_L + 6) h = Math.max(h, Math.round(5 + Math.sin(Math.PI * Math.min(d, TUN_L + 6) / (TUN_L + 7)) * 5 + rumI(i / 3, j / 3, 364) * 3 - Math.abs(j - 14.5) * .4));   /* sopra il tunnel una collina a gobba, non una lastra piatta */                                  // sopra il tunnel la collina è alta
+    let bordo = 0; while (bordo < 16 && linguaF(i, j - bordo - 1) && linguaF(i, j + bordo + 1)) bordo++;
+    if (bordo < 16) h = Math.max(1, Math.min(h, 1 + Math.floor(bordo * 1.7)));   /* verso il mare scende piano: niente parete sulla spiaggia */                // verso il mare scende
+    if (d > Lj || d <= piede) h = 0;
+    if (mh > h) h = mh;                                                // dove sale la montagna della miniera le colline si uniscono a lei
+    col.set(K(i, j), { i, j, d, h: Math.max(1, h), tun: d <= TUN_L && tunnel(j), mont: true }); }
+  // la montagna della miniera: stesse colonne, stessa roccia delle colline, dal bordo dell'isola fino all'entrata (settimana 11)
+  for (let i = I0; i <= MON[2]; i++) for (let j = MON[1]; j <= MON[3]; j++) { const h = montH(i, j); if (h > 0) col.set(K(i, j), { i, j, d: 99, h, tun: false, mont: true, mina: true }); }
+  altMonti = (i, j) => { const c = col.get(K(i, j)); return c && !c.tun ? c.h : 0; };
+  const mnVuoto = (i, j, k) => j >= MON[3] - 1 && i >= MI_APERT[0] && i <= MI_APERT[1] && k < 3;
+  const vuoto = (i, j, k) => { const c = col.get(K(i, j)); if (!c) return true; return k >= c.h || (c.tun && k < TUN_H && k >= 0) || (c.mina && mnVuoto(i, j, k)); };
+  const L = { erba: [], terra: [], pietra: [], arco: [], fondo: [], neve: [], tronco: [], legno: [], oro: [], diam: [] };
   for (const c of col.values()) { const k0 = c.tun ? TUN_H : 0;
     if (c.tun) L.fondo.push([c.i, c.j, -1]);
-    for (let k = k0; k < c.h; k++) { const vis = k === c.h - 1 || (c.tun && k === TUN_H) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => vuoto(c.i + a, c.j + b, k)); if (!vis) continue;
+    for (let k = k0; k < c.h; k++) { if (c.mina && mnVuoto(c.i, c.j, k)) continue; if (c.mina) occCitta.add(`${c.i},${c.j},${k}`);
+      const forza = c.mina && c.j === MON[3] - 1 && k === 0 && ORO9.includes(c.i);
+      const vis = forza || k === c.h - 1 || (c.tun && k === TUN_H) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => vuoto(c.i + a, c.j + b, k)); if (!vis) continue;
       const arco = c.d === 1 && ((c.j === 12 || c.j === 17) && k <= TUN_H || c.tun && k === TUN_H);
-      (arco ? L.arco : k === c.h - 1 ? L.erba : k < c.h - 3 || c.tun ? L.pietra : L.terra).push([c.i, c.j, k]); } }
+      let lista = arco ? 'arco' : c.tun && k < c.h - 1 ? 'pietra' : montMat(k, c.h, c.i, c.j);
+      if (lista === 'neve' && c.mina && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const n = col.get(K(c.i + a, c.j + b)); return n && !n.tun && k >= n.h && c.h - n.h >= 4; })) lista = 'pietra';   // la neve non resta sulle pareti ripide: niente labbri bianchi che sembrano sospesi
+      if (c.mina && c.j >= MON[3] - 2 && Math.abs(c.i - MTI) <= 2) lista = 'pietra';                    // attorno all'entrata la roccia è nuda
+      if (c.mina && c.j === MON[3]) {                                                          // la facciata con l'entrata: travi, architrave, filoni d'oro
+        if (ORO9.includes(c.i) && k === 0) continue;
+        if (MI_POST.includes(c.i) && k < 3) lista = 'tronco'; else if (k === 3 && c.i > MI_POST[0] && c.i < MI_POST[1]) lista = 'legno'; else if (k === 3 && MI_POST.includes(c.i)) lista = 'pietra'; else if (k === 4 && c.i === MTI) lista = 'legno';   // cornice a gradini, non un rettangolo
+        else if (k < 2 && c.i <= MI_POST[0] - 2 && c.i >= MI_POST[0] - 12 && hsI(c.i, c.j, 320) < .3) lista = hsI(c.i, c.j, 321) < .4 ? 'diam' : 'oro'; }
+      L[lista].push([c.i, c.j, k]); } }
   const pietra = mat3V('stone', 'stone'), scura = mat3V('greystone', 'greystone'); scura.forEach(m => m.color.set(0xb8b8b8));
   const fai = (lista, m, ombra) => { const im = new THREE.InstancedMesh(geo, m, lista.length), d = new THREE.Object3D();
     lista.forEach(([i, j, k], n) => { d.position.set(wx(i), k + .5, wx(j)); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.castShadow = ombra; im.receiveShadow = true; im.userData.tipo = 'collina'; scene.add(im); return im; };
   lotto(piano, mat3('grass_top', 'dirt_grass', 'dirt'), -.5, 'collina', (i, j, c) => { const n = rumore(i / 4.5, j / 4.5, 1); const f = n < .36 ? .8 : n > .64 ? 1.12 : 1; c.setRGB(f, f, f); });
-  const erbaC = fai(L.erba, mat3('grass_top', 'dirt_grass', 'dirt'), true); fai(L.terra, mat3('dirt', 'dirt'), true); fai(L.pietra, pietra, true); fai(L.arco, scura, true); fai(L.fondo, mat3('dirt', 'dirt'), false);
+  const erbaC = fai(L.erba, mat3('grass_top', 'dirt_grass', 'dirt'), true); fai(L.terra, mat3('dirt', 'dirt'), true); fai(L.pietra, pietra, false); fai(L.arco, scura, true);   // la roccia alta non proietta ombra: il taglio dell'ombra faceva un triangolo scuro sul prato
+  fai(L.neve, mat3('snow', 'snow'), false); fai(L.tronco, mat3('trunk_top', 'trunk_side'), true); fai(L.legno, mat3('wood', 'wood'), true); fai(L.oro, mat3('stone_gold', 'stone_gold'), true); fai(L.diam, mat3('stone_diamond', 'stone_diamond'), true); fai(L.fondo, mat3('dirt', 'dirt'), false);
   { const c = new THREE.Color(); L.erba.forEach(([i, j], k) => { const n = rumore(i / 4.5, j / 4.5, 1) * .75 + hs(i, j, 9) * .25, f = n < .36 ? .8 : n > .64 ? 1.12 : 1; c.setRGB(f, f, f * (n < .36 ? .9 : 1)); erbaC.setColorAt(k, c); }); erbaC.instanceColor.needsUpdate = true; }
   // dentro il tunnel: la strada continua e diventa buio piano piano; in fondo è nero
   const mT = new THREE.MeshLambertMaterial({ map: tex('dirt') }), buio = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide });
@@ -2239,7 +2275,7 @@ function parti8() { if (carro8.stato !== 'via') return; C8.visita++; salvaC8(); 
   setTimeout(() => dilloVoce(C8.visto ? 'Arriva il mercante col carro!' : 'Senti il campanaccio? Arriva il mercante col carro! Segui la freccia gialla.', 5500), 600); window.gioco.registro.push('mercante8:arriva'); }
 function fermati8() { carro8.stato = 'fermo'; carro8.fermo = 0; mercante8.anima('wave', true); setTimeout(() => mercante8.anima('idle'), 1600); muuBue(); aggPesci();
   if (!C8.visto) { C8.visto = 1; salvaC8(); } const vicino = Math.hypot(omino.pos.x - carro8.g.position.x, omino.pos.z - carro8.g.position.z) < 9;
-  dilloVoce('Il mercante è arrivato! Tocca le cose sul carro.' + (C8.pesci ? ' Vendi i pesci!' : ''), 5500); mettiAnello(FERMATA_I - 3, 16); }   // di lato al carro: l'omino non copre la merce
+  if (!MNL.aperta) dilloVoce('Il mercante è arrivato! Tocca le cose sul carro.' + (C8.pesci ? ' Vendi i pesci!' : ''), 5500);   /* dentro la lezione della miniera non si parla d'altro */ mettiAnello(FERMATA_I - 3, 16); }   // di lato al carro: l'omino non copre la merce
 function riparti8() { carro8.stato = 'riparte'; mercante8.anima('wave', true); blabla(); dilloVoce('Ciao, bifolchi! Torno presto!', 3500, 'mercante'); campanaccio(); aggPesci(); window.gioco.registro.push('mercante8:riparte'); }
 effetti.push(dt => {
   const sbl = sbloccato8() && M.aperto;
@@ -2493,7 +2529,7 @@ addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; if
 addEventListener('contextmenu', e => { if (hudSopra(e.target, true)) e.preventDefault(); });
 
 // per le prove automatiche
-window.gioco = { omino, libero, cammina, cellaOmino, clic, colpo, bersaglio, cam, controls, blocchi, metti, togli, scegli, carica, salva, elenco, strumento: () => strumento, scegliOmino, iniziaTutorial, tutorial: () => tut, stella: () => stella, tutEvento, invito, wx, pronto: Promise.all([caricato, animaliPronti]).then(() => true), alberi, animali, registro: [], carro, STR, prova, apriStriscia, chiudiStriscia, aggiungiFreccia, togliFreccia, PACCHI, esitoCella, clicCarro, statoCarro, mettiCarro, muratore, fornaio, CARTELLI, clicCartello, clicMacchina, strada, CS, mac: () => mac, cartelloAttivo: () => cartelloAttivo, apriFornaio, cantiere, pulcinoLadro, festa, minCartello, nuoviCartelli, muro, azione, coperta, chioccia: () => chioccia, lente: () => prova(true), stellaCarro: () => stellaCarro };
+window.gioco = { altMonti: (i, j) => altMonti(i, j), montH, omino, libero, cammina, cellaOmino, clic, colpo, bersaglio, cam, controls, blocchi, metti, togli, scegli, carica, salva, elenco, strumento: () => strumento, scegliOmino, iniziaTutorial, tutorial: () => tut, stella: () => stella, tutEvento, invito, wx, pronto: Promise.all([caricato, animaliPronti]).then(() => true), alberi, animali, registro: [], carro, STR, prova, apriStriscia, chiudiStriscia, aggiungiFreccia, togliFreccia, PACCHI, esitoCella, clicCarro, statoCarro, mettiCarro, muratore, fornaio, CARTELLI, clicCartello, clicMacchina, strada, CS, mac: () => mac, cartelloAttivo: () => cartelloAttivo, apriFornaio, cantiere, pulcinoLadro, festa, minCartello, nuoviCartelli, muro, azione, coperta, chioccia: () => chioccia, lente: () => prova(true), stellaCarro: () => stellaCarro };
 Object.assign(window.gioco, { pent, PENT, clicPentolone, mescolaP, buttaDentro, trasforma, magiaGrande, quizP: () => quizP, SCIMMIE, STREGHE, clicStrega, zuffa, scimmiaTira, cittadini, clicCittadino, FRASI_CITT, renderer, KEY, terraK, costa, foresta, deserto, trova, piuVicina, vai, I0, I1, J0, J1 });
 Object.assign(window.gioco, { vesp, clicVesp, travolgi8, C8, carro8, parti8, clicCarro8, vendiPesce, mercante8 });
 Object.assign(window.gioco, { CARTELLI, gruppiCartelli, scena: scene, mercante, bancoG, M, clicBanco, apriMercato, guadagna, vetrina, piazzaQui, clicLampione, MAC, azioneMerce, aggPaneBanco });
@@ -3158,6 +3194,388 @@ clic = function (x, y) { if (potere && !LR.dentro && !GR.dentro) { const h = col
 window.gioco.clic = clic;
 aggPoteri();
 Object.assign(window.gioco, { poteri: { usaPotere, clicPotere, aggPoteri, POTERI, LS, setPotere: id => { potere = id; } } });
+
+// ---------- settimana 11: la miniera, lezioni 7-9 con il blocco Ripeti (mini-PDF approvato dall'utente 29/11/2026, posto A) ----------
+// A ovest, nel prato verso il tunnel ovest, a nord della strada grande. La montagna di roccia grigia con la neve guarda la strada; i binari scendono fino alla strada.
+// Le lezioni si aprono finiti i cartelli della Lezione 6 (?miniera le apre per provare). Il blocco Ripeti è una scatola arancione: i blocchi si trascinano dentro, il numero si cambia con − e +.
+// Regola per chi modifica: in questo file niente commenti // a metà riga con altro codice dopo (nasconderebbero il resto della riga).
+const MN_CHIAVE = 'citta-miniera';
+const MN = { tut: false, annunciata: false, premio: false, premioVisto: false, sacchi: 0 };
+try { Object.assign(MN, JSON.parse(localStorage.getItem(MN_CHIAVE) || '{}')); } catch (e) {}
+const salvaMN = () => { try { localStorage.setItem(MN_CHIAVE, JSON.stringify(MN)); } catch (e) {} };
+const PROVA_MIN = /[?&]miniera/.test(location.search);
+const MJA = 4, MJV = 12;
+const FRASI_MIN = { apre: 'Evviva, si è aperta la miniera! Vai verso il tunnel di ovest!', invito: 'Ehi, costruttore! Clicca il cartello della miniera!', nuovo: 'Bravo! C’è un cartello nuovo: cliccalo!',
+  l7: 'Il carrello deve portare l’oro al villaggio. Tre viaggi!', l8: 'Mancano dei binari! Mettili sui quadrati gialli.', l9: 'Scava quattro blocchi d’oro per il carrello!',
+  t1: 'Questo è il blocco Ripeti! Mettilo qui.', t2: 'Ora metti il blocco dentro la scatola.', t3: 'Quante volte? Cambia il numero con il più e il meno.', t4: 'Ora premi Prova!',
+  poco: 'Troppo poco!', tanto: 'Troppo!', binari: 'Uuuh! Il carrello è uscito dai binari!', piu: 'Premi il più.', meno: 'Premi il meno.', aiuto: 'Guarda, tocca quello che brilla!',
+  bravo: 'Bravo, costruttore! Che bel lavoro!', fine: 'Hai finito la miniera! Clicca il minatore!', etciu: 'Etciùùù!', sacco: 'Un sacco d’oro per il villaggio!',
+  c1: 'Che polvere qui dentro!', c2: 'Ho trovato una pepita!', c3: 'Il mio cappello è il più bello!',
+  n_rip: 'Ripeti', n_sali: 'Sali alla miniera', n_scendi: 'Scendi al villaggio', n_su: 'Su', n_d: 'Destra', n_rotaia: 'Posa un binario', n_scava: 'Scava', n_piu: 'Più', n_meno: 'Meno' };
+const FRASI_M = new Set(Object.values(FRASI_MIN));
+const dilloVecchio12 = dilloVoce; dilloVoce = function (v, dur, chi) { return dilloVecchio12(v, dur, chi || (FRASI_M.has(v) ? 'minatore' : undefined)); };
+const mnAperta = () => PROVA_MIN || L6.every(k => CS.stelle[k]);
+
+// ----- la montagna è costruita con le colline (blocco «le colline coi tunnel»): qui solo il buio dentro l'entrata e il piazzale -----
+// il buio dentro l'entrata
+{ const buio = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ color: 0x0b0806 })); buio.position.set(wx(MTI), 1.5, wx(MON[3] - 1) - .45); buio.raycast = () => {}; scene.add(buio);
+  const ombra = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ color: 0x0b0806, transparent: true, opacity: .45, depthWrite: false })); ombra.position.set(wx(MTI), 1.5, wx(MON[3]) + .3); ombra.raycast = () => {}; scene.add(ombra);
+  for (const i of [MI_POST[0], MI_POST[1]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.34, .34, .34), new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false })); l.position.set(wx(i), 2.2, wx(MON[3]) + .72); l.raycast = () => {}; scene.add(l); } }
+// il piazzale davanti alla montagna: terra battuta lungo i binari
+{ const m = new THREE.MeshLambertMaterial({ map: tex('dirt') }), pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), celle = [];
+  for (let i = MTI - 1; i <= MTI + 1; i++) for (let j = MJA - 1; j <= MJV + 1; j++) celle.push([i, j]);
+  const im = new THREE.InstancedMesh(pg, m, celle.length), d = new THREE.Object3D(); celle.forEach(([i, j], k) => { d.position.set(wx(i), .02, wx(j)); d.updateMatrix(); im.setMatrixAt(k, d.matrix); }); im.receiveShadow = true; im.raycast = () => {}; scene.add(im); }
+
+// ----- i quattro blocchi d'oro della Lezione 9 (mesh a parte: si scavano uno a uno) -----
+const matOro9 = new THREE.MeshLambertMaterial({ map: tex('stone_gold') });
+const oroFaccia = ORO9.map(i => { const m = new THREE.Mesh(geo, matOro9); m.position.set(wx(i), .5, wx(MON[3])); m.castShadow = m.receiveShadow = true; m.userData.tipo = 'citta'; scene.add(m); return m; });
+
+// ----- i binari: un pezzo per casella, dalla miniera (4) al villaggio (12) -----
+const matRotaia = new THREE.MeshLambertMaterial({ map: tex('track_straight'), transparent: true, alphaTest: .3 });
+const geoRot = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const railG = new THREE.Group(); scene.add(railG); const rotaie = {};
+function mnRotaia(j, on) { if (on && !rotaie[j]) { const m = new THREE.Mesh(geoRot, matRotaia); m.position.set(wx(MTI), .05, wx(j)); m.raycast = () => {}; railG.add(m); rotaie[j] = m; } if (!on && rotaie[j]) { railG.remove(rotaie[j]); delete rotaie[j]; } }
+// il fermacarro in fondo, dalla parte del villaggio, e la zona dei sacchi d'oro
+{ const leg = new THREE.MeshLambertMaterial({ map: tex('wood') });
+  boxG(scene, 1.6, .28, .2, wx(MTI), .22, wx(MJV + 1) + .2, leg).raycast = () => {}; boxG(scene, .2, .4, .2, wx(MTI) - .7, .2, wx(MJV + 1) + .2, leg).raycast = () => {}; boxG(scene, .2, .4, .2, wx(MTI) + .7, .2, wx(MJV + 1) + .2, leg).raycast = () => {}; }
+const SLOTM = [[-111, 12], [-110, 12], [-109, 12]];
+const matTagliata = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,195,0,.5)'; x.fillRect(4, 4, 56, 56); x.strokeStyle = '#2C2C2C'; x.lineWidth = 12; x.strokeRect(6, 6, 52, 52); x.strokeStyle = '#FFC300'; x.lineWidth = 8; x.setLineDash([14, 6]); x.strokeRect(6, 6, 52, 52); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); })();
+const slotMG = new THREE.Group(); scene.add(slotMG); const sacchiG = new THREE.Group(); scene.add(sacchiG);
+for (const [i, j] of SLOTM) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95).rotateX(-Math.PI / 2), matTagliata); p.position.set(wx(i), .06, wx(j)); p.raycast = () => {}; slotMG.add(p); }
+slotMG.visible = false;
+// i quadrati gialli dei binari che mancano (Lezione 8)
+const segnaG = new THREE.Group(); scene.add(segnaG); const segni = {};
+function mnSegno(j, on) { if (on && !segni[j]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95).rotateX(-Math.PI / 2), matTagliata.clone()); p.position.set(wx(MTI), .07, wx(j)); p.raycast = () => {}; segnaG.add(p); segni[j] = p; } if (!on && segni[j]) { segnaG.remove(segni[j]); delete segni[j]; } }
+effetti.push(() => { for (const j in segni) segni[j].material.opacity = .65 + Math.sin(tempo * 6) * .35; return true; });
+
+// ----- il carrello: cassa di legno su quattro ruote, con tre blocchi d'oro sopra quando è carico -----
+const cartM = { g: new THREE.Group(), ruote: [], carico: new THREE.Group(), i: MTI, j: MJV, oro: 0 };
+{ const g = cartM.g, legno = new THREE.MeshLambertMaterial({ map: tex('wood') }), scuro = mt8(0x333333), ud = { tipo: 'carrelloM' };
+  const sc = (w, h, d, x, y, z, m) => { const b = boxG(g, w, h, d, x, y, z, m); b.userData = ud; return b; };
+  sc(.9, .12, 1.3, 0, .34, 0, legno); sc(.08, .34, 1.3, -.41, .55, 0, legno); sc(.08, .34, 1.3, .41, .55, 0, legno); sc(.9, .34, .08, 0, .55, -.61, legno); sc(.9, .34, .08, 0, .55, .61, legno);
+  for (const [x, z] of [[-.5, -.4], [-.5, .4], [.5, -.4], [.5, .4]]) { const r = new THREE.Group(); r.position.set(x, .2, z); const c = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .08, 14), scuro); c.rotation.z = Math.PI / 2; c.userData = ud; r.add(c); g.add(r); cartM.ruote.push(r); }
+  for (const [x, y, z] of [[-.2, .66, -.28], [.2, .66, .1], [-.05, .98, -.08]]) { const o = new THREE.Mesh(geo, matOro9); o.scale.setScalar(.42); o.position.set(x, y, z); o.castShadow = true; o.userData = ud; cartM.carico.add(o); }
+  g.add(cartM.carico); cartM.carico.visible = false;
+  const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(1.4, 1.4, 1.8); presa.position.y = .7; presa.userData = ud; g.add(presa);
+  g.position.set(wx(MTI), 0, wx(MJV)); scene.add(g); }
+// mucchietto d'oro vicino all'entrata (Lezione 7: il carrello lo porta via un carico alla volta)
+const pilaG = new THREE.Group(); scene.add(pilaG); pilaG.position.set(wx(MTI + 2), 0, wx(MJA)); pilaG.visible = false;
+const pilaBl = [[0, .3, 0], [.45, .3, .1], [.2, .75, .05]].map(([x, y, z]) => { const o = new THREE.Mesh(geo, matOro9); o.scale.setScalar(.7); o.position.set(x, y, z); o.castShadow = true; o.raycast = () => {}; pilaG.add(o); return o; });
+
+// ----- il minatore col cappello (voce sua e buffa: strumenti/voci-eleven.py) -----
+const minM = Object.assign(personaggio('male-e', -110, 7, 0, { tipo: 'minatore' }), { i: -110, j: 7 });
+{ const cap = new THREE.Group(), gl = mt8(0xe8c24a); boxG(cap, .78, .1, .78, 0, 0, 0, gl); boxG(cap, .52, .26, .52, 0, .17, 0, gl); const lam = boxG(cap, .16, .12, .1, 0, .15, .3, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); lam.castShadow = false;
+  cap.position.y = 1.86; cap.traverse(o => { o.userData = { tipo: 'minatore' }; }); minM.g.add(cap); minM.cap = cap; }
+effetti.push(dt => { if (minM.mixer) minM.mixer.update(dt); return true; });
+const mnGira = (dx, dz) => { if (minM.o) minM.o.rotation.y = Math.atan2(dx, dz); };
+
+// ----- il mondo di ogni lezione: carrello, minatore, binari, sacchi -----
+const MV = { k: 1 };
+const mAnim = (d, f) => anim(d * MV.k, f), mPausa = s => pausa(s * MV.k);
+const W = { l: null, j: MJV, carico: false, resti: 0, cons: 0, mj: 10, mi: -111, oro: 0, cavati: [], vuoto: 0 };
+SLOTM.push([-108, 12]);
+const slotVisibili = l => l === 7 ? 3 : l === 9 ? 4 : 0;
+function mnCarico() { const n = W.l === 9 ? Math.min(3, W.oro) : W.carico ? 3 : 0; cartM.carico.visible = n > 0; cartM.carico.children.forEach((o, k) => o.visible = k < n); }
+function mnMondo(l) { W.l = l; W.j = l === 9 ? MJA : MJV; W.carico = false; W.cons = 0; W.oro = 0; W.resti = l === 7 ? 3 : 0; W.vuoto = 0; W.cavati = [];
+  cartM.g.rotation.set(0, 0, 0); cartM.g.scale.setScalar(1); cartM.g.position.set(wx(MTI), 0, wx(W.j)); mnCarico();
+  sacchiG.clear(); slotMG.visible = !!l; slotMG.children.forEach((p, k) => p.visible = k < slotVisibili(l)); pilaG.visible = l === 7; pilaBl.forEach(o => o.visible = true);
+  for (let j = MJA; j <= MJV; j++) mnRotaia(j, !(l === 8 && j >= 6 && j <= 9)); for (let j = MJA; j <= MJV; j++) mnSegno(j, l === 8 && j >= 6 && j <= 9);   /* 4 quadrati gialli = Ripeti 4: il bambino conta quello che vede (bambino ignaro 28/11/2026) */
+  oroFaccia.forEach(m => m.visible = true);
+  if (l === 8) { W.mj = 10; mnPosMin(MTI, 10, 0, -1); } else if (l === 9) { W.mi = -111; mnPosMin(-111, MJA, 1, 0); } else if (l === 7) mnPosMin(MTI + 3, MJA + 1, -1, 0); else mnPosMin(-110, 7, 0, 1);
+  if (!l) for (let k = 0; k < Math.min(MN.sacchi, SLOTM.length); k++) mnSacco(k, false); }
+function mnPosMin(i, j, dx, dz) { minM.g.position.set(wx(i), 0, wx(j)); minM.i = i; minM.j = j; mnGira(dx, dz); if (minM.anima) minM.anima('idle'); }
+async function mnVaMin(i, j) { const da = minM.g.position.clone(), a = new THREE.Vector3(wx(i), 0, wx(j)); mnGira(a.x - da.x, a.z - da.z); minM.anima('walk');
+  await mAnim(.42, u => minM.g.position.lerpVectors(da, a, u)); minM.anima('idle'); minM.i = i; minM.j = j; }
+async function mnRotola(j) { const da = cartM.g.position.z, a = wx(j), dur = Math.abs(j - W.j) * .13 + .12;   /* viaggi più svelti: meno attesa (bambino ignaro 28/11/2026) */ clop(); let pr = 0;
+  await mAnim(dur, u => { cartM.g.position.z = da + (a - da) * u; cartM.ruote.forEach(r => r.rotation.x += (u - pr) * (a - da) * 5); pr = u; }); cartM.g.position.z = a; W.j = j; }
+function mnSacco(k, anima = true) { const [i, j] = SLOTM[k], m = new THREE.Mesh(geo, matOro9); m.scale.setScalar(.6); m.position.set(wx(i), .3, wx(j)); m.castShadow = true; m.userData.tipo = 'citta'; sacchiG.add(m);
+  if (anima) { m.position.y = 2.2; mAnim(.4, u => m.position.y = 2.2 - 1.9 * u * u).then(() => { m.position.y = .3; plop(); pezzi(wx(i), .5, wx(j), 8, 0xffd23a, 2.5); }); } }
+async function mnDeraglia(dz) { const p0 = cartM.g.position.clone(); await mAnim(.35, u => cartM.g.position.z = p0.z + dz * 1.3 * u); boing();
+  await mAnim(1.1, u => { cartM.g.position.y = Math.sin(u * Math.PI) * 1.9; cartM.g.rotation.x = u * Math.PI * 2 * -dz; cartM.g.position.z = p0.z + dz * (1.3 + u * 1.2); });
+  cartM.g.rotation.x = 0; cartM.g.position.y = 0; plop(); pezzi(cartM.g.position.x, .4, cartM.g.position.z, 12, 0xffffff, 3); await mPausa(.6); }
+async function mnBonk() { const da = minM.g.position.clone(); mnGira(0, -1); await mAnim(.18, u => minM.g.position.z = da.z - .3 * u); bonk(); suona('sfx_bump', .4, .8); minM.anima('emote-no', true);
+  await mAnim(.7, u => { minM.g.position.z = da.z - .3 * (1 - u); minM.o.rotation.z = Math.sin(u * 24) * .12; }); minM.o.rotation.z = 0; }
+
+const LZM = {
+  7: { blocchi: ['sali', 'scendi', 'rip'], voce: FRASI_MIN.l7, sol: { n: 3, dentro: ['sali', 'scendi'] },
+    async passo(t) {
+      if (t === 'sali') { if (W.j === MJA) { await mnDeraglia(-1); return 'binari'; } await mnRotola(MJA);
+        if (W.resti > 0) { W.resti--; pilaBl[W.resti].visible = false; W.carico = true; mnCarico(); suona('sfx_select', .4, 1.2); pezzi(wx(MTI), 1, wx(MJA), 8, 0xffd23a, 2.5); await mPausa(.25); return null; }
+        minM.anima('emote-no', true); await mPausa(.9); return 'tanto'; }
+      if (t === 'scendi') { if (W.j === MJV) { await mnDeraglia(1); return 'binari'; } await mnRotola(MJV);
+        if (W.carico) { W.carico = false; mnCarico(); mnSacco(W.cons); W.cons++; await mPausa(.5); } else await mPausa(.2); return null; }
+      return 'binari'; },
+    fine() { return W.cons >= 3 ? null : 'poco'; },
+    async vinto() { minM.anima('jump', true); tadaa(); for (let k = 0; k < 3; k++) pezzi(wx(SLOTM[k][0]), .8, wx(12), 10, 0xffd23a, 3); await mPausa(1); return 3; } },
+  8: { blocchi: ['su', 'rotaia', 'rip'], voce: FRASI_MIN.l8, sol: { n: 4, dentro: ['su', 'rotaia'] },
+    async passo(t) {
+      if (t === 'su') { if (W.mj - 1 < MJA) { await mnBonk(); return 'tanto'; } W.mj--; await mnVaMin(MTI, W.mj); return null; }
+      if (t === 'rotaia') { if (rotaie[W.mj]) { gratta(); minM.anima('emote-no', true); await mPausa(.9); return W.mj < 6 ? 'tanto' : 'ordine'; }   /* il binario c'è già: prima deve salire (oltre i quadrati gialli invece è «troppo») */
+        minM.anima('interact-right', true); const r = new THREE.Mesh(geoRot, matRotaia); r.position.set(wx(MTI), 2.2, wx(W.mj)); scene.add(r); const j = W.mj;
+        await mAnim(.4, u => r.position.y = 2.2 - 2.15 * u * u); scene.remove(r); mnRotaia(j, true); mnSegno(j, false); plop(); suona('sfx_magic', .3, 1.3); pezzi(wx(MTI), .3, wx(j), 8, 0xd8d0c0, 2); await mPausa(.2); return null; }
+      return 'tanto'; },
+    fine() { for (let j = 6; j <= 9; j++) if (!rotaie[j]) return 'poco'; return null; },
+    async vinto() { await mnVaMin(MTI + 1, W.mj); tadaa(); await mnRotola(MJA); minM.anima('jump', true); await mnRotola(MJV); return 3; } },
+  9: { blocchi: ['d', 'scava', 'rip'], voce: FRASI_MIN.l9, sol: { n: 4, dentro: ['d', 'scava'] },
+    async passo(t) {
+      if (t === 'd') { const ni = W.mi + 1; if (!cammina(ni, MJA)) { await mnBonk(); return 'tanto'; } W.mi = ni; await mnVaMin(ni, MJA); return null; }
+      if (t === 'scava') { minM.anima('interact-right', true); const k = ORO9.indexOf(W.mi); await mPausa(.4);
+        if (k >= 0 && !W.cavati.includes(k)) { W.cavati.push(k); const m = oroFaccia[k]; m.visible = false; pezzi(wx(W.mi), .6, wx(MON[3]) + .4, 10, 0xffd23a, 3); suona('sfx_select', .4, 1.3);
+          const b = new THREE.Mesh(geo, matOro9); b.scale.setScalar(.5); scene.add(b); const da = new THREE.Vector3(wx(W.mi), .5, wx(MON[3]) + .6), a = new THREE.Vector3(wx(MTI), .9, wx(MJA));
+          await mAnim(.55, u => { b.position.lerpVectors(da, a, u); b.position.y += Math.sin(u * Math.PI) * 1.6; b.rotation.y = u * 7; }); scene.remove(b); W.oro++; mnCarico(); plop(); tono(900, 1300, .1, 'sine', .2); return null; }
+        pezzi(wx(W.mi), .6, wx(MON[3]) + .4, 8, 0xb0b0b0, 3); gratta(); minM.anima('emote-no', true); await mPausa(.9); return W.mi < ORO9[0] ? 'ordine' : 'tanto'; }   /* qui non c'è oro: prima deve camminare */
+      return 'tanto'; },
+    fine() { return W.oro >= 4 ? null : 'poco'; },
+    async vinto() { await mPausa(.3); await mnRotola(MJV); for (let k = 0; k < 4; k++) { mnSacco(k); await mPausa(.3); } W.carico = false; cartM.carico.visible = false; tadaa(); minM.anima('jump', true); await mPausa(.8); return 4; } } };
+
+// ----- la striscia dei blocchi con la scatola Ripeti (come la fila delle frecce, ma con un livello in più) -----
+const MNL = { aperta: false, va: false, lez: null, prog: [], col: {}, errori: 0, aiuto: null, tut: false, tutStep: 0, ferma: 0, prima: null };
+const ICO_M = { sali: '<svg viewBox="0 0 24 24"><path d="M12 1.5l6 7h-4v4h-4v-4H6z" fill="#fff"/><rect x="3.5" y="15" width="17" height="5" rx="1" fill="#fff"/><circle cx="8" cy="21.6" r="1.7" fill="#fff"/><circle cx="16" cy="21.6" r="1.7" fill="#fff"/></svg>',
+  scendi: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3" width="17" height="5" rx="1" fill="#fff"/><circle cx="8" cy="9.6" r="1.7" fill="#fff"/><circle cx="16" cy="9.6" r="1.7" fill="#fff"/><path d="M12 22.5l6-7h-4v-4h-4v4H6z" fill="#fff"/></svg>',
+  rotaia: '<svg viewBox="0 0 24 24"><rect x="6" y="2" width="2.6" height="20" fill="#fff"/><rect x="15.4" y="2" width="2.6" height="20" fill="#fff"/><rect x="3.5" y="5" width="17" height="2.4" fill="#fff"/><rect x="3.5" y="11" width="17" height="2.4" fill="#fff"/><rect x="3.5" y="17" width="17" height="2.4" fill="#fff"/></svg>',
+  scava: '<svg viewBox="0 0 24 24"><path d="M5 21L15 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M8 4.5Q18 3 21 12" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg>',
+  rip: '<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0 1 12-4.6" stroke="#2C2C2C" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M19.5 3.5v6h-6z" fill="#2C2C2C"/><path d="M19 12a7 7 0 0 1-12 4.6" stroke="#2C2C2C" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4.5 20.5v-6h6z" fill="#2C2C2C"/></svg>' };
+const icoM = t => ICO_M[t] || freccia(t);
+const NOMI_M = { rip: FRASI_MIN.n_rip, sali: FRASI_MIN.n_sali, scendi: FRASI_MIN.n_scendi, su: FRASI_MIN.n_su, d: FRASI_MIN.n_d, rotaia: FRASI_MIN.n_rotaia, scava: FRASI_MIN.n_scava };
+{ const st = document.createElement('style'); st.textContent = `
+#sm{position:fixed;left:12px;bottom:14px;display:none;align-items:center;gap:10px;background:rgba(44,44,44,.92);border-radius:14px;padding:10px;user-select:none;touch-action:none;z-index:5}
+#sm .pal{display:flex;gap:6px;padding-right:12px;border-right:3px solid #9aa6a0}#sm .fila{display:flex;gap:6px;align-items:center;min-width:520px;min-height:66px}
+#sm .bl.rp{background:#ff9a3a;border-color:#c9660f}#sm .bl.cr{background:#8a5a2b;border-color:#5b3a1a}#sm .bl.az:not(.ok):not(.err){background:#0b6e66;border-color:#5FD3C3}#sm .bl svg{width:38px;height:38px}
+#sm .ripbox{display:flex;align-items:center;gap:6px;background:#ff9a3a;border:4px solid #c9660f;border-radius:16px;padding:5px 7px;box-shadow:inset 0 4px 0 rgba(255,255,255,.3),0 4px 0 rgba(0,0,0,.35);flex:none}
+#sm .rh{display:flex;align-items:center;gap:4px;cursor:grab;color:#2C2C2C;font:900 30px Arial}#sm .rh svg{width:36px;height:36px;pointer-events:none}
+#sm .rh .n{background:#fff;border-radius:9px;min-width:36px;text-align:center;padding:0 4px;pointer-events:none}#sm .rh .n .pd{display:block;font:normal 9px/1 Arial;letter-spacing:1px;color:#c9660f;padding-bottom:3px;white-space:nowrap}
+#sm .pm{width:40px;height:40px;border-radius:50%;background:#2C2C2C;color:#fff;border:3px solid #fff;font:900 28px/30px Arial;cursor:pointer;padding:0;flex:none}
+#sm .dentro{display:flex;gap:5px;align-items:center;background:#ffd2a8;border:3px dashed #2C2C2C;border-radius:11px;padding:4px;min-width:66px;min-height:66px}
+#sm button{border:0;border-radius:12px;cursor:pointer;height:62px;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font:700 22px 'Segoe UI',Arial,sans-serif;border:4px solid transparent;box-shadow:inset 0 4px 0 rgba(255,255,255,.22),0 4px 0 rgba(0,0,0,.35)}
+#sm button svg{width:30px;height:30px}#sm .prova{background:#2ea84f;border-color:#9be3ae;padding:0 16px;text-shadow:0 2px 0 rgba(0,0,0,.35)}#sm .rifai{background:#d9601a;width:62px}#sm .via{background:#8fc3ee;width:62px}
+#sm .pm{box-shadow:none}#sm .spento{opacity:.3}#sm .acceso{border-color:#FFC300;animation:luce 1s ease-in-out infinite}
+#sm .aiuto{border-color:#FFC300!important;transform:scale(1.18);animation:luce .7s ease-in-out infinite;position:relative;z-index:2;overflow:visible}
+#sm .aiuto::after{content:'';position:absolute;left:50%;top:-30px;transform:translateX(-50%);border:13px solid transparent;border-top:18px solid #FFC300;filter:drop-shadow(0 0 2px #fff);animation:giu6 .6s ease-in-out infinite alternate;pointer-events:none}
+#sm .pal.aiutando .bl:not(.aiuto){opacity:.45}
+@media (max-width:640px){#sm{gap:4px;padding:5px}#sm .fila{min-width:300px}#sm button{height:40px;font-size:14px}#sm .rifai,#sm .via{width:40px}#sm .bl svg{width:24px;height:24px}}`; document.head.appendChild(st); }
+const smEl = document.createElement('div'); smEl.id = 'sm'; document.body.appendChild(smEl);
+smEl.innerHTML = '<div class="pal"></div><div class="fila"></div><button class="prova"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg>Prova</button>'
+  + '<button class="rifai"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14M10 10v7.5M14 10v7.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+  + '<button class="via"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></button>';
+const smProgEl = document.createElement('div'); smProgEl.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);display:none;background:rgba(44,44,44,.9);color:#FFC300;font:900 34px Arial;padding:6px 22px;border-radius:14px;z-index:6;pointer-events:none'; document.body.appendChild(smProgEl);
+const smPal = smEl.querySelector('.pal'), smFila = smEl.querySelector('.fila'), smProva = smEl.querySelector('.prova'), smRifai = smEl.querySelector('.rifai'), smVia = smEl.querySelector('.via');
+function mnAdatta() { smEl.style.transform = 'none'; const w = smEl.offsetWidth, k = Math.min(1, (innerWidth - 24) / w); smEl.style.transformOrigin = '0 100%'; smEl.style.transform = `scale(${k})`; }
+addEventListener('resize', () => { if (MNL.aperta) mnAdatta(); });
+const mnClasse = t => t === 'rip' ? 'rp' : t === 'sali' || t === 'scendi' ? 'cr' : t === 'rotaia' || t === 'scava' ? 'az' : '';
+function mnBl(it, path) { const d = document.createElement('div'), c = MNL.col[path.join('.')]; d.className = 'bl ' + mnClasse(it.t) + (c ? ' ' + c : ''); d.dataset.t = it.t; d.dataset.p = path.join('.'); d.innerHTML = icoM(it.t); return d; }
+function mnDisegna() { smFila.innerHTML = '';
+  MNL.prog.forEach((it, k) => { if (it.t !== 'rip') { smFila.appendChild(mnBl(it, [k])); return; }
+    const box = document.createElement('div'); box.className = 'ripbox'; box.dataset.p = String(k);
+    box.innerHTML = `<div class="rh" data-p="${k}">${ICO_M.rip}<button class="pm m" data-v="-1">−</button><span class="n">${it.n}<i class="pd">${'●'.repeat(it.n)}</i></span><button class="pm p" data-v="1">+</button></div>`;
+    const den = document.createElement('div'); den.className = 'dentro'; den.dataset.rk = k; it.in.forEach((q, x) => den.appendChild(mnBl(q, [k, x]))); box.appendChild(den); smFila.appendChild(box); });
+  if (!MNL.prog.length) { const c = document.createElement('div'); c.className = 'casella'; smFila.appendChild(c); } }
+function mnTotale() { return MNL.prog.reduce((a, it) => a + 1 + (it.in ? it.in.length : 0), 0); }
+function mnAggiorna() { const L = LZM[MNL.lez]; if (!L) return; const rip = MNL.prog.find(x => x.t === 'rip'), tut = MNL.tut && MNL.tutStep < 5, ai = MNL.aiuto;
+  for (const b of smPal.children) { const t = b.dataset.t; b.classList.toggle('spento', MNL.va || (t === 'rip' && !!rip) || (tut && ai !== 'pal:' + t) || mnTotale() >= 10); b.classList.toggle('aiuto', ai === 'pal:' + t); }
+  smPal.classList.toggle('aiutando', !!ai && ai.startsWith('pal:'));
+  for (const b of smFila.querySelectorAll('.pm')) { const piu = b.dataset.v === '1'; b.classList.toggle('spento', MNL.va); b.classList.toggle('aiuto', ai === (piu ? 'piu' : 'meno')); }
+  const vuoto = !MNL.prog.length; smProva.classList.toggle('spento', MNL.va || vuoto || (tut && ai !== 'prova')); smProva.classList.toggle('acceso', !MNL.va && !vuoto && (!tut || ai === 'prova') && !Object.values(MNL.col).includes('err'));
+  smProva.classList.toggle('aiuto', ai === 'prova'); smRifai.classList.toggle('spento', MNL.va || vuoto || tut); smRifai.classList.toggle('aiuto', ai === 'rifai'); smVia.classList.toggle('spento', MNL.va || tut);
+  mnAdatta(); }
+function mnCambio() { MNL.col = {}; MNL.ferma = 0; if (MNL.tut) mnTutAgg(); else if (MNL.aiuto && MNL.aiuto !== 'x') MNL.aiuto = null; mnDisegna(); if (MNL.guida && !MNL.tut) mnAiuto(); mnAggiorna(); }   /* la prima volta di una lezione nuova brilla sempre il blocco giusto, come nel tutorial (bambino ignaro 28/11/2026) */
+const mnGet = path => path.length === 1 ? MNL.prog : MNL.prog[path[0]].in;
+function mnInserisci(it, rk, pos) { const arr = rk === null ? MNL.prog : MNL.prog[rk].in; arr.splice(Math.max(0, Math.min(pos, arr.length)), 0, it); clic2(); mnCambio(); }
+function mnTogliPath(path) { const arr = mnGet(path); return arr.splice(path[path.length - 1], 1)[0]; }
+function mnNuovo(t) { return t === 'rip' ? { t, n: 2, in: [] } : { t }; }
+function mnAggiungi(t) { if (MNL.va || mnTotale() >= 10) { nono(); return; } const k = MNL.prog.findIndex(x => x.t === 'rip');
+  if (t === 'rip') { if (k >= 0) { nono(); return; } mnInserisci(mnNuovo(t), null, MNL.prog.length); return; }
+  if (k >= 0 && MNL.prog[k].in.length < 6) mnInserisci(mnNuovo(t), k, MNL.prog[k].in.length); else if (MNL.prog.length < 8) mnInserisci(mnNuovo(t), null, MNL.prog.length); else nono(); }
+function mnNumero(v) { const rip = MNL.prog.find(x => x.t === 'rip'); if (!rip || MNL.va) return; const n = Math.max(1, Math.min(9, rip.n + v)); if (n === rip.n) { nono(); return; } rip.n = n; tono(600 + n * 60, 700 + n * 60, .08, 'square', .12); mnCambio(); }
+// il tutorial di Ripeti in 3 passi con la voce: 1 scatola, 2 blocchi dentro, 3 il numero; poi Prova
+function mnTutAgg() { const rip = MNL.prog.find(x => x.t === 'rip'); let passo = 0;
+  if (!rip) { MNL.aiuto = 'pal:rip'; passo = 1; } else if (rip.in.length < 1) { MNL.aiuto = 'pal:sali'; passo = 2; } else if (rip.in.length < 2) { MNL.aiuto = 'pal:scendi'; passo = 2; }
+  else if (rip.n !== 3) { MNL.aiuto = rip.n < 3 ? 'piu' : 'meno'; passo = 3; } else { MNL.aiuto = 'prova'; passo = 4; }
+  if (rip && rip.in.length >= 2 && (rip.in[0].t !== 'sali' || rip.in[1].t !== 'scendi')) { MNL.aiuto = 'rifai'; passo = 2; MNL.tut = false; }
+  if (passo !== MNL.tutStep) { MNL.tutStep = passo; if (MNL.tutAspetta) return; dilloVoce(FRASI_MIN['t' + passo], 4500); } }
+function mnAiuto() { const L = LZM[MNL.lez], rip = MNL.prog.find(x => x.t === 'rip'), extra = MNL.prog.filter(x => x.t !== 'rip').length;
+  if (!rip) MNL.aiuto = 'pal:rip'; else if (extra) MNL.aiuto = 'rifai'; else { const d = L.sol.dentro; let k = 0; while (k < d.length && rip.in[k] && rip.in[k].t === d[k]) k++;
+    if (k < d.length) MNL.aiuto = rip.in.length > k ? 'rifai' : 'pal:' + d[k]; else if (rip.in.length > d.length) MNL.aiuto = 'rifai'; else if (rip.n < L.sol.n) MNL.aiuto = 'piu'; else if (rip.n > L.sol.n) MNL.aiuto = 'meno'; else MNL.aiuto = 'prova'; }
+  mnAggiorna(); }
+// trascinamento: dalla tavolozza o dalla fila, dentro la scatola o fuori; trascinato fuori dalla striscia = tolto
+let tiroM = null; const fantM = document.createElement('div'); fantM.id = 'fantasma'; fantM.style.zIndex = 20; document.body.appendChild(fantM);
+/* un tasto spento non resta muto: suono, voce e il tasto giusto che brilla (bambino ignaro 28/11/2026: «Un bambino pensa che sia rotto») */
+function mnSpento(el) { nono(); if (el) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'trema .3s 2'; setTimeout(() => { el.style.animation = ''; }, 650); } dilloVoce(FRASI_MIN.aiuto, 3000); if (!MNL.tut) mnAiuto(); }
+smEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); if (MNL.va) return;
+  const sp = e.target.closest('.spento'); if (sp && sp !== smEl) { if (sp !== smProva && sp !== smRifai && sp !== smVia) mnSpento(sp); return; }
+  const pm = e.target.closest('.pm'); if (pm) { mnNumero(+pm.dataset.v); return; }
+  const b = e.target.closest('.bl'), rh = e.target.closest('.rh');
+  if (!b && (e.target.closest('.dentro') || e.target.closest('.casella') || rh) && MNL.aiuto && MNL.aiuto.startsWith('pal:')) { mnAggiungi(MNL.aiuto.slice(4)); e.preventDefault(); return; }   /* il bambino clicca la scatola invece di trascinare: entra il blocco che brilla (bambino ignaro 28/11/2026) */
+  if (!b && !rh) return;
+  if (b && b.parentElement === smPal) tiroM = { da: 'pal', t: b.dataset.t, x: e.clientX, y: e.clientY, mosso: false, el: b };
+  else { const path = (b || rh).dataset.p.split('.').map(Number), it = path.length === 1 ? MNL.prog[path[0]] : MNL.prog[path[0]].in[path[1]]; if (!it || MNL.tut) return; tiroM = { da: 'fila', path, it, t: it.t, x: e.clientX, y: e.clientY, mosso: false, el: b || rh }; }
+  e.preventDefault(); });
+addEventListener('pointermove', e => { if (!tiroM) return; if (!tiroM.mosso && Math.hypot(e.clientX - tiroM.x, e.clientY - tiroM.y) > 6) { tiroM.mosso = true; fantM.innerHTML = tiroM.t === 'rip' ? `<div class="bl rp">${ICO_M.rip}</div>` : `<div class="bl ${mnClasse(tiroM.t)}">${icoM(tiroM.t)}</div>`; fantM.style.display = 'flex'; if (tiroM.da === 'fila') tiroM.el.style.opacity = .3; }
+  if (tiroM.mosso) { fantM.style.left = e.clientX + 'px'; fantM.style.top = e.clientY + 'px'; } });
+const mnPos = (cont, x) => [...cont.children].filter(c => c.classList.contains('bl')).filter(c => { const r = c.getBoundingClientRect(); return r.left + r.width / 2 < x; }).length;
+const mnPosTop = x => [...smFila.children].filter(c => c.classList.contains('bl') || c.classList.contains('ripbox')).filter(c => { const r = c.getBoundingClientRect(); return r.left + r.width / 2 < x; }).length;
+addEventListener('pointerup', e => { if (!tiroM) return; const t = tiroM; tiroM = null; fantM.style.display = 'none'; if (t.el) t.el.style.opacity = '';
+  if (!t.mosso) { if (t.da === 'pal') mnAggiungi(t.t); else if (t.it.t !== 'rip') { mnTogliPath(t.path); puff(); mnCambio(); } return; }
+  const el = document.elementFromPoint(e.clientX, e.clientY), den = el && el.closest && el.closest('.dentro'), r = smFila.getBoundingClientRect();
+  const sopra = e.clientX > r.left - 40 && e.clientX < r.right + 40 && e.clientY > r.top - 50 && e.clientY < r.bottom + 50;
+  let dest = null; if (den) dest = { rk: +den.dataset.rk, pos: mnPos(den, e.clientX) }; else if (sopra) dest = { rk: null, pos: mnPosTop(e.clientX) };
+  { const kr = MNL.prog.findIndex(x => x.t === 'rip'); if (dest && dest.rk === null && t.t !== 'rip' && kr >= 0 && MNL.prog[kr].in.length < 6 && !(t.da === 'fila' && t.path.length === 1)) dest = { rk: kr, pos: MNL.prog[kr].in.length }; }   /* lasciato accanto alla scatola entra lo stesso: il bambino non deve centrare il quadratino (bambino ignaro 28/11/2026) */
+  if (t.da === 'pal' && MNL.tut && t.t !== 'rip') { const kr = MNL.prog.findIndex(x => x.t === 'rip'); if (kr >= 0 && MNL.prog[kr].in.length < 6) dest = { rk: kr, pos: MNL.prog[kr].in.length }; }
+  if (t.da === 'pal') { if (!dest) return; if (t.t === 'rip' && dest.rk !== null) { nono(); return; } if (t.t === 'rip' && MNL.prog.some(x => x.t === 'rip')) { nono(); return; } if (mnTotale() >= 10) { nono(); return; } mnInserisci(mnNuovo(t.t), dest.rk, dest.pos); return; }
+  if (t.it.t === 'rip' && dest && dest.rk !== null) { nono(); return; }
+  const arrDa = mnGet(t.path), idx = t.path[t.path.length - 1], contDa = t.path.length === 1 ? null : t.path[0];
+  mnTogliPath(t.path); if (!dest) { puff(); mnCambio(); return; }
+  let pos = dest.pos; if (dest.rk === contDa && pos > idx) pos--;
+  if (dest.rk !== null && dest.rk >= MNL.prog.length) { MNL.prog.splice(idx, 0, t.it); mnCambio(); return; }
+  mnInserisci(t.it, dest.rk, pos); });
+smProva.addEventListener('click', () => { if (smProva.classList.contains('spento')) { if (!MNL.va) mnSpento(smProva); return; } mnProva(); });   /* Prova spento non resta muto: suono e voce dicono cosa fare (bambino ignaro 28/11/2026) */
+smRifai.addEventListener('click', () => { if (MNL.va) return; if (smRifai.classList.contains('spento')) { mnSpento(smRifai); return; } MNL.prog = []; puff(); mnCambio(); });
+smVia.addEventListener('click', () => { if (smVia.classList.contains('spento')) { if (!MNL.va) mnSpento(smVia); return; } mnChiudi(); });
+smEl.addEventListener('pointerover', e => { if (e.pointerType === 'touch' || tiroM) return; const b = e.target.closest('.bl, .pm, button, .rh'); let t = null;
+  if (b) { if (b.classList.contains('pm')) t = b.dataset.v === '1' ? FRASI_MIN.n_piu : FRASI_MIN.n_meno; else if (b.classList.contains('bl')) t = NOMI_M[b.dataset.t]; else if (b.classList.contains('rh')) t = FRASI_MIN.n_rip; else if (b.classList.contains('prova')) t = 'Prova'; else if (b.classList.contains('rifai')) t = 'Togli tutti i blocchi'; else if (b.classList.contains('via')) t = 'Chiudi'; }
+  if (t) mostraEtichetta(b, t); else etEl.style.display = 'none'; });
+smEl.addEventListener('pointerleave', () => etEl.style.display = 'none');
+smEl.addEventListener('pointerdown', () => etEl.style.display = 'none', true);
+smEl.addEventListener('contextmenu', e => { e.preventDefault(); const b = e.target.closest('.bl, .pm, .rh'); if (!b) return; let t = null; if (b.classList.contains('pm')) t = b.dataset.v === '1' ? FRASI_MIN.n_piu : FRASI_MIN.n_meno; else if (b.classList.contains('rh')) t = FRASI_MIN.n_rip; else t = NOMI_M[b.dataset.t]; if (t) { mostraEtichetta(b, t); parla(t, 'minatore'); } });
+
+// ----- il cartello della miniera: un solo cartello in piedi, quello da fare (dal facile al difficile) -----
+const SIGN = [-117, 8];
+const mnFatta = l => !!CS.stelle['mn' + l];
+const mnProssima = () => [7, 8, 9].find(l => !mnFatta(l)) || (MN.ultima ? (MN.ultima - 7 + 1) % 3 + 7 : 7);
+const signG = new THREE.Group(); signG.position.set(wx(SIGN[0]), 0, wx(SIGN[1])); scene.add(signG);
+const signStelle = new THREE.Group(); const signTav = new THREE.Mesh(new THREE.BoxGeometry(.8, .6, .08), matTavola);
+{ const palo = new THREE.Mesh(new THREE.BoxGeometry(.2, 1.5, .2), new THREE.MeshLambertMaterial({ map: tex('wood') })); palo.position.y = .75; palo.castShadow = true; palo.userData = { tipo: 'cartelloM' }; signG.add(palo);
+  signTav.position.y = 1.5 + .3 * 1.15; signTav.scale.set(1.15, 1.15, 1); signTav.castShadow = true; signTav.userData = { tipo: 'cartelloM' }; signG.add(signTav);
+  signStelle.position.y = 2.25 + .3 * 1.15; signG.add(signStelle);
+  const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(1.2, 2.4, 1.2); presa.position.y = 1.2; presa.userData = { tipo: 'cartelloM' }; signG.add(presa); }
+let signL = 0;
+const signFreccia = new THREE.Mesh(new THREE.ConeGeometry(.5, 1, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffc300, toneMapped: false })); signFreccia.raycast = () => {}; signFreccia.position.y = 4.4; signG.add(signFreccia);
+effetti.push(() => { signFreccia.visible = false;   /* una freccia sola: quella liscia del gioco (frecciaDom); il cono a cubetti faceva la doppia freccia (revisore grafico 28/11/2026) */ signFreccia.position.y = 4.4 + Math.sin(tempo * 5) * .35; signFreccia.rotation.y += .04; return true; });
+function texSign(l) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#2f7fd8'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116);
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  if (l === 7) { x.fillStyle = '#9a6a35'; x.fillRect(26, 62, 76, 30); x.fillStyle = '#ffc300'; x.fillRect(38, 46, 22, 18); x.fillRect(66, 46, 22, 18); x.fillStyle = '#333'; x.beginPath(); x.arc(44, 98, 9, 0, 7); x.arc(84, 98, 9, 0, 7); x.fill(); x.strokeStyle = '#2C2C2C'; x.lineWidth = 8; x.beginPath(); x.moveTo(64, 14); x.lineTo(64, 38); x.moveTo(52, 28); x.lineTo(64, 40); x.lineTo(76, 28); x.stroke(); }
+  if (l === 8) { x.fillStyle = '#9aa6b0'; x.fillRect(38, 14, 10, 100); x.fillRect(80, 14, 10, 100); x.fillStyle = '#b8803f'; for (const y of [26, 56, 86]) x.fillRect(24, y, 80, 12); }
+  if (l === 9) { x.fillStyle = '#ffc300'; x.fillRect(60, 64, 44, 44); x.fillStyle = '#fff3a0'; x.fillRect(68, 72, 12, 12); x.strokeStyle = '#2C2C2C'; x.lineWidth = 9; x.beginPath(); x.moveTo(24, 108); x.lineTo(70, 50); x.stroke(); x.lineWidth = 11; x.beginPath(); x.moveTo(34, 36); x.quadraticCurveTo(80, 18, 100, 54); x.stroke(); }
+  x.fillStyle = '#2f7fd8'; for (let k = 0; k < l - 6; k++) x.fillRect(48 + k * 14 - (l - 7) * 7, 116, 10, 7);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function mnAggSign() { const l = mnProssima(); signG.visible = mnAperta();
+  if (signL !== l) { signL = l; const mt = new THREE.MeshLambertMaterial({ map: texSign(l) }); signTav.material = [matTavola, matTavola, matTavola, matTavola, mt, matTavola]; }
+  signStelle.clear(); const s = CS.stelle['mn' + l] || 0; for (let k = 0; k < 3; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('star'), color: k < s ? 0xffffff : 0x555555, transparent: true, opacity: s ? 1 : 0 })); sp.scale.setScalar(.32); sp.position.x = (k - 1) * .3; signStelle.add(sp); } }
+
+// ----- aprire e chiudere una lezione -----
+let macPrima = null; const mnMac = { g: { position: new THREE.Vector3(wx(MTI) + .5, 0, wx(8.8)) } };
+function mnApri(l) { if (MNL.aperta || LR.dentro || GR.dentro || STR.va) return; if (STR.aperta) chiudiStriscia();
+  invito.visible = manina.visible = false; MNL.aperta = true; MNL.lez = l; MNL.prog = []; MNL.col = {}; MNL.errori = 0; MNL.aiuto = null; MNL.va = false; MNL.ferma = 0; MN.ultima = l;
+  MNL.tut = l === 7 && !MN.tut; MNL.guida = l !== 7 && !(CS.stelle['mn' + l] > 0); MNL.tutStep = 0; MNL.tutAspetta = MNL.tut; macPrima = mac; mac = mnMac; STR.aperta = true; zainoEl.style.display = 'none'; controls.enabled = false; anteprima.visible = false;
+  mnMondo(l); smPal.innerHTML = ''; for (const t of LZM[l].blocchi) { const b = document.createElement('div'); b.className = 'bl ' + mnClasse(t); b.dataset.t = t; b.innerHTML = icoM(t); smPal.appendChild(b); }
+  smEl.style.display = 'flex'; dilloVoce(LZM[l].voce, 4000); window.gioco.registro.push('miniera:' + l);
+  if (MNL.tut) { mnTutAgg(); setTimeout(() => { MNL.tutAspetta = false; if (MNL.aperta && MNL.tut && MNL.tutStep === 1) dilloVoce(FRASI_MIN.t1, 4500); }, 4300); }
+  mnDisegna(); if (MNL.guida) mnAiuto(); mnAggiorna(); }
+function mnChiudi() { if (!MNL.aperta || MNL.va) return; MNL.aperta = false; STR.aperta = false; if (macPrima) mac = macPrima; smEl.style.display = 'none'; zainoEl.style.display = ''; controls.enabled = true; riallinea = .8; etEl.style.display = 'none';
+  mnMondo(null); mnAggSign(); tono(900, 600, .08, 'sine', .15); }
+
+// ----- Prova: i blocchi, uno alla volta; la scatola Ripeti rifà i suoi blocchi n volte -----
+function mnAzioni() { const out = []; MNL.prog.forEach((it, k) => { if (it.t === 'rip') { for (let r = 0; r < it.n; r++) it.in.forEach((q, x) => out.push({ t: q.t, p: k + '.' + x })); } else out.push({ t: it.t, p: String(k) }); }); return out; }
+function mnSegna(p, c) { MNL.col[p] = c; const el = smFila.querySelector(`.bl[data-p="${p}"]`); if (el) { el.classList.remove('att', 'ok', 'err'); el.classList.add(c); } }
+async function mnProva() { if (MNL.va || !MNL.aperta || !MNL.prog.length) return; const L = LZM[MNL.lez]; if (MNL.tut && MNL.aiuto !== 'prova') return;
+  if (MNL.tut) { MN.tut = true; MNL.tut = false; salvaMN(); }
+  MNL.va = true; MNL.col = {}; MNL.aiuto = null; mnDisegna(); mnAggiorna(); suona('sfx_select', .4, 1.2); mnMondo(MNL.lez); window.gioco.registro.push('miniera-prova');
+  let err = null;
+  const azTot = mnAzioni(); let azK = 0; smProgEl.style.display = 'block';
+  for (const a of azTot) { azK++; smProgEl.textContent = '▶ ' + azK + ' / ' + azTot.length; mnSegna(a.p, 'att'); const e = await L.passo(a.t); if (e) { mnSegna(a.p, 'err'); err = e; break; } mnSegna(a.p, 'ok'); }
+  if (!err) err = L.fine();
+  smProgEl.style.display = 'none';
+  MNL.esito = err || 'giusto';
+  if (err) await mnErrore(err); else await mnVittoria();
+  MNL.va = false; mnAggiorna(); window.gioco.registro.push(MNL.esito); return MNL.esito; }
+async function mnErrore(c) { MNL.errori++; const rip = MNL.prog.find(x => x.t === 'rip'), L = LZM[MNL.lez];
+  dilloVoce(c === 'binari' ? FRASI_MIN.binari : c === 'poco' ? FRASI_MIN.poco : c === 'ordine' ? FRASI_MIN.aiuto : FRASI_MIN.tanto, 3000); if (c !== 'binari') trombone(); await mPausa(1.3);
+  pezzi(cartM.g.position.x, .6, cartM.g.position.z, 12, 0xffffff, 3); puff(); if (minM.anima) { minM.anima('emote-no', true); pezzi(minM.g.position.x, 1.4, minM.g.position.z, 14, 0x9a8a78, 2.2); boing(); await mPausa(.7); }   /* sbagliare fa ridere: il minatore scuote la testa nella polvere (bambino ignaro 28/11/2026) */
+  mnMondo(MNL.lez); MNL.va = false;
+  if (c === 'ordine' && rip) { const d = L.sol.dentro; let k = 0; while (k < d.length && rip.in[k] && rip.in[k].t === d[k]) k++; if (rip.in.length > k) { rip.in.splice(k); puff(); mnDisegna(); } MNL.aiuto = 'pal:' + d[Math.min(k, d.length - 1)]; mnAggiorna(); return; }   /* ordine sbagliato: i blocchi fuori posto volano via e brilla quello che va messo adesso (bambino ignaro 28/11/2026) */
+  if (rip && !MNL.prog.some(x => x.t !== 'rip') && rip.in.length === L.sol.dentro.length && rip.in.every((q, k) => q.t === L.sol.dentro[k]) && (c === 'poco' || c === 'tanto')) { MNL.aiuto = rip.n < L.sol.n ? 'piu' : rip.n > L.sol.n ? 'meno' : 'prova'; }
+  else if (MNL.errori >= 2 || MNL.guida) { mnAiuto(); return; }
+  mnAggiorna(); if (MNL.aiuto === 'piu' || MNL.aiuto === 'meno') setTimeout(() => { if (MNL.aperta && !MNL.va && (MNL.aiuto === 'piu' || MNL.aiuto === 'meno')) dilloVoce(MNL.aiuto === 'piu' ? FRASI_MIN.piu : FRASI_MIN.meno, 2500); }, 900); }
+function mnVolaStelle(n) { const [x0, y0] = schermo(new THREE.Vector3(wx(MTI), 2, wx(8))), r = stelleEl.getBoundingClientRect();
+  for (let k = 0; k < n; k++) { const im = document.createElement('img'); im.src = A + 'tiles/star.png'; im.className = 'volante'; im.style.left = x0 + 'px'; im.style.top = y0 + 'px'; document.body.appendChild(im);
+    setTimeout(() => { im.style.left = (r.left + 20) + 'px'; im.style.top = (r.top + 20) + 'px'; im.style.transform = 'translate(-50%,-50%) scale(.6)'; }, 60 + k * 200);
+    setTimeout(() => { im.remove(); suona('sfx_coin', .3, 1 + k * .15); aggiornaStelle(); }, 900 + k * 200); } }
+async function mnVittoria() { const l = MNL.lez, L = LZM[l], rip = MNL.prog.find(x => x.t === 'rip'), prima = CS.stelle['mn' + l] || 0;
+  const monete = await L.vinto(); const s = 1 + (MNL.errori < 2 ? 1 : 0) + (rip ? 1 : 0); CS.stelle['mn' + l] = Math.max(prima, s); salvaCS(); aggiornaStelle(); mnVolaStelle(s);
+  invitoMin = true; if (!(l === 9 ? !MN.premio : (!prima && l < 9))) dilloVoce(FRASI_MIN.bravo, 3000); suona('sfx_magic', .4); try { guadagna(prima ? 1 : monete, new THREE.Vector3(wx(MTI), 1, wx(MJV)), prima ? 1 : monete); } catch (e) {}
+  if (l === 7) MN.sacchi = Math.max(MN.sacchi, 3); if (l === 9) MN.sacchi = 4; const finita = l === 9 && !MN.premio; if (finita) MN.premio = true; salvaMN();
+  await mPausa(2.6); MNL.va = false; mnChiudi(); mnAggSign();
+  if (finita) { setTimeout(() => { dilloVoce(FRASI_MIN.fine, 4500); }, 600); } else if (!prima && l < 9) { setTimeout(() => { dilloVoce(FRASI_MIN.nuovo, 3500); mettiAnello(SIGN[0], SIGN[1], 1.9); }, 600); } }
+
+// ----- il minatore e il carrello (dopo la Lezione 9 hanno i loro premi) -----
+const tentTrama = [FRASI_MIN.c1, FRASI_MIN.c2, FRASI_MIN.c3]; let ultC = -1, mnOcc = false;
+async function mnStarnuto() { if (mnOcc || MNL.aperta) return; mnOcc = true; dilloVoce(FRASI_MIN.etciu, 3500); minM.anima('emote-no', true);
+  pezzi(minM.g.position.x, 1.6, minM.g.position.z, 20, 0x9a8a78, 3); await pausa(.45);
+  const [x, y] = schermo(minM.g.position.clone().setY(1.95)), nero = document.createElement('div'); nero.style.cssText = 'position:fixed;inset:0;background:#000;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none';
+  for (const dx of [-17, 17]) { const o = document.createElement('div'); o.style.cssText = `position:absolute;left:${x + dx - 11}px;top:${y - 14}px;width:22px;height:28px;border-radius:50%;background:#fff`; o.innerHTML = '<div style="position:absolute;left:7px;top:9px;width:9px;height:12px;border-radius:50%;background:#111"></div>'; nero.appendChild(o); }
+  document.body.appendChild(nero); requestAnimationFrame(() => nero.style.opacity = 1); tono(300, 120, .5, 'sawtooth', .15); await pausa(1.9); nero.style.opacity = 0; await pausa(.4); nero.remove(); minM.anima('idle'); mnOcc = false; }
+async function mnGiroCarrello() { if (mnOcc || MNL.aperta) return; mnOcc = true; mnMondo(null); W.l = null; W.j = MJV; await mnRotola(MJA); cartM.carico.visible = true; cartM.carico.children.forEach(o => o.visible = true); await mnRotola(MJV); cartM.carico.visible = false; tadaa();
+  try { guadagna(1, new THREE.Vector3(wx(MTI), 1, wx(MJV)), 1); } catch (e) {} mnOcc = false; }
+function mnClicMinatore() { audio(); window.gioco.registro.push('minatore'); if (MN.premio) { mnStarnuto(); return 'minatore'; }
+  let k; do k = Math.floor(Math.random() * tentTrama.length); while (k === ultC); ultC = k; dilloVoce(tentTrama[k], 3000); minM.anima('emote-yes', true); setTimeout(() => minM.anima('idle'), 1200); return 'minatore'; }
+function mnClicCarrello() { audio(); window.gioco.registro.push('carrello-miniera'); if (MN.premio) { mnGiroCarrello(); return 'carrello-miniera'; } clop(); tono(500, 700, .08, 'triangle', .15); return 'carrello-miniera'; }
+function mnClicCartello() { audio(); if (!mnAperta()) { nono(); return 'miniera-chiusa'; } const l = mnProssima(); invito.visible = manina.visible = false; const [ci, cj] = cellaOmino(); if (Math.hypot(ci - SIGN[0], cj - SIGN[1]) < 9) { girati(wx(SIGN[0]), wx(SIGN[1])); mnApri(l); return 'cartello-miniera'; } vai(SIGN[0] + 1, SIGN[1], { tipo: 'miniera', l }); return 'cartello-miniera'; }   /* vicino al cartello si apre al primo clic (bambino ignaro 28/11/2026) */
+AZIONI.miniera = d => { girati(wx(SIGN[0]), wx(SIGN[1])); anima('idle'); mnApri(d.l); };
+
+// ----- quando arriva: la voce annuncia la miniera, il bottone casetta porta al cartello, l'invito vicino al cartello -----
+let tMin = 0, invitoMin = false;
+effetti.push(dt => { mnAggSign(); if (signG.visible) { const pr = mnProssima(), sc = !mnFatta(7) || !MNL.aperta ? 1 : 1; signG.scale.setScalar(!MNL.aperta && !(mnFatta(7) && mnFatta(8) && mnFatta(9)) ? 1.5 + Math.sin(tempo * 5) * .06 : 1); }
+  if (MNL.aperta) { if (!MNL.va && !tiroM) { MNL.ferma += dt; if (MNL.ferma > 12 && !MNL.aiuto) { MNL.ferma = 0; mnAiuto(); dilloVoce(FRASI_MIN.aiuto, 3000); } } return true; }
+  if (!mnAperta() || !omino.o || tut >= 0 || sceltaEl.style.display !== 'none' || LR.dentro || GR.dentro || STR.aperta || fumetto.style.display !== 'none') return true;
+  tMin += dt;
+  if (!MN.annunciata && M.aperto && tMin > 14) { MN.annunciata = true; salvaMN(); dilloVoce(FRASI_MIN.apre, 5000); return true; }
+  if (!invitoMin && Math.hypot(omino.pos.x - wx(SIGN[0]), omino.pos.z - wx(SIGN[1])) < 30 && !(mnFatta(7) && mnFatta(8) && mnFatta(9))) { invitoMin = true; dilloVoce(FRASI_MIN.invito, 3500); mettiAnello(SIGN[0], SIGN[1], 1.9); }
+  return true; });
+casettaEl.addEventListener('pointerdown', () => { if (MNL.aperta && !STR.aperta) mnChiudi(); if (!mnAperta() || prossimoCartello() || !omino.o) return;
+  const [a, b] = cammina(SIGN[0] + 2, SIGN[1]) ? [SIGN[0] + 2, SIGN[1]] : piuVicina(SIGN[0] + 2, SIGN[1], SIGN[0] + 2, SIGN[1]); omino.percorso = []; omino.saltone = { da: omino.pos.clone(), a: new THREE.Vector3(wx(a), 0, wx(b)), t: 0, dur: 1.6, alt: 6 }; });
+const clicVecchio12 = clic;
+clic = function (x, y) { if (LR.dentro || GR.dentro) return clicVecchio12(x, y); if (MNL.aperta) return 'miniera-aperta';
+  if (!STR.aperta && tut < 0 && !piazzando) { const h = colpo(x, y), t = h && h.object.userData.tipo; if (t === 'cartelloM') return mnClicCartello(); if (t === 'minatore') return mnClicMinatore(); if (t === 'carrelloM') return mnClicCarrello(); }
+  return clicVecchio12(x, y); };
+window.gioco.clic = clic;
+mnMondo(null); aggiornaLibero(); mnAggSign();
+Object.assign(window.gioco, { min: { MN, MNL, LZM, W, MV, mnApri, mnChiudi, mnProva, mnAggiungi, mnNumero, mnMondo, mnProssima, cartM, minM, signG, SIGN, mnAperta,
+  imposta: p => { MNL.prog = p; MNL.col = {}; mnCambio(); }, mnTotale, rotaie, oroFaccia, mnAiuto } });
+// ---------- settimana 11b: l'ambiente montagnoso ha i suoi abitanti (utente 29/11/2026: «sulle cime la neve… le capre selvatiche, e anche lo Yeti. Il Bigfoot») ----------
+// capre bianche e grigie che camminano sulle pendici e in cima, Yeti bianco sulle cime innevate, Bigfoot scuro sulle pendici sotto la neve; tutti a cubetti come il resto del mondo.
+const MONTANARI = [];
+function nuovaCapra(i, j, grigia) { const g = new THREE.Group(), pelo = mt8(grigia ? 0xb9b2a4 : 0xf4f0e6), scuro = mt8(0x3a3430), corno = mt8(0x8a7a5a);
+  box8(g, .62, .34, .3, 0, .46, 0, pelo); box8(g, .24, .24, .22, .38, .66, 0, pelo); box8(g, .07, .34, .07, .34, .94, .09, corno); box8(g, .07, .34, .07, .34, .94, -.09, corno); box8(g, .06, .12, .06, .5, .52, 0, scuro);
+  box8(g, .09, .32, .3, .22, .16, 0, scuro); box8(g, .09, .32, .3, -.22, .16, 0, scuro); box8(g, .1, .1, .08, -.34, .6, 0, pelo);
+  g.scale.setScalar(1.6); return g; }
+function nuovoBigfoot(i, j, bianco) { const g = new THREE.Group(), pelo = mt8(bianco ? 0xf2f6fa : 0x5a3a22), faccia = mt8(bianco ? 0x7fb6d8 : 0x2a1c12), occhi = mt8(0xffffff);
+  box8(g, .9, 1.05, .62, 0, 1.2, 0, pelo); box8(g, .56, .5, .52, .06, 2.0, 0, pelo); box8(g, .06, .3, .4, .35, 2.0, 0, faccia); box8(g, .04, .08, .1, .39, 2.1, .12, occhi); box8(g, .04, .08, .1, .39, 2.1, -.12, occhi);
+  const bs = box8(g, .26, .95, .26, 0, 1.2, .56, pelo), bd = box8(g, .26, .95, .26, 0, 1.2, -.56, pelo);
+  box8(g, .34, .72, .26, 0, .36, .22, pelo); box8(g, .34, .72, .26, 0, .36, -.22, pelo); g.userData.braccia = [bs, bd];
+  g.scale.setScalar(1.45); return g; }
+function nuovoMontanaro(g, i, j, v, hMin, hMax, nome) { const m = { g, i, j, v, hMin, hMax, nome, tgt: null, pausa: Math.random() * 3, y: altMonti(i, j), sal: 0 };
+  g.position.set(wx(i), m.y, wx(j)); g.traverse(o => { o.raycast = () => {}; }); scene.add(g); MONTANARI.push(m); return m; }
+function sceltaMontanari(n, daI, aI, daJ, aJ, hMin, hMax) { const r = []; let t = 0;
+  while (r.length < n && t++ < 4000) { const i = daI + Math.floor(Math.random() * (aI - daI)), j = daJ + Math.floor(Math.random() * (aJ - daJ)), h = altMonti(i, j); if (h >= hMin && h <= hMax && !r.some(([a, b]) => Math.hypot(a - i, b - j) < 7)) r.push([i, j]); }
+  return r; }
+for (const [k, [i, j]] of sceltaMontanari(11, -158, -100, -52, -4, 6, 14).entries()) nuovoMontanaro(nuovaCapra(i, j, k % 3 === 0), i, j, .55 + (k % 3) * .12, 5, 16, 'capra');
+for (const [i, j] of sceltaMontanari(1, -140, -105, -46, -10, 15, 24)) nuovoMontanaro(nuovoBigfoot(i, j, true), i, j, .35, 12, 24, 'yeti');
+for (const [i, j] of sceltaMontanari(1, -176, -150, -50, -14, 15, 24)) nuovoMontanaro(nuovoBigfoot(i, j, true), i, j, .35, 12, 24, 'yeti');
+for (const [i, j] of sceltaMontanari(1, -150, -110, -30, -6, 6, 11)) nuovoMontanaro(nuovoBigfoot(i, j, false), i, j, .3, 5, 12, 'bigfoot');
+effetti.push(dt => { const px = omino.pos.x, pz = omino.pos.z;
+  for (const m of MONTANARI) { const g = m.g, vic = Math.hypot(g.position.x - px, g.position.z - pz);
+    if (vic > 140) { g.visible = false; continue; } g.visible = true;
+    if (m.nome !== 'capra' && g.userData.braccia) { const salu = vic < 16; g.userData.braccia.forEach((b, n) => { b.rotation.x = (n ? -1 : 1) * (salu ? Math.sin(performance.now() / 160) * .5 + 1.6 : .05); }); }
+    if (!m.tgt) { m.pausa -= dt; if (m.pausa > 0) continue;
+      const cand = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const h = altMonti(m.i + a, m.j + b); if (h >= m.hMin && h <= m.hMax && Math.abs(h - m.y) <= 2.5) cand.push([m.i + a, m.j + b]); }
+      if (!cand.length) { m.pausa = 2; continue; }
+      const [ti, tj] = cand[Math.floor(Math.random() * cand.length)]; m.tgt = [ti, tj]; continue; }
+    const tx = wx(m.tgt[0]), tz = wx(m.tgt[1]), dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz);
+    if (d < .08) { m.i = m.tgt[0]; m.j = m.tgt[1]; m.tgt = null; m.pausa = Math.random() < .3 ? .2 : 1.5 + Math.random() * 3.5; continue; }
+    const ang = Math.atan2(-dz, dx); g.rotation.y += (((ang - g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6);
+    const p = Math.min(d, m.v * dt); g.position.x += dx / d * p; g.position.z += dz / d * p;
+    const hy = altMonti(m.tgt[0], m.tgt[1]); m.y += (hy - m.y) * Math.min(1, dt * 8); g.position.y = m.y + (m.nome === 'capra' ? Math.abs(Math.sin(performance.now() / 220)) * .06 : 0); }
+  return true; });
+Object.assign(window.gioco, { MONTANARI, altMonti });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', piccone: '#efe2d0' };
