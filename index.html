@@ -1154,7 +1154,8 @@ function cantiere(liv) { cantiereG.clear(); const add = (i, j, y, m) => { const 
 
 // personaggi (muratore, fornaio, cittadini)
 const glc = new GLTFLoader();
-function personaggio(nome, i, j, giro, dati) { const g = new THREE.Group(); g.position.set(wx(i), 0, wx(j)); scene.add(g); const p = { g, az: {}, ora: null, mixer: null };
+const PERSONE = [];   /* tutte le persone del mondo: con la leva galleggiano tutte (utente 29/11/2026) */
+function personaggio(nome, i, j, giro, dati) { const g = new THREE.Group(); g.position.set(wx(i), 0, wx(j)); scene.add(g); const p = { g, az: {}, ora: null, mixer: null }; PERSONE.push(p);
   p.anima = (n, una) => { const a = p.az[n]; if (!a) return; if (p.ora && p.ora !== a) p.ora.fadeOut(.15); a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = !!una; a.fadeIn(.15).play(); p.ora = a; };
   p.pronto = glc.loadAsync(A + 'omini/character-' + nome + '.glb').then(gl => { const o = gl.scene; o.scale.setScalar(2); o.rotation.y = giro; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.userData = { ...dati }; } }); g.add(o); p.o = o;
     p.mixer = new THREE.AnimationMixer(o); for (const c of gl.animations) p.az[c.name] = p.mixer.clipAction(c); p.anima('idle'); });
@@ -2280,7 +2281,7 @@ function fermati8() { carro8.stato = 'fermo'; carro8.fermo = 0; mercante8.anima(
 function riparti8() { carro8.stato = 'riparte'; mercante8.anima('wave', true); blabla(); dilloVoce('Ciao, bifolchi! Torno presto!', 3500, 'mercante'); campanaccio(); aggPesci(); window.gioco.registro.push('mercante8:riparte'); }
 effetti.push(dt => {
   const sbl = sbloccato8() && M.aperto;
-  if (sbl && carro8.stato === 'via') { carro8.prossimo -= dt; if (carro8.prossimo <= 0 && carro8.prossimo > -1e8 && omino.o && sceltaEl.style.display === 'none' && tut < 0) parti8(); }
+  if (sbl && carro8.stato === 'via') { carro8.prossimo -= dt; if (carro8.prossimo <= 0 && carro8.prossimo > -1e8 && omino.o && sceltaEl.style.display === 'none' && tut < 0 && !(window.levaInUso && window.levaInUso())) parti8(); }   /* il pannello della leva sta davanti alla fermata: finché lo si usa il mercante aspetta */
   if (!sbl) carro8.prossimo = VELOCE8 ? 3 : (C8.visto ? 60 : 20);
   const fermaX = wx(FERMATA_I);
   if (carro8.stato === 'arriva' || carro8.stato === 'riparte') { const om = omino.pos, davanti = Math.abs(om.z - carro8.g.position.z) < 1.1 && om.x - carro8.g.position.x > 0 && om.x - carro8.g.position.x < 4.6;   // l'omino sulla strada: il carro aspetta e il bue muggisce
@@ -3266,7 +3267,9 @@ const pilaBl = [[0, .3, 0], [.45, .3, .1], [.2, .75, .05]].map(([x, y, z]) => { 
 // ----- il minatore col cappello (voce sua e buffa: strumenti/voci-eleven.py) -----
 const minM = Object.assign(personaggio('male-e', -110, 7, 0, { tipo: 'minatore' }), { i: -110, j: 7 });
 { const cap = new THREE.Group(), gl = mt8(0xe8c24a); boxG(cap, .78, .1, .78, 0, 0, 0, gl); boxG(cap, .52, .26, .52, 0, .17, 0, gl); const lam = boxG(cap, .16, .12, .1, 0, .15, .3, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); lam.castShadow = false;
-  cap.position.y = 1.86; cap.traverse(o => { o.userData = { tipo: 'minatore' }; }); minM.g.add(cap); minM.cap = cap; }
+  cap.position.y = 1.86; cap.traverse(o => { o.userData = { tipo: 'minatore' }; }); minM.g.add(cap); minM.cap = cap;
+  /* il cappello compare solo quando c'è il minatore: col modello non ancora caricato galleggiava da solo (utente 29/11/2026: «Mi sembra un cappello questo qui, che sta a praticamente 1 metro d'altezza») */
+  cap.visible = false; minM.pronto.then(() => { cap.visible = true; }); }
 effetti.push(dt => { if (minM.mixer) minM.mixer.update(dt); return true; });
 const mnGira = (dx, dz) => { if (minM.o) minM.o.rotation.y = Math.atan2(dx, dz); };
 
@@ -3307,7 +3310,7 @@ const LZM = {
         if (W.carico) { W.carico = false; mnCarico(); mnSacco(W.cons); W.cons++; await mPausa(.5); } else await mPausa(.2); return null; }
       return 'binari'; },
     fine() { return W.cons >= 3 ? null : 'poco'; },
-    async vinto() { minM.anima('jump', true); tadaa(); for (let k = 0; k < 3; k++) pezzi(wx(SLOTM[k][0]), .8, wx(12), 10, 0xffd23a, 3); await mPausa(1); return 3; } },
+    async vinto() { minM.anima('jump', true); tadaa(); for (let k = 0; k < 3; k++) pezzi(wx(SLOTM[k][0]), .8, wx(SLOTM[k][1]), 10, 0xffd23a, 3); await mPausa(1); return 3; } },
   8: { blocchi: ['su', 'rotaia', 'rip'], voce: FRASI_MIN.l8, sol: { n: 4, dentro: ['su', 'rotaia'] },
     async passo(t) {
       if (t === 'su') { if (W.mj - 1 < MJA) { await mnBonk(); return 'tanto'; } W.mj--; await mnVaMin(MTI, W.mj); return null; }
@@ -3587,15 +3590,16 @@ const LV = { annunciata: false, voli: 0, quesiti: 0, sbloccato: false, ultima: n
 try { Object.assign(LV, JSON.parse(localStorage.getItem(LV_CHIAVE) || '{}')); } catch (e) {}
 const salvaLV = () => { try { localStorage.setItem(LV_CHIAVE, JSON.stringify(LV)); } catch (e) {} };
 const PROVA_LEVA = /[?&]leva/.test(location.search);
-const LVI = 49, LVJ = 18;
-const FRASI_LEVA = { nuovo: 'Guarda! C’è un pannello nuovo davanti al mercato!', chiuso: 'C’è il lucchetto! Porta il carretto sulla chiave.',
+const LVI = -2, LVJ = 11;   /* fuori città, dopo il ponte, prima del bosco (utente 29/11/2026: "mettila lontana dalla città, quella leva", scelta A): sulla strada grande, faccia verso la strada */
+const LV_ROT = 0;
+const FRASI_LEVA = { nuovo: 'Eccolo! Il pannello nuovo!', cerca: 'C’è un pannello nuovo dopo il ponte! Segui la freccia gialla.', chiuso: 'C’è il lucchetto! Porta il carretto sulla chiave.',
   ancora: 'La gazza ha nascosto di nuovo la chiave! Portaci il carretto.', corto: 'Non arriva alla chiave. Cambia i blocchi.',
   clic: 'Clic! Il lucchetto è aperto. Cosa succede se tiri la leva?', vola: 'Uuuh! Niente gravità! Volano tutti!', tocca: 'Tocca chi vola: fa la capriola!', giu: 'Tutti giù!' };
 const levaAperta = () => PROVA_LEVA || mnFatta(9);
 
 // ----- il pannello B: base di pietra, pali e tavola di legno, striscia gialla e nera, tetto rosso a gradini, due luci, tre sportelli -----
 const LV_SCALA = 1.8;   /* revisore grafico 29/11/2026: pannello troppo piccolo (1,5 non bastava al 2° giro) */
-const levaG = new THREE.Group(); levaG.position.set(wx(LVI), 0, wx(LVJ) + .05); levaG.scale.setScalar(LV_SCALA); levaG.visible = false; scene.add(levaG);
+const levaG = new THREE.Group(); levaG.position.set(wx(LVI), 0, wx(LVJ) + .05); levaG.rotation.y = LV_ROT; levaG.scale.setScalar(LV_SCALA); levaG.visible = false; scene.add(levaG);
 const UD_LEVA = { tipo: 'leva' };
 { const pezziP = [];
   const p = (w, h, d, x, y, z, c) => pezziP.push([w, h, d, x, y, z, c]);
@@ -3647,8 +3651,8 @@ const chiaveG = new THREE.Group();
 { const oro = new THREE.MeshLambertMaterial({ color: 0xffc300, emissive: 0x9a6c00 });
   box8(chiaveG, .5, .12, .14, 0, .18, 0, oro); box8(chiaveG, .26, .26, .14, -.34, .18, 0, oro); box8(chiaveG, .1, .16, .14, .16, .08, 0, oro); box8(chiaveG, .1, .12, .14, .04, .1, 0, oro);
   const col = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 2.4, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-  col.position.y = 1.2; chiaveG.add(col); const al = sbuffo(.7, 0xfff2a0); al.scale.setScalar(1.3); al.position.y = .2; chiaveG.add(al); { const cer = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 24), new THREE.MeshBasicMaterial({ color: 0x2c2c2c, transparent: true, opacity: .8, depthWrite: false })); cer.rotation.x = -Math.PI / 2; cer.position.y = -.03; chiaveG.add(cer);
-    const fon = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: .9, depthWrite: false })); fon.rotation.x = -Math.PI / 2; fon.position.y = -.034; chiaveG.add(fon); }
+  col.position.y = 1.2; chiaveG.add(col); const al = sbuffo(.7, 0xfff2a0); al.scale.setScalar(1.3); al.position.y = .2; al.userData.disco = true; chiaveG.add(al); { const cer = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 24), new THREE.MeshBasicMaterial({ color: 0x2c2c2c, transparent: true, opacity: .8, depthWrite: false })); cer.rotation.x = -Math.PI / 2; cer.position.y = -.03; cer.userData.disco = true; chiaveG.add(cer);
+    const fon = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: .9, depthWrite: false })); fon.rotation.x = -Math.PI / 2; fon.position.y = -.034; fon.userData.disco = true; chiaveG.add(fon); }
   chiaveG.scale.setScalar(2.8); chiaveG.userData.col = col; chiaveG.traverse(o => { o.raycast = () => {}; }); }
 effetti.push(() => { if (chiaveG.parent) { chiaveG.children[0].parent.rotation.y += .02; chiaveG.position.y = .1 + Math.abs(Math.sin(tempo * 3)) * .15; chiaveG.userData.col.material.opacity = .28 + Math.sin(tempo * 4) * .08;
     if (chiaveG.parent === scene && Math.random() < .08) pezzi(chiaveG.position.x, .6, chiaveG.position.z, 2, Math.random() < .5 ? 0xffffff : 0xffd84a, 3); }
@@ -3659,12 +3663,23 @@ effetti.push(() => { if (chiaveG.parent) { chiaveG.children[0].parent.rotation.y
 function frecciaLucchetto() { mettiAnello(LVI - 1, LVJ + 2); /* un solo segnale: niente anello a terra, la freccia di traverso punta il lucchetto e non lo sportello della leva */
   invito.position.y = -2; manina.position.x = invito.position.x = levaG.position.x - .9 * LV_SCALA - .75; manina.position.z = levaG.position.z + .9; manina.userData.su = 3.4; manina.rotation.z = -.75; levaInvito = true; }
 { const ma = mettiAnello; mettiAnello = (...a) => { manina.rotation.z = 0; return ma(...a); }; }
+const segnoChiave = new THREE.Group(); segnoChiave.traverse(o => { o.raycast = () => {}; });
+{ /* chiave A (utente 29/11/2026): chiave grande con un grande cerchio giallo che pulsa */ const an = new THREE.Mesh(new THREE.RingGeometry(.7, 1.0, 32), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .95, depthWrite: false })); an.rotation.x = -Math.PI / 2; an.position.y = .09; an.renderOrder = 4; segnoChiave.add(an); }
+effetti.push(() => { if (segnoChiave.parent) for (const o of segnoChiave.children) o.scale.setScalar(1 + Math.sin(tempo * 6) * .15); return true; });
 const CELLE_LEVA = []; for (let i = LVI - 3; i <= LVI + 3; i++) for (let j = LVJ; j <= LVJ + 1; j++) CELLE_LEVA.push([i, j]);
 function mostraLeva(festa) { if (levaG.visible) return; levaG.visible = true; for (const [i, j] of CELLE_LEVA) occCitta.add(`${i},${j},0`); aggiornaLibero();
   if (festa) { pezzi(wx(LVI), 2, wx(LVJ), 30, 0xffd84a, 4); suona('sfx_magic', .5); } }
 let levaInvito = false;
-effetti.push(() => { if (!levaG.visible && levaAperta()) mostraLeva(LV.annunciata);
-  if (levaG.visible && !LV.annunciata && !STR.aperta && !MNL.aperta && Math.hypot(omino.pos.x - wx(LVI), omino.pos.z - wx(LVJ)) < 45) { LV.annunciata = true; salvaLV(); mostraLeva(true); dilloVoce(FRASI_LEVA.nuovo, 4000); frecciaLucchetto(); inquadraLeva(4); }   /* la freccia sul lucchetto: è lì che si tocca */
+// il pannello sta fuori città: finché non lo si trova, la voce lo dice una volta e una freccia gialla a bordo schermo lo indica
+let cercaLvT = -1e9; const frecciaLv = document.createElement('div'); frecciaLv.className = 'freccia8'; frecciaLv.id = 'frecciaLeva'; frecciaLv.innerHTML = freccia8.innerHTML; document.body.appendChild(frecciaLv);
+effetti.push(() => { const vis = levaG.visible && !LV.annunciata && !STR.aperta && sceltaEl.style.display === 'none' && freccia8.style.display !== 'block' && tut < 0;
+  if (!vis) { frecciaLv.style.display = 'none'; return true; }
+  const p = levaG.position.clone().setY(3).project(cam); if (p.z < 1 && Math.abs(p.x) < .92 && Math.abs(p.y) < .9) { frecciaLv.style.display = 'none'; return true; }
+  let x = p.x, y = p.y; if (p.z > 1) { x = -x; y = -y; } const m = Math.max(Math.abs(x) / .9, Math.abs(y) / .82, 1e-6); x /= m; y /= m;
+  if (performance.now() - cercaLvT > 40000 && fumetto.style.display !== 'block') { cercaLvT = performance.now(); dilloVoce(FRASI_LEVA.cerca, 5000); }   /* la voce lo ricorda ogni 40 secondi, mai sopra un'altra voce */
+  frecciaLv.style.display = 'block'; frecciaLv.style.left = ((x + 1) / 2 * innerWidth) + 'px'; frecciaLv.style.top = ((1 - y) / 2 * innerHeight) + 'px'; frecciaLv.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(-y, x)}rad)`; return true; });
+effetti.push(() => { if (!levaG.visible && levaAperta()) { mostraLeva(LV.annunciata); }
+  if (levaG.visible && !LV.annunciata && !STR.aperta && !MNL.aperta && Math.hypot(omino.pos.x - wx(LVI), omino.pos.z - wx(LVJ)) < 12) {   /* fuori città: si annuncia quando ci si arriva davanti (il bambino parte a 16 caselle) */ LV.annunciata = true; salvaLV(); mostraLeva(true); dilloVoce(FRASI_LEVA.nuovo, 4000); frecciaLucchetto(); inquadraLeva(4); }   /* la freccia sul lucchetto: è lì che si tocca */
   /* da lontano le cose piccole non si disegnano */
   if (levaG.visible) { const d = Math.hypot(cam.position.x - levaG.position.x, cam.position.z - levaG.position.z); palloneLeva.visible = gazza.g.visible = d < 130; }
   return true; });
@@ -3672,7 +3687,7 @@ effetti.push(() => { if (!levaG.visible && levaAperta()) mostraLeva(LV.annunciat
 // ----- il quesito: la gazza nasconde la chiave, il carretto del tutorial ci deve arrivare -----
 const DIRS12 = ['d', 's', 'su', 'giu'];
 function celleLibereS12(i, j) { return esitoCella(i, j) === 'ok' && i >= LVI - 6 && i <= LVI + 6 && j >= LVJ + 2 && j <= LVJ + 7; }
-function nuovoQuesito() { const S = [LVI - 2, LVJ + 2], n = LV.quesiti === 0 ? 1 : LV.quesiti === 1 ? 2 : 3;
+function nuovoQuesito() { const S = [LVI - 2, LVJ + 3],   /* una fila più in giù: la freccia sul carretto non copre il lucchetto (revisore grafico 29/11/2026) */ n = LV.quesiti === 0 ? 1 : LV.quesiti === 1 ? 2 : 3;
   for (let t = 0; t < 400; t++) { let [i, j] = S; const fila = [], visti = new Set([S.join()]); let ok = true;
     for (let k = 0; k < n; k++) { const d = LV.quesiti === 0 ? 'd' : LV.quesiti === 1 ? (fila[0] || DIRS12[Math.floor(Math.random() * 4)]) : DIRS12[Math.floor(Math.random() * 4)]; const ni = i + DIR[d][0], nj = j + DIR[d][1];
       if (!celleLibereS12(ni, nj) || visti.has(ni + ',' + nj)) { ok = false; break; } visti.add(ni + ',' + nj); fila.push(d); i = ni; j = nj; }
@@ -3683,19 +3698,20 @@ const carroPrimaS12 = { i: null, j: null };
 let quesitoLeva = null;
 function apriQuesito() { if (STR.aperta || STR.va || quesitoLeva) return; const q = nuovoQuesito();
   const c = { id: 'leva', leva: true, m: 'carro', start: q.start, meta: q.meta, voce: LV.quesiti ? FRASI_LEVA.ancora : FRASI_LEVA.chiuso };
+  if ((carro8.stato === 'arriva' || carro8.stato === 'fermo' || carro8.stato === 'riparte') && !comprando8 && !vendendo && !carro8.blocco) { pezzi(carro8.g.position.x, .8, carro8.g.position.z, 14, 0xffffff, 3); puff(); carro8.g.visible = false; carro8.stato = 'via'; carro8.prossimo = 8; aggPesci(); }   /* il carro del mercante sparisce in una nuvoletta e torna dopo: la chiave può cadere sulla strada */
   quesitoLeva = c; carroPrimaS12.i = carro.i; carroPrimaS12.j = carro.j; levaInvito = false; invito.visible = manina.visible = false;
   aiutoUsato = false; c.guida = false; erroriFila = 0; c.min = minCartello(c); c.lenteDetta = false;
   /* la gazza vola sul prato e posa la chiave */
-  gazzaVola(q.meta).then(() => { if (cartelloAttivo !== c) return; chiaveG.position.set(wx(q.meta[0]), .1, wx(q.meta[1])); scene.add(chiaveG); plop(); pezzi(wx(q.meta[0]), .5, wx(q.meta[1]), 14, 0xffd84a, 3); });
+  gazzaVola(q.meta).then(() => { if (cartelloAttivo !== c) return; chiaveG.position.set(wx(q.meta[0]), .1, wx(q.meta[1])); scene.add(chiaveG); chiaveG.scale.setScalar(4); chiaveG.userData.col.scale.set(.45, .5, .45);   /* colonna di luce sottile e bassa: la chiave è vicina al pannello e non deve coprirlo */ segnoChiave.position.set(wx(q.meta[0]), 0, wx(q.meta[1])); scene.add(segnoChiave); plop(); pezzi(wx(q.meta[0]), .5, wx(q.meta[1]), 14, 0xffd84a, 3); });
   pezzi(carro.g.position.x, .8, carro.g.position.z, 12, 0xffffff, 3); puff(); mettiCarro(...q.start); carro.g.rotation.set(0, 0, 0); pezzi(carro.g.position.x, .8, carro.g.position.z, 14, 0xffd84a, 3); plop();
   apriStriscia(carro); cartelloAttivo = c; metaSp = chiaveG; VOCI_ERR.corto = FRASI_LEVA.corto;
   mettiGriglia(c); STR.prog = []; STR.colori = []; aggiornaStriscia(); mettiAnello(...q.start); manina.userData.su = 2.3;
   dilloVoce(c.voce, 5000); window.gioco.registro.push('leva-quesito:' + (LV.quesiti + 1)); }
 const VOCE_CORTO = VOCI_ERR.corto;
-function chiudiQuesito(c) { if (quesitoLeva !== c) return; quesitoLeva = null; VOCI_ERR.corto = VOCE_CORTO; chiaveG.removeFromParent();
+function chiudiQuesito(c) { if (quesitoLeva !== c) return; quesitoLeva = null; VOCI_ERR.corto = VOCE_CORTO; chiaveG.removeFromParent(); segnoChiave.removeFromParent();
   if (carroPrimaS12.i !== null && !c.vinto && cammina(carroPrimaS12.i, carroPrimaS12.j)) { pezzi(carro.g.position.x, .8, carro.g.position.z, 12, 0xffffff, 3); mettiCarro(carroPrimaS12.i, carroPrimaS12.j); salvaCarro(); } }
 async function quesitoFatto(c) { c.vinto = true; LV.quesiti++; LV.ultima = c.meta.slice(); LV.sbloccato = true; salvaLV(); window.gioco.registro.push('leva-aperta');
-  if (metaSp === chiaveG) metaSp = null;
+  if (metaSp === chiaveG) metaSp = null; segnoChiave.removeFromParent();
   /* la chiave vola nel lucchetto: clic, l'arco si alza, il lucchetto cade e sparisce */
   const da = chiaveG.position.clone(), a = new THREE.Vector3(); lucchettoG.getWorldPosition(a); scene.add(chiaveG);
   tadaa(); await anim(.7, u => { chiaveG.position.lerpVectors(da, a, u); chiaveG.position.y += Math.sin(u * Math.PI) * 2.2; });
@@ -3735,31 +3751,33 @@ var camVolo = null;
 // vista vicina al pannello quando compare e quando si apre il lucchetto (revisore 29/11: «pannello piccolo nella scena»)
 function inquadraLeva(sec) { if (VOLO.on) return; camVolo = { t: new THREE.Vector3(levaG.position.x - .8, 3.2, levaG.position.z + .5), c: new THREE.Vector3(levaG.position.x - .8, 7, levaG.position.z + 13.5) };
   const qui = camVolo; setTimeout(() => { if (camVolo === qui) { camVolo = null; riallinea = .8; } }, sec * 1000); }
+const vistaLarga = () => ({ t: new THREE.Vector3(wx(20), 2, wx(15)), c: new THREE.Vector3(wx(14), 20, wx(15) + 30) });
+const vistaCitta = () => ({ t: new THREE.Vector3(wx(44), 2.5, wx(12)), c: new THREE.Vector3(wx(44) - 2, 11, wx(12) + 17) });
 const vistaVolo = () => ({ t: new THREE.Vector3(levaG.position.x - .5, 4.2, levaG.position.z + 3.5), c: new THREE.Vector3(levaG.position.x - .5, 8, levaG.position.z + 14.5) });
 effetti.push(dt => { if (camVolo) { const k = Math.min(1, dt * 3.5); controls.target.lerp(camVolo.t, k); cam.position.lerp(camVolo.c, k); } return true; });
 // chi vola resta dentro lo schermo e sotto i contatori in alto (revisore 29/11: «esce dal bordo o copre i contatori»)
 const LIM_Y = .6, vvS12 = new THREE.Vector3(), TESTA12 = { banco: 3, carro: 2, gazza: .6 };
 function dentroSchermo(o, tipo, c) { o.updateMatrixWorld(true); o.getWorldPosition(vvS12); vvS12.y += TESTA12[tipo] || 1.6; vvS12.project(c); return vvS12.z < 1 && vvS12.y <= (vvS12.x < -.68 ? .15 : LIM_Y) && Math.abs(vvS12.x) < .9; }   /* a sinistra stelle, monete e pesci: lì si vola più bassi */
-function chiVola() { const vv = vistaVolo(), tc = cam.clone(); tc.position.copy(vv.c); tc.lookAt(vv.t); tc.updateMatrixWorld(true);
-  const vicino = o => { if (!o || o.parent !== scene || Math.hypot(o.position.x - levaG.position.x, o.position.z - levaG.position.z) > 30) return false; const p = dove(o).setY(.8).project(tc); return p.z < 1 && Math.abs(p.x) < .85 && p.y < .2 && p.y > -1; };
+/* volano tutte le persone e tutti gli animali del mondo, non solo i vicini (utente 29/11/2026: "Tutti gli animali e tutte le persone del mondo devono gravitare") */
+function chiVola() { const vicino = o => !!o && o.parent === scene && o.visible !== false;
   const r = [], liv = Math.min(LV.voli, 2);
   const metti = (o, tipo) => { if (vicino(o) && !r.some(x => x.o === o)) r.push({ o, tipo }); };
   for (const an of animali) if (!an.morto && !an.sopra) metti(an.o, an.nome);
-  metti(omino.o, 'omino');
-  if (liv >= 1) { for (const p of cittadini) metti(p.g, 'persona'); metti(mercante.g, 'persona'); metti(muratore.g, 'persona'); metti(carro.g, 'carro'); metti(fornaio.g, 'carro'); }   /* il carro grande del mercante no: faceva mucchio (revisore 29/11) */
+  metti(omino.o, 'omino'); for (const p of PERSONE) metti(p.g, 'persona'); metti(muratore.g, 'persona');
+  if (liv >= 1) { metti(carro.g, 'carro'); metti(fornaio.g, 'carro'); }   /* il carro grande del mercante no: faceva mucchio (revisore 29/11) */
   if (liv >= 2) { r.push({ o: bancoG, tipo: 'banco' }); r.push({ o: gazza.g, tipo: 'gazza' }); }
   const alto = [3, 4.5, 6][liv];
-  r.sort((a, b) => (a.tipo === 'omino' ? -1 : 0) - (b.tipo === 'omino' ? -1 : 0) || dove(a.o).distanceTo(levaG.position) - dove(b.o).distanceTo(levaG.position)); r.length = Math.min(r.length, 7);
-  return r.map((x, k) => ({ ...x, h: alto * (.55 + Math.random() * .45) + (x.tipo === 'banco' ? 1 : 0), fase: Math.random() * 6, giro: (Math.random() - .5) * 1.2, k })); }
+  r.sort((a, b) => (a.tipo === 'omino' ? -1 : 0) - (b.tipo === 'omino' ? -1 : 0) || dove(a.o).distanceTo(levaG.position) - dove(b.o).distanceTo(levaG.position));
+  return r.map((x, k) => ({ ...x, h: alto * (.55 + Math.random() * .45) + (x.tipo === 'banco' ? 1 : 0), fase: Math.random() * 6, giro: (Math.random() - .5) * 1.2, k: k % 10, n: k })); }   /* k: piccolo ritardo all'atterraggio, a gruppi di 10 */
 async function tiraLeva() { if (VOLO.on || !LV.sbloccato) return; levaInvito = false; invito.visible = manina.visible = false;
   tono(300, 200, .12, 'square', .2); await anim(.35, u => astaLeva.rotation.x = LEVA_FERMA + u * (LEVA_TIRATA - LEVA_FERMA)); bonk();
   let lamp = 0; const ff = effetti.push(() => { lamp++; lucciLeva.material.color.setHex(lamp % 8 < 4 ? 0xffffff : 0xff6a3a); return VOLO.on || lamp < 30; });
   VOLO.chi = chiVola(); VOLO.t = 0; VOLO.on = true; camVolo = vistaVolo(); window.gioco.registro.push('leva-tirata:' + (LV.voli + 1));
   /* via! scintille gialle e nuvolette sotto ognuno che si stacca da terra */
   pezzi(levaG.position.x - 1.35, 3.5, levaG.position.z + .8, 30, 0xffd84a, 5); pezzi(levaG.position.x, 5, levaG.position.z + .8, 24, 0xffffff, 6); nuvolette(levaG.position.x, levaG.position.z + 1.5, 8, 1.6); suona('sfx_magic', .5);
-  for (const x of VOLO.chi) { const w = dove(x.o); nuvolette(w.x, w.z, 5, 1.1); pezzi(w.x, .6, w.z, 10, 0xffd84a, 4); pezzi(w.x, .6, w.z, 5, 0xffffff, 4); }
+  for (const x of VOLO.chi) { const w = dove(x.o); if (w.distanceTo(levaG.position) > 45) continue; nuvolette(w.x, w.z, 5, 1.1); pezzi(w.x, .6, w.z, 10, 0xffd84a, 4); pezzi(w.x, .6, w.z, 5, 0xffffff, 4); }
   tono(200, 900, 1.6, 'sine', .25); tono(300, 1200, 1.6, 'triangle', .12, .1); dilloVoce(FRASI_LEVA.vola, 3500);
-  for (const x of VOLO.chi) if (x.tipo === 'pig') setTimeout(oink, 600 + Math.random() * 1500); else if (x.tipo === 'gallina' || x.tipo === 'chioccia') setTimeout(coccode, 800 + Math.random() * 1500); }
+  for (const x of VOLO.chi) if (dove(x.o).distanceTo(levaG.position) > 45) continue; else if (x.tipo === 'pig') setTimeout(oink, 600 + Math.random() * 1500); else if (x.tipo === 'gallina' || x.tipo === 'chioccia') setTimeout(coccode, 800 + Math.random() * 1500); }
 function fineVolo() { VOLO.on = false; lucciLeva.material.color.setHex(0xfff2a0); LV.voli++; LV.sbloccato = false; salvaLV();
   anim(.4, u => astaLeva.rotation.x = LEVA_TIRATA - u * (LEVA_TIRATA - LEVA_FERMA)); setTimeout(() => { rimettiLucchetto(); puff(); nuvolette(levaG.position.x - 1.35, levaG.position.z + 1, 4, .8);
     /* il carretto torna dov'era e la freccia indica il lucchetto chiuso: il prossimo volo si guadagna con un quesito nuovo */
@@ -3770,8 +3788,10 @@ const SALIRE = 2, CADERE = 1.6;
 effetti.push(dt => { if (!VOLO.on) return true; const pr = VOLO.t; VOLO.t += dt; const T = VOLO.durata;
   if (pr < T - CADERE && VOLO.t >= T - CADERE) dilloVoce(FRASI_LEVA.giu, 2000);
   if (pr < 4 && VOLO.t >= 4 && T > 8) dilloVoce(FRASI_LEVA.tocca, 3500);
+  if (pr < 2.4 && VOLO.t >= 2.4) camVolo = vistaLarga();   /* poi la camera si alza: animali del prato, fiume e città che galleggiano */
+  if (pr < 9 && VOLO.t >= 9) camVolo = vistaCitta();   /* e infine va in città: lì galleggiano tutti */
   for (const x of VOLO.chi) if (x.capriola > 0) x.capriola = Math.max(0, x.capriola - dt);
-  for (const x of VOLO.chi) { const atterra = T - CADERE + x.k * .04; if (pr < atterra + CADERE * .98 && VOLO.t >= atterra + CADERE * .98 && x.o.parent) { if (x.k < 8) boing(); const w = dove(x.o); nuvolette(w.x, w.z, 7, 1.6); pezzi(w.x, .4, w.z, 8, 0xffd84a, 3); } }
+  for (const x of VOLO.chi) { const atterra = T - CADERE + x.k * .04; if (pr < atterra + CADERE * .98 && VOLO.t >= atterra + CADERE * .98 && x.o.parent) { if (x.n < 8) boing(); const w = dove(x.o); if (w.distanceTo(controls.target) > 45) continue;   /* nuvolette solo dove si guarda */ nuvolette(w.x, w.z, 7, 1.6); pezzi(w.x, .4, w.z, 8, 0xffd84a, 3); } }
   if (VOLO.t >= T + .4) fineVolo(); return true; });
 function quotaVolo(x, t) { const T = VOLO.durata, su = Math.min(1, t / SALIRE), e = su * su * (3 - 2 * su), giu0 = T - CADERE + x.k * .04;
   let y = x.h * e + Math.sin(t * 1.3 + x.fase) * .35 * e;
@@ -3781,7 +3801,8 @@ const renderVeroS12 = renderer.render.bind(renderer);
 renderer.render = (s, c) => { if (!VOLO.on || s !== scene) return renderVeroS12(s, c); const t = VOLO.t, salvati = [];
   for (const x of VOLO.chi) { const o = x.o; salvati.push([o, o.position.y, o.rotation.x, o.rotation.y, o.rotation.z]); const y = quotaVolo(x, t), q = y / Math.max(.01, x.h);
     const y0 = o.position.y; o.position.y = y0 + y;
-    if (!dentroSchermo(o, x.tipo, c)) { let lo = 0, hi = y; for (let n = 0; n < 6; n++) { const m = (lo + hi) / 2; o.position.y = y0 + m; if (dentroSchermo(o, x.tipo, c)) lo = m; else hi = m; } o.position.y = y0 + lo; }
+    vvS12.set(o.position.x, y0, o.position.z).project(c); const visto = vvS12.z < 1 && Math.abs(vvS12.x) < 1.1 && Math.abs(vvS12.y) < 1.1;   /* chi è fuori dallo schermo vola senza calcoli: con tutto il mondo che vola il gioco resta fluido */
+    if (visto && !dentroSchermo(o, x.tipo, c)) { let lo = 0, hi = y; for (let n = 0; n < 6; n++) { const m = (lo + hi) / 2; o.position.y = y0 + m; if (dentroSchermo(o, x.tipo, c)) lo = m; else hi = m; } o.position.y = y0 + lo; }
     if (x.tipo === 'pig') o.rotation.x += t * 4 * q;
     else if (x.tipo === 'gallina' || x.tipo === 'chioccia' || x.tipo === 'chick' || x.tipo === 'gazza') o.rotation.z += Math.sin(t * 18) * .35 * q;
     else if (x.tipo === 'banco') {}
@@ -3796,13 +3817,14 @@ renderer.render = (s, c) => { if (!VOLO.on || s !== scene) return renderVeroS12(
 function capriolaVicina(sx, sy) { let best = null, bd = 90; for (const x of VOLO.chi) { if (x.capriola > 0) continue; const w = dove(x.o); w.y += quotaVolo(x, VOLO.t) * (x.o.parent === scene ? 1 : LV_SCALA) + 1; w.project(cam);
     const px = (w.x + 1) / 2 * innerWidth, py = (1 - w.y) / 2 * innerHeight, d = Math.hypot(px - sx, py - sy); if (d < bd) { bd = d; best = x; } }
   if (!best) return false; best.capriola = 1; boing(); const w = dove(best.o); pezzi(w.x, quotaVolo(best, VOLO.t) + 1, w.z, 12, 0xffd84a, 3); window.gioco.registro.push('leva-capriola'); return true; }
+window.levaInUso = () => levaG.visible && (LV.sbloccato || !!quesitoLeva || VOLO.on);
 window.levaImpegnata = () => levaG.visible && (LV.sbloccato || !!quesitoLeva || VOLO.on || (levaInvito && Math.hypot(omino.pos.x - levaG.position.x, omino.pos.z - levaG.position.z) < 25));
 function clicLeva() { audio(); if (!levaG.visible) return 'citta';
   if (VOLO.on) { boing(); return 'leva'; }
   if (LV.sbloccato) { tiraLeva(); return 'leva'; }
   vai(LVI - 3, LVJ + 4); apriQuesito(); return 'leva'; }
 const clicVecchioS12 = clic; clic = function (x, y) { if (VOLO.on && capriolaVicina(x, y)) return 'leva'; if (!STR.aperta && !piazzando && !LR.dentro && !GR.dentro && !MNL.aperta) { const h = colpo(x, y); if (h && h.object.userData.tipo === 'leva') return clicLeva(); } return clicVecchioS12(x, y); };
-Object.assign(window.gioco, { LV, VOLO, levaG, STR, inquadraLeva, capriolaVicina, prova: l => prova(l), mosse, apriQuesito, tiraLeva, clicLeva, quesitoLeva: () => quesitoLeva, LVI, LVJ });
+Object.assign(window.gioco, { esitoCella, occCitta, LV, VOLO, levaG, STR, inquadraLeva, capriolaVicina, prova: l => prova(l), mosse, apriQuesito, tiraLeva, clicLeva, quesitoLeva: () => quesitoLeva, LVI, LVJ });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', piccone: '#efe2d0' };
