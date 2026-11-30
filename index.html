@@ -666,7 +666,7 @@ function clic(x, y) {
     return fatto ? b.tipo : 'niente'; }
   if (t === 'blocco') { const b = blocchi.get(hit.object.userData.k); vai(b.i, b.j); return t; }
   if (t === 'animale') { const an = animali[hit.object.userData.a]; if (an && an.sopra) { oink(); return t; } if (an && !an.morto && an.salto <= 0 && REAZIONI[an.nome]) REAZIONI[an.nome](an); return t; }
-  if (t === 'omino') { riallinea = .8; if (omino.percorso.length || omino.occupato > 0) return t; anima('jump', true); suona('sfx_jump', .4); omino.salto = .6; omino.occupato = .7; setTimeout(() => anima('idle'), 700); return t; }
+  if (t === 'omino') { riallinea = .8; if (camLibera) tornaAlPersonaggio(); if (omino.percorso.length || omino.occupato > 0) return t; anima('jump', true); suona('sfx_jump', .4); omino.salto = .6; omino.occupato = .7; setTimeout(() => anima('idle'), 700); return t; }
   if (t === 'prato') { vai(i, j); return t; }
   if (t === 'acqua') { vai(i, j, { tipo: 'acqua', x: p.x, z: p.z, i, j }); return t; }
   if (t === 'mare') { const [a, b] = vai(i, j, { tipo: 'mare', x: p.x, z: p.z }); return t; }
@@ -697,11 +697,11 @@ let VOCI = { narratore: {}, mercante: {} }, audioVoce = null; fetch('voci/indice
 // chi parla nel mondo si sente solo da vicino, più piano man mano che ci si allontana (utente 27/11/2026: "le voci si devono sentire
 // solamente se se ne pressi della persona o dell'animale che sta parlando"); il narratore si sente sempre
 const VOCE_VICINO = 8, VOCE_LONTANO = 28;   // caselle: fino a 8 piena, oltre 28 niente
-function posChi(chi) { if (chi === 'mercante') return carro8.g.position;
+function posChi(chi) { if (window.__posVoce) return window.__posVoce; if (chi === 'mercante') return carro8.g.position;
   if (/^strega\d$/.test(chi)) { const s = STREGHE[+chi.slice(6)]; return s && s.g.position; }
-  if (chi === 'strega') { let b = null, bd = 1e9; for (const s of STREGHE) { const d = s.g.position.distanceTo(omino.pos); if (d < bd) { bd = d; b = s.g.position; } } return b; }
+  if (chi === 'strega') { let b = null, bd = 1e9; for (const s of STREGHE) { const d = s.g.position.distanceTo(ascolto()); if (d < bd) { bd = d; b = s.g.position; } } return b; }
   if (chi && chi.startsWith('cittadino')) { const c = cittadini[+chi.slice(9)]; return c && c.g.position; } return null; }
-function volumeChi(chi) { const p = posChi(chi); if (!p) return 1; const d = Math.hypot(p.x - omino.pos.x, p.z - omino.pos.z); return d <= VOCE_VICINO ? 1 : Math.max(0, 1 - (d - VOCE_VICINO) / (VOCE_LONTANO - VOCE_VICINO)); }
+function volumeChi(chi) { const p = posChi(chi); if (!p) return 1; const a = ascolto(), d = Math.hypot(p.x - a.x, p.z - a.z); return Math.max(window.__volMin || 0, d <= VOCE_VICINO ? 1 : Math.max(0, 1 - (d - VOCE_VICINO) / (VOCE_LONTANO - VOCE_VICINO))); }
 window.volumeChi = volumeChi;   // per le prove automatiche
 function parla(t, chi = 'narratore') { if (!volume) return; let f = (VOCI[chi] || {})[t];
   if (!f && /^strega\d$/.test(chi)) for (const c of ['strega0', 'strega1', 'strega2', 'strega']) if ((f = (VOCI[c] || {})[t])) break;   // frase che una strega non ha: la dice con la voce di un'altra strega, mai la voce del browser
@@ -1155,7 +1155,7 @@ function cantiere(liv) { cantiereG.clear(); const add = (i, j, y, m) => { const 
 // personaggi (muratore, fornaio, cittadini)
 const glc = new GLTFLoader();
 const PERSONE = [];   /* tutte le persone del mondo: con la leva galleggiano tutte (utente 29/11/2026) */
-function personaggio(nome, i, j, giro, dati) { const g = new THREE.Group(); g.position.set(wx(i), 0, wx(j)); scene.add(g); const p = { g, az: {}, ora: null, mixer: null }; PERSONE.push(p);
+function personaggio(nome, i, j, giro, dati) { const g = new THREE.Group(); g.position.set(wx(i), 0, wx(j)); scene.add(g); const p = { g, az: {}, ora: null, mixer: null, nome, dati }; PERSONE.push(p);
   p.anima = (n, una) => { const a = p.az[n]; if (!a) return; if (p.ora && p.ora !== a) p.ora.fadeOut(.15); a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = !!una; a.fadeIn(.15).play(); p.ora = a; };
   p.pronto = glc.loadAsync(A + 'omini/character-' + nome + '.glb').then(gl => { const o = gl.scene; o.scale.setScalar(2); o.rotation.y = giro; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.userData = { ...dati }; } }); g.add(o); p.o = o;
     p.mixer = new THREE.AnimationMixer(o); for (const c of gl.animations) p.az[c.name] = p.mixer.clipAction(c); p.anima('idle'); });
@@ -1897,7 +1897,7 @@ function ciclo() { const dt = Math.min(orol.getDelta(), .05); tempo += dt;
     if (omino.testa > 0) { omino.testa -= dt * 2.5; omino.o.scale.set(2 + omino.testa * .5, 2 - omino.testa * .7, 2 + omino.testa * .5); } else omino.o.scale.setScalar(2);
     omino.mixer.update(dt);
     // la vista segue l'omino (non durante il volo della leva: la vista resta sul pannello)
-    if (!STR.aperta && !camVolo) { const voluto = new THREE.Vector3(omino.pos.x, .8, omino.pos.z), sp = voluto.sub(controls.target).multiplyScalar(Math.min(1, dt * 4)); controls.target.add(sp); cam.position.add(sp); }
+    if (!STR.aperta && !camVolo && !camLibera) { const voluto = new THREE.Vector3(omino.pos.x, .8, omino.pos.z), sp = voluto.sub(controls.target).multiplyScalar(Math.min(1, dt * 4)); controls.target.add(sp); cam.position.add(sp); }
   }
   aggAnimali(dt); aggCarro(dt); aggCitta(dt); aggCitta6(dt); aggCitta7(dt); if (omino.o) controllaChiuso(dt);
   if (riallinea > 0) { riallinea -= dt; const voluto = controls.target.clone().add(new THREE.Vector3(0, 7.7, 19)); cam.position.lerp(voluto, Math.min(1, dt * 6)); } // clic sull'omino: la vista torna dritta
@@ -2306,7 +2306,7 @@ animaliPronti.then(() => { for (let k = 0; k < Math.min(C8.maialini, 3); k++) cr
 // ---------- la foresta delle streghe: scimmie attaccabrighe e streghe (utente 27/11/2026: "nella foresta ci devi mettere pure le scimmie
 // che sono molto bellicose, un po' con tutti"; "a volte finisce che scimmie e streghe si azzuffano tra di loro"; "Comincia a farle adesso") ----------
 const SCIMMIE = [], STREGHE = [];
-const vicinoForesta = () => Math.hypot(cella(omino.pos.x) - FOR[0], cella(omino.pos.z) - FOR[1]) < 110;
+const vicinoForesta = () => Math.hypot(cella(ascolto().x) - FOR[0], cella(ascolto().z) - FOR[1]) < 110;   // dove si guarda: con le frecce la foresta vive anche lontano dall'omino
 const urlo = () => { for (let k = 0; k < 4; k++) tono(k % 2 ? 1500 : 1100, k % 2 ? 2100 : 1500, .1, 'square', .07, k * .11); };   // uh uh ah ah!
 const risata = () => { for (let k = 0; k < 5; k++) tono(1300 - k * 60, 900 - k * 60, .11, 'sawtooth', .06, k * .13); };
 // la banana a cubetti: vola ad arco da chi la tira a chi la prende
@@ -2339,11 +2339,11 @@ function scimmiaTira(an, chi) { if (an.zuffa || an.salto > 0 || (an.suAlbero && 
       if (an.salto <= 0) { an.salto = 1; an.altezza = 2.4; an.giri = 1; urlo(); } setTimeout(() => chi.anima('idle'), 1100); }, 900); } }), 350); }
 REAZIONI.monkey = an => scimmiaTira(an, 'omino');
 // la zuffa: scimmia e strega spariscono in una nuvola di polvere morbida con stelle, banane e il cappello che vola; poi escono storditi
-function zuffa(an, s) { an.zuffa = s.zuffa = true; an.percorso = []; s.percorso = []; const c = an.pos.clone().lerp(s.g.position, .5); stregaChe = s.n; dilloVoce('Adesso ti sistemo io!', 2500, 'strega'); urlo();
+function zuffa(an, s) { an.zuffa = s.zuffa = true; an.percorso = []; s.percorso = []; const c = an.pos.clone().lerp(s.g.position, .5); stregaChe = s.n; if (window.fraseZuffaVolo && VOLO.on) dilloVoce(fraseZuffaVolo(), 2500, 'strega'); else dilloVoce('Adesso ti sistemo io!', 2500, 'strega'); urlo(); const altZ = () => window.altZuffa ? altZuffa(an, s) : 0;
   setTimeout(() => { an.o.visible = false; s.g.visible = false; let t = 0, prossimo = 0; const nuvola = [];
     for (let k = 0; k < 14; k++) { const sp = sbuffo(1, k % 2 ? 0xe8dcc0 : 0xffffff); sp.scale.setScalar(2.2); scene.add(sp); nuvola.push({ sp, a: k / 14 * Math.PI * 2 }); }
-    effetti.push(dt => { t += dt; nuvola.forEach((q, k) => { const a = q.a + t * 5; q.sp.position.set(c.x + Math.cos(a) * .9, 1 + Math.sin(t * 13 + k) * .45, c.z + Math.sin(a) * .6); q.sp.scale.setScalar(2.1 + Math.sin(t * 9 + k) * .4); });
-      prossimo -= dt; if (prossimo <= 0) { prossimo = .28; bonk(); pezzi(c.x, 1.2, c.z, 4, [0xffd23a, 0x6a2fa0, 0x8a5a2b][Math.floor(Math.random() * 3)], 4); if (Math.random() < .4) { const st = sprite('star', c.x, 1.6, c.z, .4); st.material.fog = true; let u = 0; const v = new THREE.Vector3((Math.random() - .5) * 4, 3, (Math.random() - .5) * 4); effetti.push(d2 => { u += d2; v.y -= 9 * d2; st.position.addScaledVector(v, d2); if (u > .8) { scene.remove(st); return false; } return true; }); } }
+    effetti.push(dt => { t += dt; nuvola.forEach((q, k) => { const a = q.a + t * 5; q.sp.position.set(c.x + Math.cos(a) * .9, 1 + altZ() + Math.sin(t * 13 + k) * .45, c.z + Math.sin(a) * .6); q.sp.scale.setScalar(2.1 + Math.sin(t * 9 + k) * .4); });
+      prossimo -= dt; if (prossimo <= 0) { prossimo = .28; bonk(); pezzi(c.x, 1.2 + altZ(), c.z, 4, [0xffd23a, 0x6a2fa0, 0x8a5a2b][Math.floor(Math.random() * 3)], 4); if (Math.random() < .4) { const st = sprite('star', c.x, 1.6, c.z, .4); st.material.fog = true; let u = 0; const v = new THREE.Vector3((Math.random() - .5) * 4, 3, (Math.random() - .5) * 4); effetti.push(d2 => { u += d2; v.y -= 9 * d2; st.position.addScaledVector(v, d2); if (u > .8) { scene.remove(st); return false; } return true; }); } }
       if (t > 3.2) { nuvola.forEach(q => scene.remove(q.sp)); an.o.visible = true; s.g.visible = true; const dx = an.pos.x - s.g.position.x, dz = an.pos.z - s.g.position.z, l = Math.hypot(dx, dz) || 1;
         const [a1, b1] = piuVicina(cella(c.x + dx / l * 3), cella(c.z + dz / l * 3), cella(c.x), cella(c.z)); an.da = an.pos.clone(); an.a = new THREE.Vector3(wx(a1), 0, wx(b1)); an.salto = 1; an.altezza = 2.2; an.giri = 1;
         const [a2, b2] = piuVicina(cella(c.x - dx / l * 3), cella(c.z - dz / l * 3), cella(c.x), cella(c.z)); s.g.position.set(wx(a2), 0, wx(b2)); s.anima('die', true); stelleSu(s.g.position, 2.2); stelleSu(an.a, 2.2); boing();
@@ -3793,7 +3793,7 @@ function fineVolo() { VOLO.on = false; lucciLeva.material.color.setHex(0xfff2a0)
     /* il carretto torna dov'era e la freccia indica il lucchetto chiuso: il prossimo volo si guadagna con un quesito nuovo */
     if (carroPrimaS12.i !== null && cammina(carroPrimaS12.i, carroPrimaS12.j)) { mettiCarro(carroPrimaS12.i, carroPrimaS12.j); salvaCarro(); }
     if (!STR.aperta && !quesitoLeva) frecciaLucchetto(); }, 900);
-  setTimeout(() => { camVolo = null; riallinea = .8; voloLibero = false; controls.maxDistance = 170; }, 1200); window.gioco.registro.push('leva-fine'); }
+  setTimeout(() => { camVolo = null; riallinea = camLibera ? 0 : .8; voloLibero = false; controls.maxDistance = 170; }, 1200); window.gioco.registro.push('leva-fine'); }
 const SALIRE = 2, CADERE = 1.6;
 effetti.push(dt => { if (!VOLO.on) return true; const pr = VOLO.t; VOLO.t += dt; const T = VOLO.durata;
   if (pr < T - CADERE && VOLO.t >= T - CADERE) dilloVoce(FRASI_LEVA.giu, 2000);
@@ -3840,6 +3840,60 @@ function clicLeva() { audio(); if (!levaG.visible) return 'citta';
   vai(LVI - 3, LVJ + 4); apriQuesito(); return 'leva'; }
 const clicVecchioS12 = clic; clic = function (x, y) { if (VOLO.on && capriolaVicina(x, y)) return 'leva'; if (!STR.aperta && !piazzando && !LR.dentro && !GR.dentro && !MNL.aperta) { const h = colpo(x, y); if (h && h.object.userData.tipo === 'leva') return clicLeva(); } return clicVecchioS12(x, y); };
 Object.assign(window.gioco, { esitoCella, occCitta, LV, VOLO, levaG, chiaveG, segnoChiave, STR, inquadraLeva, capriolaVicina, prova: l => prova(l), mosse, apriQuesito, tiraLeva, clicLeva, quesitoLeva: () => quesitoLeva, LVI, LVJ });
+// ----- muoversi nel mondo con le frecce, senza seguire l'omino (utente 30/11/2026: "mi vorrei poter muovere nel mondo anche senza seguire il personaggio, ma con le frecce, così posso muovermi anche al di là del personaggio, per il mondo") -----
+// le frecce spostano la vista (centro e camera insieme) nella direzione in cui si guarda; il bottone giallo con l'omino, o il clic sull'omino, riporta la vista al personaggio
+var camLibera = false;
+const TASTI_VISTA = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }, frecceGiu = new Set();
+const BORDO_V = { x0: wx(I0) + 20, x1: wx(I1) - 20, z0: wx(J0) + 20, z1: wx(J1) - 20 };   // la vista resta dentro la mappa
+function ascolto() { return (camLibera || VOLO.on) ? controls.target : omino.pos; }   // voci e fumetti: si sente chi sta dove si guarda
+{ const st = document.createElement('style'); st.textContent = '#torna{position:fixed;right:18px;bottom:18px;width:68px;height:68px;border-radius:50%;background:#FFC300;border:4px solid #2C2C2C;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:7;animation:tornaLuce 1.6s ease-in-out infinite}#torna svg{width:40px;height:40px}@keyframes tornaLuce{0%,100%{box-shadow:0 0 0 0 rgba(255,195,0,.55)}50%{box-shadow:0 0 0 10px rgba(255,195,0,0)}}body.gel #torna,body.lab #torna{display:none!important}'; document.head.appendChild(st); }
+const tornaEl = document.createElement('button'); tornaEl.id = 'torna'; tornaEl.title = 'Torna al personaggio';
+tornaEl.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="13" cy="6" r="3.4" fill="#2C2C2C"/><path d="M7.5 21v-5.5a5.5 5.5 0 0 1 11 0V21z" fill="#2C2C2C"/><path d="M1.5 12.5l2.6-2.6M1.5 12.5l2.6 2.6M1.5 12.5h4" stroke="#2C2C2C" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
+document.body.appendChild(tornaEl);
+// sul bottone c'è il personaggio scelto dal bambino, lo stesso della prima casella in basso (revisore grafico 30/11: «la freccetta dice poco»)
+function iconaTorna() { const im = zainoEl.children[0] && zainoEl.children[0].querySelector('img'); if (im && im.src) tornaEl.innerHTML = '<img src="' + im.src + '" style="width:56px;height:56px;object-fit:contain;pointer-events:none">'; }
+function tornaAlPersonaggio() { if (!camLibera) return; camLibera = false; frecceGiu.clear(); tornaEl.style.display = 'none'; riallinea = .8; window.gioco.registro.push('torna-personaggio'); }
+tornaEl.addEventListener('click', e => { e.stopPropagation(); tornaAlPersonaggio(); });
+tornaEl.addEventListener('pointerdown', e => e.stopPropagation());
+const frecceFerme = () => { const a = document.activeElement; return !omino.o || STR.aperta || GR.dentro || LR.dentro || MNL.aperta || document.body.classList.contains('gel') || document.body.classList.contains('lab') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+addEventListener('keydown', e => { if (!TASTI_VISTA[e.key]) return; e.preventDefault(); if (frecceFerme()) return; frecceGiu.add(e.key);
+  if (VOLO.on) lasciaVolo(); else camVolo = null; riallinea = 0;
+  if (!camLibera) { camLibera = true; iconaTorna(); tornaEl.style.display = 'flex'; window.gioco.registro.push('frecce'); } });
+addEventListener('keyup', e => frecceGiu.delete(e.key)); addEventListener('blur', () => frecceGiu.clear());
+const avF = new THREE.Vector3(), dxF = new THREE.Vector3();
+effetti.push(dt => { if (!frecceGiu.size) return true; if (frecceFerme()) { frecceGiu.clear(); return true; }
+  let fx = 0, fz = 0; for (const k of frecceGiu) { fx += TASTI_VISTA[k][0]; fz += TASTI_VISTA[k][1]; } if (!fx && !fz) return true;
+  cam.getWorldDirection(avF); avF.y = 0; if (avF.lengthSq() < 1e-6) avF.set(0, 0, -1); avF.normalize(); dxF.set(-avF.z, 0, avF.x);
+  const v = (14 + cam.position.distanceTo(controls.target) * .9) * Math.min(dt, .1), l = Math.hypot(fx, fz);   // da lontano si va più veloci
+  const px = controls.target.x + (avF.x * fz + dxF.x * fx) / l * v, pz = controls.target.z + (avF.z * fz + dxF.z * fx) / l * v;
+  const sx = THREE.MathUtils.clamp(px, BORDO_V.x0, BORDO_V.x1) - controls.target.x, sz = THREE.MathUtils.clamp(pz, BORDO_V.z0, BORDO_V.z1) - controls.target.z;
+  controls.target.x += sx; controls.target.z += sz; cam.position.x += sx; cam.position.z += sz; return true; });
+
+// ----- le frasi del volo (utente 30/11/2026: "tutti quanti cominciano a lamentarsi di questa gravità, cominciano a chiedersi perché stanno volando… le streghe continuano ad azzuffarsi con le scimmie… di mettere un po' di frasi relative a questa cosa") -----
+// a turno, uno alla volta: chi parla fa la capriola, così si vede chi è; si sente chi sta dove si guarda
+const FRASI_VOLO = ['Perché sto volando?!', 'Aiuto, non tocco terra!', 'Chi ha spento la gravità?', 'Mettetemi giù!', 'Mamma mia, che vertigini!', 'Galleggio come un palloncino!', 'Le mie scarpe non toccano niente!', 'Vedo il tetto di casa mia!', 'Qualcuno mi tiri giù!', 'Volo come un uccellino!', 'Ma chi ha tirato quella leva?', 'Mi gira tutto, che spavento!'];
+const FRASI_STREGA_VOLO = ['Io volo con la scopa, non così!', 'Chi ha rubato la mia gravità?'];
+const FRASI_ZUFFA_VOLO = ['Ti prendo anche quassù!', 'Scimmiaccia, anche in aria mi dai fastidio!', 'Anche volando ti sistemo!'];
+const sacchiV = new Map(); const pescaV = arr => { let s = sacchiV.get(arr); if (!s || !s.length) { s = arr.slice().sort(() => Math.random() - .5); sacchiV.set(arr, s); } return s.pop(); };   // tutte prima di ripeterne una
+window.fraseZuffaVolo = () => pescaV(FRASI_ZUFFA_VOLO);
+function altVolo(o) { const x = VOLO.chi.find(q => q.o === o); if (!x) return 0; const lon = voloLibero ? Math.min(7, Math.max(1, cam.position.distanceTo(controls.target) / 22)) : 1; return quotaVolo(x, VOLO.t) * lon; }
+window.altZuffa = (an, s) => VOLO.on ? (altVolo(an.o) + altVolo(s.g)) / 2 : 0;   // la zuffa in aria: la nuvola sta lassù, dove volano
+let tFraseV = 0, ultimoV = null, zittiV = 0;
+// parlano tutte le persone che volano: i cittadini con la loro voce, le streghe con le frasi da strega, gli altri con una voce di cittadino (donna o uomo)
+const voceDi = (p, k) => p.dati && p.dati.tipo === 'cittadino' ? 'cittadino' + p.dati.c : /female/.test(p.nome) ? (k % 2 ? 'cittadino2' : 'cittadino0') : (k % 2 ? 'cittadino1' : 'cittadino3');
+effetti.push(dt => { if (!VOLO.on) { tFraseV = 0; zittiV = 0; return true; } const T = VOLO.durata;
+  if (VOLO.t >= 6 && VOLO.t - dt < 6) zuffaCd = Math.min(zuffaCd, 5);   // anche in aria streghe e scimmie si azzuffano
+  if (VOLO.t < 8 || VOLO.t > T - CADERE - 2.5) return true; tFraseV -= dt; zittiV += dt; if (tFraseV > 0) return true; tFraseV = 4.5 + Math.random() * 1.5; if (STREGHE.some(x => x.zuffa)) { tFraseV = 1.5; return true; }   // durante la zuffa parla solo la strega che litiga
+  const a = ascolto(), cand = PERSONE.map((p, k) => ({ p, k, d: Math.hypot(p.g.position.x - a.x, p.g.position.z - a.z) }))
+    .filter(c => c.p !== ultimoV && !c.p.zuffa && VOLO.chi.some(x => x.o === c.p.g) && c.p.g.visible !== false);
+  let ok = cand.filter(c => c.d < VOCE_LONTANO - 6), forte = false;
+  if (!ok.length && zittiV > 10) { ok = cand.filter(c => c.d < 70).sort((x, y) => x.d - y.d).slice(0, 2); forte = true; }   // nessuno vicino da un po': parla il più vicino, così il volo non resta muto
+  if (!ok.length) return true; const c = ok[Math.floor(Math.random() * ok.length)]; ultimoV = c.p; zittiV = 0;
+  window.__posVoce = c.p.g.position; window.__volMin = forte ? .5 : 0;
+  try { if (c.p.dati && c.p.dati.tipo === 'strega') { stregaChe = c.p.dati.s; dilloVoce(pescaV(FRASI_STREGA_VOLO), 3000, 'strega'); } else dilloVoce(pescaV(FRASI_VOLO), 3000, voceDi(c.p, c.k)); }
+  finally { window.__posVoce = null; window.__volMin = 0; }
+  const x = VOLO.chi.find(q => q.o === c.p.g); if (x && !(x.capriola > 0)) x.capriola = 1; window.gioco.registro.push('volo-frase:' + (c.p.nome || '?')); return true; });
+Object.assign(window.gioco, { FRASI_VOLO, FRASI_STREGA_VOLO, FRASI_ZUFFA_VOLO, tornaAlPersonaggio, camLibera: () => camLibera, frecceGiu, BORDO_V, cam, controls });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', piccone: '#efe2d0' };
