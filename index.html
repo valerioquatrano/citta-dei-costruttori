@@ -3648,13 +3648,15 @@ const gazza = { g: new THREE.Group(), casa: new THREE.Vector3(1.15, 3.0, -.2) };
   g.traverse(o => { o.raycast = () => {}; }); g.position.copy(gazza.casa); g.rotation.y = -Math.PI / 5; g.scale.setScalar(1.2);   /* di tre quarti: si vedono coda e macchie bianche */ levaG.add(g); }
 // la chiave d'oro sul prato, sotto una colonna di luce che si vede da lontano
 const chiaveG = new THREE.Group();
-{ const oro = new THREE.MeshLambertMaterial({ color: 0xffc300, emissive: 0x9a6c00 });
-  box8(chiaveG, .5, .12, .14, 0, .18, 0, oro); box8(chiaveG, .26, .26, .14, -.34, .18, 0, oro); box8(chiaveG, .1, .16, .14, .16, .08, 0, oro); box8(chiaveG, .1, .12, .14, .04, .1, 0, oro);
+{ const oro = new THREE.MeshLambertMaterial({ color: 0xc98a00, emissive: 0x3a2600 });   /* oro scuro: si stacca dalla casella gialla */
+  /* chiave sdraiata sulla casella, dentro il cerchio giallo (utente 30/11/2026: "Devi metterla proprio sopra i blocchi, così uno capisce dove deve andare") */
+  const sdr = new THREE.Group(); sdr.rotation.x = -Math.PI / 2; sdr.position.set(.11, .07, .155); chiaveG.add(sdr);
+  box8(sdr, .5, .12, .14, 0, .18, 0, oro); box8(sdr, .26, .26, .14, -.34, .18, 0, oro); box8(sdr, .1, .16, .14, .16, .08, 0, oro); box8(sdr, .1, .12, .14, .04, .1, 0, oro);
   const col = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 2.4, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-  col.position.y = 1.2; chiaveG.add(col); const al = sbuffo(.7, 0xfff2a0); al.scale.setScalar(1.3); al.position.y = .2; al.userData.disco = true; chiaveG.add(al); { const cer = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 24), new THREE.MeshBasicMaterial({ color: 0x2c2c2c, transparent: true, opacity: .8, depthWrite: false })); cer.rotation.x = -Math.PI / 2; cer.position.y = -.03; cer.userData.disco = true; chiaveG.add(cer);
-    const fon = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: .9, depthWrite: false })); fon.rotation.x = -Math.PI / 2; fon.position.y = -.034; fon.userData.disco = true; chiaveG.add(fon); }
+  col.position.y = 1.5; chiaveG.add(col);   /* la luce parte sopra la chiave sdraiata, non la sbiadisce */ const al = sbuffo(.7, 0xfff2a0); al.scale.setScalar(1.3); al.position.y = .2; al.userData.disco = true; al.visible = false; chiaveG.add(al);   /* il bagliore copriva la chiave sdraiata e la sbiadiva */ { const cer = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 24), new THREE.MeshBasicMaterial({ color: 0x2c2c2c, transparent: true, opacity: .8, depthWrite: false })); cer.rotation.x = -Math.PI / 2; cer.position.y = -.03; cer.userData.disco = true; cer.visible = false; chiaveG.add(cer);   /* ora c'è la casella gialla: disco e anello sotto la chiave non servono */
+    const fon = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: .9, depthWrite: false })); fon.rotation.x = -Math.PI / 2; fon.position.y = -.034; fon.userData.disco = true; fon.visible = false; chiaveG.add(fon); }
   chiaveG.scale.setScalar(2.8); chiaveG.userData.col = col; chiaveG.traverse(o => { o.raycast = () => {}; }); }
-effetti.push(() => { if (chiaveG.parent) { chiaveG.children[0].parent.rotation.y += .02; chiaveG.position.y = .1 + Math.abs(Math.sin(tempo * 3)) * .15; chiaveG.userData.col.material.opacity = .28 + Math.sin(tempo * 4) * .08;
+effetti.push(() => { if (chiaveG.parent) { chiaveG.children[0].parent.rotation.y += .02; chiaveG.position.y = .02 + Math.abs(Math.sin(tempo * 3)) * .05;   /* saltella appena: resta appoggiata sulla sua casella */ chiaveG.userData.col.material.opacity = .28 + Math.sin(tempo * 4) * .08;
     if (chiaveG.parent === scene && Math.random() < .08) pezzi(chiaveG.position.x, .6, chiaveG.position.z, 2, Math.random() < .5 ? 0xffffff : 0xffd84a, 3); }
   pomoLeva.emissive.setHex(levaInvito && LV.sbloccato && !VOLO.on ? (Math.sin(tempo * 6) > 0 ? 0x993300 : 0x220000) : 0x000000);
   if (levaG.visible) { palloneLeva.position.y = 4.25 + Math.sin(tempo * 1.6) * .08; palloneLeva.rotation.z = Math.sin(tempo * 1.1) * .06; } return true; });
@@ -3664,8 +3666,10 @@ function frecciaLucchetto() { mettiAnello(LVI - 1, LVJ + 2); /* un solo segnale:
   invito.position.y = -2; manina.position.x = invito.position.x = levaG.position.x - .9 * LV_SCALA - .75; manina.position.z = levaG.position.z + .9; manina.userData.su = 3.4; manina.rotation.z = -.75; levaInvito = true; }
 { const ma = mettiAnello; mettiAnello = (...a) => { manina.rotation.z = 0; return ma(...a); }; }
 const segnoChiave = new THREE.Group(); segnoChiave.traverse(o => { o.raycast = () => {}; });
-{ /* chiave A (utente 29/11/2026): chiave grande con un grande cerchio giallo che pulsa */ const an = new THREE.Mesh(new THREE.RingGeometry(.7, 1.0, 32), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .95, depthWrite: false })); an.rotation.x = -Math.PI / 2; an.position.y = .09; an.renderOrder = 4; segnoChiave.add(an); }
-effetti.push(() => { if (segnoChiave.parent) for (const o of segnoChiave.children) o.scale.setScalar(1 + Math.sin(tempo * 6) * .15); return true; });
+{ /* la casella della chiave è tutta gialla col bordo scuro: si vede subito dove arriva il carretto (revisore 30/11/2026) */ const bo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x2c2c2c, transparent: true, depthWrite: false, toneMapped: false })); bo.rotation.x = -Math.PI / 2; bo.position.y = .09; bo.renderOrder = 5; bo.userData.ferma = true; segnoChiave.add(bo);
+  const ca = new THREE.Mesh(new THREE.PlaneGeometry(.84, .84), new THREE.MeshBasicMaterial({ color: 0xffc400, transparent: true, depthWrite: false, toneMapped: false })); ca.rotation.x = -Math.PI / 2; ca.position.y = .095; ca.renderOrder = 6; ca.userData.ferma = true; segnoChiave.add(ca);
+  /* chiave A (utente 29/11/2026): grande cerchio giallo che pulsa */ const an = new THREE.Mesh(new THREE.RingGeometry(.7, 1.0, 32), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .95, depthWrite: false })); an.rotation.x = -Math.PI / 2; an.position.y = .09; an.renderOrder = 4; segnoChiave.add(an); }
+effetti.push(() => { if (segnoChiave.parent) for (const o of segnoChiave.children) if (!o.userData.ferma) o.scale.setScalar(1 + Math.sin(tempo * 6) * .15); return true; });
 const CELLE_LEVA = []; for (let i = LVI - 3; i <= LVI + 3; i++) for (let j = LVJ; j <= LVJ + 1; j++) CELLE_LEVA.push([i, j]);
 function mostraLeva(festa) { if (levaG.visible) return; levaG.visible = true; for (const [i, j] of CELLE_LEVA) occCitta.add(`${i},${j},0`); aggiornaLibero();
   if (festa) { pezzi(wx(LVI), 2, wx(LVJ), 30, 0xffd84a, 4); suona('sfx_magic', .5); } }
@@ -3702,7 +3706,7 @@ function apriQuesito() { if (STR.aperta || STR.va || quesitoLeva) return; const 
   quesitoLeva = c; carroPrimaS12.i = carro.i; carroPrimaS12.j = carro.j; levaInvito = false; invito.visible = manina.visible = false;
   aiutoUsato = false; c.guida = false; erroriFila = 0; c.min = minCartello(c); c.lenteDetta = false;
   /* la gazza vola sul prato e posa la chiave */
-  gazzaVola(q.meta).then(() => { if (cartelloAttivo !== c) return; chiaveG.position.set(wx(q.meta[0]), .1, wx(q.meta[1])); scene.add(chiaveG); chiaveG.scale.setScalar(4); chiaveG.userData.col.scale.set(.45, .5, .45);   /* colonna di luce sottile e bassa: la chiave è vicina al pannello e non deve coprirlo */ segnoChiave.position.set(wx(q.meta[0]), 0, wx(q.meta[1])); scene.add(segnoChiave); plop(); pezzi(wx(q.meta[0]), .5, wx(q.meta[1]), 14, 0xffd84a, 3); });
+  gazzaVola(q.meta).then(() => { if (cartelloAttivo !== c) return; chiaveG.position.set(wx(q.meta[0]), .02, wx(q.meta[1])); scene.add(chiaveG); chiaveG.scale.setScalar(1.5); chiaveG.userData.col.scale.set(.7, .7, .7);   /* colonna di luce sottile e bassa: la chiave è vicina al pannello e non deve coprirlo */ segnoChiave.position.set(wx(q.meta[0]), 0, wx(q.meta[1])); scene.add(segnoChiave); plop(); pezzi(wx(q.meta[0]), .5, wx(q.meta[1]), 14, 0xffd84a, 3); });
   pezzi(carro.g.position.x, .8, carro.g.position.z, 12, 0xffffff, 3); puff(); mettiCarro(...q.start); carro.g.rotation.set(0, 0, 0); pezzi(carro.g.position.x, .8, carro.g.position.z, 14, 0xffd84a, 3); plop();
   apriStriscia(carro); cartelloAttivo = c; metaSp = chiaveG; VOCI_ERR.corto = FRASI_LEVA.corto;
   mettiGriglia(c); STR.prog = []; STR.colori = []; aggiornaStriscia(); mettiAnello(...q.start); manina.userData.su = 2.3;
@@ -3740,7 +3744,7 @@ async function gazzaCra() { const a = levaG.worldToLocal(new THREE.Vector3(carro
   gazzaArco(gazza.casa).then(() => { gazza.g.rotation.y = -Math.PI / 5; }); await pausa(.2); }
 
 // ----- la leva tirata: 20 secondi senza gravità -----
-const VOLO = { on: false, t: 0, chi: [], durata: 20 };
+const VOLO = { on: false, t: 0, chi: [], durata: 60 };   /* almeno un minuto: il bello è guardare tutto il mondo che galleggia (utente 30/11/2026: "devi farla durare un po' di più perché è divertente questa cosa" · "Deve durare almeno un minuto.") */
 // nuvolette morbide che si allargano e svaniscono (inizio e fine del volo; revisore 29/11: «nessun effetto all'inizio e alla fine»)
 function nuvolette(x, z, n = 4, s = 1) { for (let k = 0; k < n; k++) { const sp = sbuffo(.9, k % 2 ? 0xffffff : 0xf0ece0); sp.scale.setScalar(.7 * s); sp.raycast = () => {};
   sp.position.set(x + (Math.random() - .5) * .6 * s, .35, z + (Math.random() - .5) * .6 * s); scene.add(sp); const v = new THREE.Vector3((Math.random() - .5) * 2.6 * s, .5 + Math.random() * .5, (Math.random() - .5) * 2.6 * s); let t = 0;
@@ -3755,6 +3759,12 @@ const vistaLarga = () => ({ t: new THREE.Vector3(wx(20), 2, wx(15)), c: new THRE
 const vistaCitta = () => ({ t: new THREE.Vector3(wx(44), 2.5, wx(12)), c: new THREE.Vector3(wx(44) - 2, 11, wx(12) + 17) });
 const vistaVolo = () => ({ t: new THREE.Vector3(levaG.position.x - .5, 4.2, levaG.position.z + 3.5), c: new THREE.Vector3(levaG.position.x - .5, 8, levaG.position.z + 14.5) });
 effetti.push(dt => { if (camVolo) { const k = Math.min(1, dt * 3.5); controls.target.lerp(camVolo.t, k); cam.position.lerp(camVolo.c, k); } return true; });
+/* durante il volo il bambino si allontana con la rotellina o con due dita e guarda tutto il mondo che galleggia: la camera non lo riporta più indietro (utente 30/11/2026: "io vorrei allontanarmi e vedere il mondo con tutti quanti quelli che volano") */
+let voloLibero = false;
+const lasciaVolo = () => { if (VOLO.on && !voloLibero) { voloLibero = true; camVolo = null; controls.maxDistance = 150; window.gioco.registro.push('leva-zoom'); } };
+renderer.domElement.addEventListener('wheel', lasciaVolo, { capture: true, passive: true });
+renderer.domElement.addEventListener('touchstart', e => { if (e.touches.length > 1) lasciaVolo(); }, { capture: true, passive: true });
+renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 1) lasciaVolo(); }, { capture: true });
 // chi vola resta dentro lo schermo e sotto i contatori in alto (revisore 29/11: «esce dal bordo o copre i contatori»)
 const LIM_Y = .6, vvS12 = new THREE.Vector3(), TESTA12 = { banco: 3, carro: 2, gazza: .6 };
 function dentroSchermo(o, tipo, c) { o.updateMatrixWorld(true); o.getWorldPosition(vvS12); vvS12.y += TESTA12[tipo] || 1.6; vvS12.project(c); return vvS12.z < 1 && vvS12.y <= (vvS12.x < -.68 ? .15 : LIM_Y) && Math.abs(vvS12.x) < .9; }   /* a sinistra stelle, monete e pesci: lì si vola più bassi */
@@ -3772,7 +3782,7 @@ function chiVola() { const vicino = o => !!o && o.parent === scene && o.visible 
 async function tiraLeva() { if (VOLO.on || !LV.sbloccato) return; levaInvito = false; invito.visible = manina.visible = false;
   tono(300, 200, .12, 'square', .2); await anim(.35, u => astaLeva.rotation.x = LEVA_FERMA + u * (LEVA_TIRATA - LEVA_FERMA)); bonk();
   let lamp = 0; const ff = effetti.push(() => { lamp++; lucciLeva.material.color.setHex(lamp % 8 < 4 ? 0xffffff : 0xff6a3a); return VOLO.on || lamp < 30; });
-  VOLO.chi = chiVola(); VOLO.t = 0; VOLO.on = true; camVolo = vistaVolo(); window.gioco.registro.push('leva-tirata:' + (LV.voli + 1));
+  VOLO.chi = chiVola(); VOLO.t = 0; VOLO.on = true; voloLibero = false; camVolo = vistaVolo(); window.gioco.registro.push('leva-tirata:' + (LV.voli + 1));
   /* via! scintille gialle e nuvolette sotto ognuno che si stacca da terra */
   pezzi(levaG.position.x - 1.35, 3.5, levaG.position.z + .8, 30, 0xffd84a, 5); pezzi(levaG.position.x, 5, levaG.position.z + .8, 24, 0xffffff, 6); nuvolette(levaG.position.x, levaG.position.z + 1.5, 8, 1.6); suona('sfx_magic', .5);
   for (const x of VOLO.chi) { const w = dove(x.o); if (w.distanceTo(levaG.position) > 45) continue; nuvolette(w.x, w.z, 5, 1.1); pezzi(w.x, .6, w.z, 10, 0xffd84a, 4); pezzi(w.x, .6, w.z, 5, 0xffffff, 4); }
@@ -3783,13 +3793,16 @@ function fineVolo() { VOLO.on = false; lucciLeva.material.color.setHex(0xfff2a0)
     /* il carretto torna dov'era e la freccia indica il lucchetto chiuso: il prossimo volo si guadagna con un quesito nuovo */
     if (carroPrimaS12.i !== null && cammina(carroPrimaS12.i, carroPrimaS12.j)) { mettiCarro(carroPrimaS12.i, carroPrimaS12.j); salvaCarro(); }
     if (!STR.aperta && !quesitoLeva) frecciaLucchetto(); }, 900);
-  setTimeout(() => { camVolo = null; riallinea = .8; }, 1200); window.gioco.registro.push('leva-fine'); }
+  setTimeout(() => { camVolo = null; riallinea = .8; voloLibero = false; controls.maxDistance = 170; }, 1200); window.gioco.registro.push('leva-fine'); }
 const SALIRE = 2, CADERE = 1.6;
 effetti.push(dt => { if (!VOLO.on) return true; const pr = VOLO.t; VOLO.t += dt; const T = VOLO.durata;
   if (pr < T - CADERE && VOLO.t >= T - CADERE) dilloVoce(FRASI_LEVA.giu, 2000);
   if (pr < 4 && VOLO.t >= 4 && T > 8) dilloVoce(FRASI_LEVA.tocca, 3500);
-  if (pr < 2.4 && VOLO.t >= 2.4) camVolo = vistaLarga();   /* poi la camera si alza: animali del prato, fiume e città che galleggiano */
-  if (pr < 9 && VOLO.t >= 9) camVolo = vistaCitta();   /* e infine va in città: lì galleggiano tutti */
+  if (pr < 2.4 && VOLO.t >= 2.4 && !voloLibero) camVolo = vistaLarga();   /* poi la camera si alza: animali del prato, fiume e città che galleggiano */
+  if (pr < 9 && VOLO.t >= 9 && !voloLibero) camVolo = vistaCitta();
+  if (pr < 22 && VOLO.t >= 22 && T > 26 && !voloLibero) camVolo = vistaLarga();   /* volo lungo: si torna a guardare il prato e il fiume */
+  if (pr < 36 && VOLO.t >= 36 && T > 40 && !voloLibero) camVolo = vistaCitta();   /* poi di nuovo la città */
+  if (pr < 50 && VOLO.t >= 50 && T > 54 && !voloLibero) camVolo = vistaVolo();   /* e per l'atterraggio si torna al pannello */   /* e infine va in città: lì galleggiano tutti */
   for (const x of VOLO.chi) if (x.capriola > 0) x.capriola = Math.max(0, x.capriola - dt);
   for (const x of VOLO.chi) { const atterra = T - CADERE + x.k * .04; if (pr < atterra + CADERE * .98 && VOLO.t >= atterra + CADERE * .98 && x.o.parent) { if (x.n < 8) boing(); const w = dove(x.o); if (w.distanceTo(controls.target) > 45) continue;   /* nuvolette solo dove si guarda */ nuvolette(w.x, w.z, 7, 1.6); pezzi(w.x, .4, w.z, 8, 0xffd84a, 3); } }
   if (VOLO.t >= T + .4) fineVolo(); return true; });
@@ -3799,8 +3812,10 @@ function quotaVolo(x, t) { const T = VOLO.durata, su = Math.min(1, t / SALIRE), 
   return Math.max(0, y); }
 const renderVeroS12 = renderer.render.bind(renderer);
 renderer.render = (s, c) => { if (!VOLO.on || s !== scene) return renderVeroS12(s, c); const t = VOLO.t, salvati = [];
-  for (const x of VOLO.chi) { const o = x.o; salvati.push([o, o.position.y, o.rotation.x, o.rotation.y, o.rotation.z]); const y = quotaVolo(x, t), q = y / Math.max(.01, x.h);
-    const y0 = o.position.y; o.position.y = y0 + y;
+  /* da lontano chi vola diventa più grande e sale di più, così allontanandosi si vede tutto il mondo che galleggia (utente 30/11/2026) */
+  const lon = voloLibero ? Math.min(7, Math.max(1, c.position.distanceTo(controls.target) / 22)) : 1;
+  for (const x of VOLO.chi) { const o = x.o; salvati.push([o, o.position.y, o.rotation.x, o.rotation.y, o.rotation.z, o.scale.x, o.scale.y, o.scale.z]); const y = quotaVolo(x, t) * lon, q = y / Math.max(.01, x.h * lon);
+    const y0 = o.position.y; o.position.y = y0 + y; if (lon > 1 && q > 0) o.scale.multiplyScalar(1 + (lon - 1) * Math.min(1, q * 1.5));
     vvS12.set(o.position.x, y0, o.position.z).project(c); const visto = vvS12.z < 1 && Math.abs(vvS12.x) < 1.1 && Math.abs(vvS12.y) < 1.1;   /* chi è fuori dallo schermo vola senza calcoli: con tutto il mondo che vola il gioco resta fluido */
     if (visto && !dentroSchermo(o, x.tipo, c)) { let lo = 0, hi = y; for (let n = 0; n < 6; n++) { const m = (lo + hi) / 2; o.position.y = y0 + m; if (dentroSchermo(o, x.tipo, c)) lo = m; else hi = m; } o.position.y = y0 + lo; }
     if (x.tipo === 'pig') o.rotation.x += t * 4 * q;
@@ -3810,7 +3825,7 @@ renderer.render = (s, c) => { if (!VOLO.on || s !== scene) return renderVeroS12(
     else { o.rotation.y += x.giro * t * q; o.rotation.z += Math.sin(t * 1.1 + x.fase) * .3 * q; }
     if (x.capriola > 0) { o.rotation.x += (1 - x.capriola) * Math.PI * 2; o.position.y += Math.sin((1 - x.capriola) * Math.PI) * .8; }
     o.updateMatrixWorld(true); }
-  try { return renderVeroS12(s, c); } finally { for (const [o, y, rx, ry, rz] of salvati) { o.position.y = y; o.rotation.x = rx; o.rotation.y = ry; o.rotation.z = rz; o.updateMatrixWorld(true); } } };
+  try { return renderVeroS12(s, c); } finally { for (const [o, y, rx, ry, rz, sx, sy, sz] of salvati) { o.position.y = y; o.rotation.x = rx; o.rotation.y = ry; o.rotation.z = rz; o.scale.set(sx, sy, sz); o.updateMatrixWorld(true); } } };
 
 // ----- il clic sul pannello -----
 // durante il volo: chi viene toccato fa la capriola con le stelline (il bambino non resta 20 secondi a guardare e basta)
@@ -3824,7 +3839,7 @@ function clicLeva() { audio(); if (!levaG.visible) return 'citta';
   if (LV.sbloccato) { tiraLeva(); return 'leva'; }
   vai(LVI - 3, LVJ + 4); apriQuesito(); return 'leva'; }
 const clicVecchioS12 = clic; clic = function (x, y) { if (VOLO.on && capriolaVicina(x, y)) return 'leva'; if (!STR.aperta && !piazzando && !LR.dentro && !GR.dentro && !MNL.aperta) { const h = colpo(x, y); if (h && h.object.userData.tipo === 'leva') return clicLeva(); } return clicVecchioS12(x, y); };
-Object.assign(window.gioco, { esitoCella, occCitta, LV, VOLO, levaG, STR, inquadraLeva, capriolaVicina, prova: l => prova(l), mosse, apriQuesito, tiraLeva, clicLeva, quesitoLeva: () => quesitoLeva, LVI, LVJ });
+Object.assign(window.gioco, { esitoCella, occCitta, LV, VOLO, levaG, chiaveG, segnoChiave, STR, inquadraLeva, capriolaVicina, prova: l => prova(l), mosse, apriQuesito, tiraLeva, clicLeva, quesitoLeva: () => quesitoLeva, LVI, LVJ });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', piccone: '#efe2d0' };
