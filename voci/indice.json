@@ -136,7 +136,18 @@
 "La busta blu": "e-ef7657f3cd.mp3",
 "La busta verde": "e-345acb7a47.mp3",
 "Apre il grande ombrello": "e-b128c3fdf6.mp3",
-"Togli tutte le buste": "e-51499fca8b.mp3"
+"Togli tutte le buste": "e-51499fca8b.mp3",
+"Il guardiano delle mura ti chiama! Segui la freccia gialla.": "e-efa0677563.mp3",
+"Etciù! Il re starnutone vola fino al fiume!": "e-c06470c2f1.mp3",
+"Goblin": "e-4c8538cc28.mp3",
+"Pecora": "e-0e8b964e1f.mp3",
+"Contadino": "e-57fb72d4d8.mp3",
+"Lupo": "e-ca96335836.mp3",
+"Chiudi la porta": "e-81aa19448c.mp3",
+"Apri la porta": "e-8f1fd38eb4.mp3",
+"Torre": "e-38b56d3bcc.mp3",
+"La regola del guardiano": "e-7389331074.mp3",
+"Chi arriva": "e-5595553984.mp3"
 },
 "mercante": {
 "Grazie! Una moneta per il pesce.": "e-2bc3315856.mp3",
@@ -161,7 +172,10 @@
 "Tocca il palloncino che salta!": "e-b8b4cfe72e.mp3",
 "Tocca gli occhiali che salta!": "e-d21f2b0c34.mp3",
 "Tocca il maialino che salta!": "e-c9ff631c8b.mp3",
-"Tocca i fuochi che salta!": "e-9372cfc925.mp3"
+"Tocca i fuochi che salta!": "e-9372cfc925.mp3",
+"Ladri! Aiuto! La mia merce!": "e-0769207e2b.mp3",
+"Il mio carro! Brutti goblin!": "e-4e8b0c1b37.mp3",
+"Grazie, bifolchi! Ho rimontato tutto!": "e-a8fd26f503.mp3"
 },
 "strega": {
 "Brutta scimmia!": "ac31b2757d.mp3",
@@ -677,5 +691,29 @@
 "Etciù! Quella è la pecora!": "e-b98e97b3fd.mp3",
 "Clicca il fango che brilla!": "e-f104a3e864.mp3",
 "La fiera degli animali è aperta!": "e-cda240b8e6.mp3"
+},
+"guardiano": {
+"Ehi! Aiutami a difendere la porta!": "e-7427951649.mp3",
+"La porta si apre dopo la fiera degli animali! Torna presto.": "e-227788eaf9.mp3",
+"Regola del guardiano: se vedi un goblin, chiudi la porta! Chi arriva?": "e-7fcfec58dd.mp3",
+"Nuova regola! Se vedi un amico, apri. Se vedi un goblin, chiudi!": "e-a97cf8aaef.mp3",
+"Altra regola! Adesso il cattivo è il lupo: se vedi un lupo, chiudi!": "e-928cfd6c6b.mp3",
+"Bravo! Così si fa!": "e-5de9223d44.mp3",
+"Ahi! Il goblin mi ha rubato il cappello!": "e-43849820c6.mp3",
+"Oh no! L’amico è rimasto fuori!": "e-6b558b8d9f.mp3",
+"Aiuto! Il lupo è entrato!": "e-34ae38b84e.mp3",
+"Un goblin si è travestito! Chi è quello diverso?": "e-4a5016e132.mp3",
+"Più goblin! Chi è quello diverso?": "e-94af5e4654.mp3",
+"Guarda bene i colori! Chi è diverso?": "e-e8f00c635c.mp3",
+"Bleah! Quello è un goblin vero!": "e-3bcd583fb0.mp3",
+"Le torri hanno i goblin! La catapulta tira dove ce ne sono di più!": "e-60a5e6f2ed.mp3",
+"Sono quasi uguali! Guarda bene: dove ce ne sono di più?": "e-fc71512f66.mp3",
+"Quattro torri! Dove ce ne sono di più?": "e-b1071269e2.mp3",
+"Splash! La torta è caduta sul prato!": "e-c7b6e81c26.mp3",
+"Attenzione! Arrivano i goblin dal tunnel!": "e-03387fa1f9.mp3",
+"Chiudete la porta! Torte, tirate le torte!": "e-7af2e4e6a1.mp3",
+"Evviva! Hanno rubato solo tre monete, e adesso te le restituisco!": "e-8bf284f230.mp3",
+"Bravissimo! Hai difeso le mura!": "e-e1550b521f.mp3",
+"Le mura sono pronte! Cliccami quando vuoi.": "e-86a3dbb32f.mp3"
 }
 }
