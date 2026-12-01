@@ -543,6 +543,11 @@ function scegli(s) { strumento = s; for (const d of zainoEl.children) d.classLis
   renderer.domElement.style.cursor = cursori[s] ? `url(${cursori[s]}) 6 6, pointer` : 'pointer'; }
 function faiCursore(s, src) { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 44; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 4, 4, 40, 40); cursori[s] = c.toDataURL(); if (strumento === s) scegli(s); }; im.src = src; }
 faiCursore('piccone', A + 'tiles/pick_iron.png');
+/* barra spaziatrice: il personaggio salta davvero, staccandosi da terra; se cammina, salta in avanti (utente 01/12/2026: «se premo barra spaziatrice deve saltare il personaggio») */
+addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat) return; if (/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return; e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (!omino.o || omino.saltone || STR.aperta || sceltaEl.style.display !== 'none' || (window.gioco.s14 && window.gioco.s14.CAV.su) || (typeof LR !== 'undefined' && LR.dentro) || (typeof GR !== 'undefined' && GR.dentro)) return;
+  let a = omino.pos.clone(); const pr = omino.percorso[0]; if (pr) { const d = pr.clone().sub(omino.pos).setY(0), l = d.length(); if (l > .01) { const b = omino.pos.clone().addScaledVector(d, Math.min(1.2, l) / l); if (cammina(cella(b.x), cella(b.z))) a = b; } }
+  omino.saltone = { da: omino.pos.clone(), a, t: 0, dur: .6, alt: 1.5, fine: () => { if (omino.percorso.length && omino.az.walk) anima('walk'); } }; anima('jump', true); suona('sfx_jump', .4); window.gioco.registro.push('salto-spazio'); });
 addEventListener('keydown', e => { if (STR.aperta) return; const n = +e.key; if (n >= 1 && n <= SLOT.length) { const d = zainoEl.children[n - 1]; if (d.classList.contains('spento') || d.classList.contains('nascosto')) return; scegli(SLOT[n - 1]); tutEvento('scegli:' + SLOT[n - 1]); } });
 // icone 3D dei blocchi, fatte con gli stessi blocchi del gioco
 (async () => { const nomi = Object.values(TEX).concat('trunk_side');
