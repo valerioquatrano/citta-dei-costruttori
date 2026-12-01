@@ -94,6 +94,10 @@ const VULC = { A: [-150, -82, 32], B: [-158, 96, 26], C: [292, 90, 27] }[POSTO13
 function qVulc(i, j) { const dx = (i - VULC[0]) / VULC[2], dy = (j - VULC[1]) / VULC[2], a = Math.atan2(dy, dx);
   const r = 1 - .18 * rumI(Math.cos(a) * 2.5 + 51, Math.sin(a) * 2.5 + 51, 8) - .08 * rumI(Math.cos(a) * 8 + 61, Math.sin(a) * 8 + 61, 9); return (dx * dx + dy * dy) / (r * r); }
 const vulcF = (i, j) => !!VULC && i >= I0 && i < I1 && j >= J0 && j < J1 && (qVulc(i, j) < 1 || smin(qVulc(i, j), qIsola(i, j), 1.3) < 1);
+// settimana 14, PROVA dei posti della Valle (?valle=A|B|C): i0, j0, i1, j1 e da che parte sta la strada (1 = a sud della Valle, -1 = a nord)
+const POSTO14 = (location.search.match(/[?&]valle=([ABC])/) || [])[1] || 'A';
+const VALLE14 = { A: [90, 20, 140, 52, -1], B: [-58, -26, -8, 6, 1], C: [196, 20, 246, 52, -1] }[POSTO14] || null;
+const valle14 = (i, j) => !!VALLE14 && i >= VALLE14[0] - 3 && i <= VALLE14[2] + 3 && j >= VALLE14[1] - 3 && j <= VALLE14[3] + 3;
 const terraF = (i, j) => isolaF(i, j) || loboF(i, j) || vulcF(i, j);
 const TERRA = new Uint8Array(LX * LZ), COSTA = new Uint8Array(LX * LZ);
 for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) TERRA[KEY(i, j)] = terraF(i, j) ? 1 : 0;
@@ -189,7 +193,7 @@ const CASA13 = (() => { if (!VULC) return null; const dx = 40 - VULC[0], dz = 14
     if (vulcH(i, j) === 0 && montH(i, j) === 0 && [[0,0],[3,0],[-3,0],[0,3],[0,-3],[3,3],[-3,-3]].every(([a, b]) => terraK(i + a, j + b) && !costa(i + a, j + b) && vulcH(i + a, j + b) === 0)) return [i + Math.round(dx / L * 3), j + Math.round(dz / L * 3)]; }
   return null; })();
 const ALBERI_ISOLA = [], CACTUS = [];
-for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12)) continue;
+for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j)) continue;
   if (fiume2C(i, j) || fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i, j - 2) || fiume2C(i, j + 2) || (i >= PONTE2[0] - 3 && i <= PONTE2[1] + 3 && Math.abs(j - yF2(PONTE2[0])) < 7)) continue;
   if (i >= -4 && i <= NX + 3 && j >= -4 && j <= N + 3) continue;                       // attorno alla città di prima un giro di prato pulito
   if (PONTI.some(p => Math.abs(j - p - .5) < 4 && Math.abs(i - 31 - offF(j)) < 6)) continue;   // i ponti restano liberi
@@ -473,12 +477,12 @@ const AZIONI = {
 function girati(x, z) { omino.giroVoluto = Math.atan2(x - omino.pos.x, z - omino.pos.z); }
 
 // ---------- costruire: blocchi, zaino, piccone, salvataggio ----------
-const TIPI = ['legno', 'pietra', 'mattoni', 'vetro', 'foglie', 'lanterna', 'fiori', 'bandiera', 'lava'];   // lava: settimana 13, 3 pietre del vulcano
-const TEX = { legno: 'wood', pietra: 'greystone', mattoni: 'brick_red', vetro: 'glass_frame', foglie: 'leaves', lava: 'stone' };
-const COLORE = { legno: 0xb07a3c, pietra: 0x7d8a8c, mattoni: 0xc4553a, vetro: 0xcfe8ff, foglie: 0x3aa34a, lanterna: 0xffd060, fiori: 0xe8455a, bandiera: 0xd64545, lava: 0xff7a1a };
+const TIPI = ['legno', 'pietra', 'mattoni', 'vetro', 'foglie', 'lanterna', 'fiori', 'bandiera', 'lava', 'fieno', 'staccionata', 'orto'];   // fieno, staccionata, orto: settimana 14, finite le lezioni della Valle   // lava: settimana 13, 3 pietre del vulcano
+const TEX = { legno: 'wood', pietra: 'greystone', mattoni: 'brick_red', vetro: 'glass_frame', foglie: 'leaves', lava: 'stone', fieno: 'lana_gialla', staccionata: 'fence_wood', orto: 'dirt' };
+const COLORE = { legno: 0xb07a3c, pietra: 0x7d8a8c, mattoni: 0xc4553a, vetro: 0xcfe8ff, foglie: 0x3aa34a, lanterna: 0xffd060, fiori: 0xe8455a, bandiera: 0xd64545, lava: 0xff7a1a, fieno: 0xe8c25a, staccionata: 0xb07a3c, orto: 0x6b4a2a };
 const MAT = {}, MATT = {};
 for (const t of TIPI) { if (!TEX[t]) continue;
-  MAT[t] = t === 'vetro' ? new THREE.MeshLambertMaterial({ map: tex(TEX[t]), transparent: true, alphaTest: .1, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: tex(TEX[t]) });
+  MAT[t] = t === 'vetro' || t === 'staccionata' ? new THREE.MeshLambertMaterial({ map: tex(TEX[t]), transparent: true, alphaTest: .1, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: tex(TEX[t]) });
   MATT[t] = new THREE.MeshLambertMaterial({ map: tex(TEX[t]), transparent: true, opacity: .3, depthWrite: false }); }
 MAT.lava = new THREE.MeshBasicMaterial({ map: tex('stone'), color: new THREE.Color(5, 1.15, .1), toneMapped: false });   // il blocco di lava brilla anche di notte; colore oltre 1: la trama grigia diventa arancione acceso, non marrone come la terra
 
@@ -497,6 +501,8 @@ function modelloBandiera() { const g = new THREE.Group(); const asta = new THREE
 const matLuce = new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffb300, emissiveIntensity: 1.1 }), matCornice = new THREE.MeshLambertMaterial({ map: tex('trunk_side') });
 function modelloBlocco(tipo) {
   if (tipo === 'fiori') return modelloFiori(); if (tipo === 'bandiera') return modelloBandiera();
+  if (tipo === 'orto') { const g = new THREE.Group(), t = new THREE.Mesh(geo, MAT.orto); t.castShadow = t.receiveShadow = true; g.add(t);   /* l'orto: terra con quattro piantine */
+    for (const [x, z] of [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]]) { const st = new THREE.Mesh(new THREE.BoxGeometry(.08, .26, .08), matStelo); st.position.set(x, .62, z); st.castShadow = true; g.add(st); const f = new THREE.Mesh(new THREE.BoxGeometry(.24, .08, .24), matStelo); f.position.set(x, .76, z); f.castShadow = true; g.add(f); } return g; }
   if (tipo !== 'lanterna') { const m = new THREE.Mesh(geo, MAT[tipo]); m.castShadow = tipo !== 'vetro'; m.receiveShadow = true; return m; }
   const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.7, .8, .7), matLuce));
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.14, 1, .14), matCornice); p.position.set(dx * .43, 0, dz * .43); p.castShadow = true; g.add(p); }
@@ -1063,7 +1069,7 @@ function caricaCarro(d) { if (!d) return; let i = +d.i, j = +d.j; if (!(Number.i
   if (Array.isArray(d.posti)) PACCHI.forEach((p, k) => { const q = d.posti[k]; if (Array.isArray(q) && !p.g && dentro(+q[0], +q[1])) { p.i = +q[0]; p.j = +q[1]; p.posto = true; } });
   for (const p of PACCHI) if (Array.isArray(d.aperti) && d.aperti.includes(p.id) && !p.aperto) { p.aperto = true; if (p.g) { scene.remove(p.g); p.g = null; } if (p.id === 'gallina') faiGallina(p.i, p.j, false); else sblocca(p.id, false); }
   if (carroFatto) mostraPacchi(true); if (STR.aperta) aggiornaStriscia(); }
-for (const s of ['fiori', 'bandiera', 'lava']) zainoEl.querySelector(`[data-s="${s}"]`).classList.add('nascosto');
+for (const s of ['fiori', 'bandiera', 'lava', 'fieno', 'staccionata', 'orto']) zainoEl.querySelector(`[data-s="${s}"]`).classList.add('nascosto');
 mettiCarro(...(cammina(16, 13) ? [16, 13] : piuVicina(16, 13, 16, 13)));
 try { const cs = JSON.parse(localStorage.getItem('citta-carro') || 'null'); if (cs) caricaCarro(cs); else if (carroFatto) mostraPacchi(true); } catch (e) {}
 
@@ -1913,12 +1919,12 @@ function ciclo() { const dt = Math.min(orol.getDelta(), .05); tempo += dt;
     if (omino.saltone) { const s = omino.saltone; s.t += dt; const u = Math.min(1, s.t / (s.dur || .9)); omino.pos.lerpVectors(s.da, s.a, u); omino.o.position.y = Math.sin(u * Math.PI) * (s.alt === undefined ? 4.5 : s.alt);
       if (u >= 1) { omino.saltone = null; omino.o.position.y = 0; anima('idle'); suona('sfx_bump', .3, 1.2); if (s.fine) s.fine(); } }
     else if (omino.occupato > 0) omino.occupato -= dt;
-    else if (omino.percorso.length) { const meta = omino.percorso[0], d = meta.clone().sub(omino.pos); d.y = 0; const l = d.length(), passoV = 3.6 * dt;
+    else if (omino.percorso.length) { const meta = omino.percorso[0], d = meta.clone().sub(omino.pos); d.y = 0; const l = d.length(), passoV = 3.6 * dt * (omino.cavallo ? 3 : 1);
       if (l <= passoV) { omino.pos.copy(meta); omino.percorso.shift(); } else { omino.pos.addScaledVector(d, passoV / l); omino.giroVoluto = Math.atan2(d.x, d.z); }
       if (omino.pos.distanceTo(ultimoPasso) > .45) { ultimoPasso.copy(omino.pos); impronta(); }
       if (!omino.percorso.length) { anello.visible = false; const a = omino.dopo; omino.dopo = null; if (a && AZIONI[a.tipo]) AZIONI[a.tipo](a); else anima('idle'); } }
     if (omino.giroVoluto !== undefined) { let dg = omino.giroVoluto - omino.giro; dg = Math.atan2(Math.sin(dg), Math.cos(dg)); omino.giro += dg * Math.min(1, dt * 12); }
-    omino.o.position.x = omino.pos.x; omino.o.position.z = omino.pos.z; if (!omino.saltone) omino.o.position.y = 0; omino.o.rotation.y = omino.giro;
+    omino.o.position.x = omino.pos.x; omino.o.position.z = omino.pos.z; if (!omino.saltone) omino.o.position.y = omino.cavallo || 0; omino.o.rotation.y = omino.giro;
     if (omino.testa > 0) { omino.testa -= dt * 2.5; omino.o.scale.set(2 + omino.testa * .5, 2 - omino.testa * .7, 2 + omino.testa * .5); } else omino.o.scale.setScalar(2);
     omino.mixer.update(dt);
     // la vista segue l'omino (non durante il volo della leva: la vista resta sul pannello)
@@ -3400,14 +3406,16 @@ const smProgEl = document.createElement('div'); smProgEl.style.cssText = 'positi
 const smPal = smEl.querySelector('.pal'), smFila = smEl.querySelector('.fila'), smProva = smEl.querySelector('.prova'), smRifai = smEl.querySelector('.rifai'), smVia = smEl.querySelector('.via');
 function mnAdatta() { smEl.style.transform = 'none'; const w = smEl.offsetWidth, k = Math.min(1, (innerWidth - 24) / w); smEl.style.transformOrigin = '0 100%'; smEl.style.transform = `scale(${k})`; }
 addEventListener('resize', () => { if (MNL.aperta) mnAdatta(); });
-const mnClasse = t => t === 'asp' ? 'at' : t === 'rip' ? 'rp' : t === 'sali' || t === 'scendi' ? 'cr' : t === 'rotaia' || t === 'scava' ? 'az' : '';
+const mnClasse = t => isQ(t) ? 'q' : t === 'asp' ? 'at' : t === 'rip' ? 'rp' : t === 'sali' || t === 'scendi' ? 'cr' : ['rotaia', 'scava', 'macina', 'mucca', 'pulcino', 'fieno'].includes(t) ? 'az' : '';
 function mnBl(it, path) { const d = document.createElement('div'), c = MNL.col[path.join('.')]; d.className = 'bl ' + mnClasse(it.t) + (c ? ' ' + c : ''); d.dataset.t = it.t; d.dataset.p = path.join('.'); d.innerHTML = it.t === 'asp' ? mnAspHtml(it.n) : icoM(it.t); return d; }
 function mnAspHtml(n) { return icoM('asp') + '<span class="pal5">' + [1, 2, 3, 4, 5].map(k => `<i data-k="${k}" class="${k <= n ? 'on' : ''}"></i>`).join('') + '</span>'; }   // ⏳ Aspetta: si tocca un pallino per cambiare quanto aspetta (settimana 13)
-function mnDisegna() { smFila.innerHTML = '';
-  MNL.prog.forEach((it, k) => { if (it.t !== 'rip') { smFila.appendChild(mnBl(it, [k])); return; }
+function mnDisegna() { smFila.innerHTML = ''; let nq = 0;
+  MNL.prog.forEach((it, k) => { if (isQ(it.t) && nq++ > 0) { const r = document.createElement('div'); r.className = 'rompi'; smFila.appendChild(r); }   /* il secondo Quando va a capo: due programmi, due righe */
+    if (it.t !== 'rip') { smFila.appendChild(mnBl(it, [k])); return; }
     const box = document.createElement('div'); box.className = 'ripbox'; box.dataset.p = String(k);
     box.innerHTML = `<div class="rh" data-p="${k}">${ICO_M.rip}<button class="pm m" data-v="-1">−</button><span class="n">${it.n}<i class="pd">${'●'.repeat(it.n)}</i></span><button class="pm p" data-v="1">+</button></div>`;
     const den = document.createElement('div'); den.className = 'dentro'; den.dataset.rk = k; it.in.forEach((q, x) => den.appendChild(mnBl(q, [k, x]))); box.appendChild(den); smFila.appendChild(box); });
+  smFila.style.flexWrap = nq > 1 ? 'wrap' : '';
   if (!MNL.prog.length) { const c = document.createElement('div'); c.className = 'casella'; smFila.appendChild(c); } }
 function mnTotale() { return MNL.prog.reduce((a, it) => a + 1 + (it.in ? it.in.length : 0), 0); }
 function mnAggiorna() { const L = LZM[MNL.lez]; if (!L) return; const rip = MNL.prog.find(x => x.t === 'rip'), tut = MNL.tut && MNL.tutStep < 5, ai = MNL.aiuto;
@@ -3415,7 +3423,7 @@ function mnAggiorna() { const L = LZM[MNL.lez]; if (!L) return; const rip = MNL.
   smPal.classList.toggle('aiutando', !!ai && ai.startsWith('pal:'));
   for (const i of smFila.querySelectorAll('.pal5 i')) i.classList.toggle('aiuto', ai === 'asp:' + i.dataset.k && !MNL.va);
   for (const b of smFila.querySelectorAll('.pm')) { const piu = b.dataset.v === '1'; b.classList.toggle('spento', MNL.va); b.classList.toggle('aiuto', ai === (piu ? 'piu' : 'meno')); }
-  const vuoto = !MNL.prog.length; smProva.classList.toggle('spento', MNL.va || vuoto || (tut && ai !== 'prova')); smProva.classList.toggle('acceso', !MNL.va && !vuoto && (!tut || ai === 'prova') && !Object.values(MNL.col).includes('err'));
+  const vuoto = !MNL.prog.some(x => !isQ(x.t)); smProva.classList.toggle('spento', MNL.va || vuoto || (tut && ai !== 'prova')); smProva.classList.toggle('acceso', !MNL.va && !vuoto && (!tut || ai === 'prova') && !Object.values(MNL.col).includes('err'));
   smProva.classList.toggle('aiuto', ai === 'prova'); smRifai.classList.toggle('spento', MNL.va || vuoto || tut); smRifai.classList.toggle('aiuto', ai === 'rifai'); smVia.classList.toggle('spento', MNL.va || tut);
   mnAdatta(); }
 function mnCambio() { MNL.col = {}; MNL.ferma = 0; if (MNL.tut) mnTutAgg(); else if (MNL.aiuto && MNL.aiuto !== 'x') MNL.aiuto = null; mnDisegna(); if (MNL.guida && !MNL.tut) mnAiuto(); mnAggiorna(); }   /* la prima volta di una lezione nuova brilla sempre il blocco giusto, come nel tutorial (bambino ignaro 28/11/2026) */
@@ -3424,6 +3432,8 @@ function mnInserisci(it, rk, pos) { const arr = rk === null ? MNL.prog : MNL.pro
 function mnTogliPath(path) { const arr = mnGet(path); return arr.splice(path[path.length - 1], 1)[0]; }
 function mnNuovo(t) { return t === 'rip' ? { t, n: 2, in: [] } : t === 'asp' ? { t, n: 1 } : { t }; }
 function mnAggiungi(t) { if (MNL.va || mnTotale() >= 10) { nono(); return; } const k = MNL.prog.findIndex(x => x.t === 'rip');
+  if (LZM[MNL.lez] && LZM[MNL.lez].hat && t !== 'rip' && t !== 'asp' && k < 0) { let pos = MNL.prog.length; for (let h = 0; h < MNL.prog.length; h++) if (isQ(MNL.prog[h].t) && (h + 1 >= MNL.prog.length || isQ(MNL.prog[h + 1].t))) { pos = h + 1; break; }   /* sotto il primo Quando che non ha ancora un blocco */
+    if (MNL.prog.length < 8) mnInserisci(mnNuovo(t), null, pos); else nono(); return; }
   if (t === 'rip') { if (k >= 0) { nono(); return; } mnInserisci(mnNuovo(t), null, MNL.prog.length); return; }
   if (t === 'asp') { if (MNL.prog.some(x => x.t === 'asp')) { nono(); return; } mnInserisci(mnNuovo(t), null, 0); return; }
   if (k >= 0 && MNL.prog[k].in.length < 6) mnInserisci(mnNuovo(t), k, MNL.prog[k].in.length); else if (MNL.prog.length < 8) mnInserisci(mnNuovo(t), null, MNL.prog.length); else nono(); }
@@ -3451,20 +3461,22 @@ smEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); if (MN
   if (!b && (e.target.closest('.dentro') || e.target.closest('.casella') || rh) && MNL.aiuto && MNL.aiuto.startsWith('pal:')) { mnAggiungi(MNL.aiuto.slice(4)); e.preventDefault(); return; }   /* il bambino clicca la scatola invece di trascinare: entra il blocco che brilla (bambino ignaro 28/11/2026) */
   if (!b && !rh) return;
   if (b && b.parentElement === smPal) tiroM = { da: 'pal', t: b.dataset.t, x: e.clientX, y: e.clientY, mosso: false, el: b };
-  else { const path = (b || rh).dataset.p.split('.').map(Number), it = path.length === 1 ? MNL.prog[path[0]] : MNL.prog[path[0]].in[path[1]]; if (!it || MNL.tut) return; tiroM = { da: 'fila', path, it, t: it.t, x: e.clientX, y: e.clientY, mosso: false, el: b || rh }; }
+  else { const path = (b || rh).dataset.p.split('.').map(Number), it = path.length === 1 ? MNL.prog[path[0]] : MNL.prog[path[0]].in[path[1]]; if (!it || MNL.tut) return; if (isQ(it.t)) { tono(700, 900, .06, 'sine', .12); return; } tiroM = { da: 'fila', path, it, t: it.t, x: e.clientX, y: e.clientY, mosso: false, el: b || rh }; }
   e.preventDefault(); });
 addEventListener('pointermove', e => { if (!tiroM) return; if (!tiroM.mosso && Math.hypot(e.clientX - tiroM.x, e.clientY - tiroM.y) > 6) { tiroM.mosso = true; fantM.innerHTML = tiroM.t === 'rip' ? `<div class="bl rp">${ICO_M.rip}</div>` : `<div class="bl ${mnClasse(tiroM.t)}">${icoM(tiroM.t)}</div>`; fantM.style.display = 'flex'; if (tiroM.da === 'fila') tiroM.el.style.opacity = .3; }
   if (tiroM.mosso) { fantM.style.left = e.clientX + 'px'; fantM.style.top = e.clientY + 'px'; } });
 const mnPos = (cont, x) => [...cont.children].filter(c => c.classList.contains('bl')).filter(c => { const r = c.getBoundingClientRect(); return r.left + r.width / 2 < x; }).length;
-const mnPosTop = x => [...smFila.children].filter(c => c.classList.contains('bl') || c.classList.contains('ripbox')).filter(c => { const r = c.getBoundingClientRect(); return r.left + r.width / 2 < x; }).length;
+const mnPosTop = (x, y) => { const els = [...smFila.children].filter(c => c.classList.contains('bl') || c.classList.contains('ripbox'));   /* con due righe conta anche l'altezza */
+  for (let k = 0; k < els.length; k++) { const r = els[k].getBoundingClientRect(); if (y === undefined || (y >= r.top - 8 && y <= r.bottom + 8)) { if (x < r.left + r.width / 2) return k; } else if (y < r.top - 8) return k; } return els.length; };
 addEventListener('pointerup', e => { if (!tiroM) return; const t = tiroM; tiroM = null; fantM.style.display = 'none'; if (t.el) t.el.style.opacity = '';
   if (!t.mosso) { if (t.da === 'pal') mnAggiungi(t.t); else if (t.it.t !== 'rip') { mnTogliPath(t.path); puff(); mnCambio(); } return; }
   const el = document.elementFromPoint(e.clientX, e.clientY), den = el && el.closest && el.closest('.dentro'), r = smFila.getBoundingClientRect();
   const sopra = e.clientX > r.left - 40 && e.clientX < r.right + 40 && e.clientY > r.top - 50 && e.clientY < r.bottom + 50;
-  let dest = null; if (den) dest = { rk: +den.dataset.rk, pos: mnPos(den, e.clientX) }; else if (sopra) dest = { rk: null, pos: mnPosTop(e.clientX) };
+  let dest = null; if (den) dest = { rk: +den.dataset.rk, pos: mnPos(den, e.clientX) }; else if (sopra) dest = { rk: null, pos: mnPosTop(e.clientX, e.clientY) };
   { const kr = MNL.prog.findIndex(x => x.t === 'rip'); if (dest && dest.rk === null && t.t !== 'rip' && t.t !== 'asp' && kr >= 0 && MNL.prog[kr].in.length < 6 && !(t.da === 'fila' && t.path.length === 1)) dest = { rk: kr, pos: MNL.prog[kr].in.length }; }   /* lasciato accanto alla scatola entra lo stesso: il bambino non deve centrare il quadratino (bambino ignaro 28/11/2026) */
   if (t.da === 'pal' && MNL.tut && t.t !== 'rip' && t.t !== 'asp') { const kr = MNL.prog.findIndex(x => x.t === 'rip'); if (kr >= 0 && MNL.prog[kr].in.length < 6) dest = { rk: kr, pos: MNL.prog[kr].in.length }; }
   if (t.t === 'asp' && dest) dest = { rk: null, pos: 0 };
+  if (dest && dest.rk === null && MNL.prog[0] && isQ(MNL.prog[0].t)) dest.pos = Math.max(1, dest.pos);   /* niente sopra il Quando: sta sempre in cima */
   if (t.da === 'pal' && t.t === 'asp' && dest) { if (MNL.prog.some(x => x.t === 'asp')) nono(); else mnInserisci(mnNuovo('asp'), null, 0); return; }
   if (t.da === 'pal') { if (!dest) return; if (t.t === 'rip' && dest.rk !== null) { nono(); return; } if (t.t === 'rip' && MNL.prog.some(x => x.t === 'rip')) { nono(); return; } if (mnTotale() >= 10) { nono(); return; } mnInserisci(mnNuovo(t.t), dest.rk, dest.pos); return; }
   if (t.it.t === 'rip' && dest && dest.rk !== null) { nono(); return; }
@@ -3474,7 +3486,7 @@ addEventListener('pointerup', e => { if (!tiroM) return; const t = tiroM; tiroM 
   if (dest.rk !== null && dest.rk >= MNL.prog.length) { MNL.prog.splice(idx, 0, t.it); mnCambio(); return; }
   mnInserisci(t.it, dest.rk, pos); });
 smProva.addEventListener('click', () => { if (smProva.classList.contains('spento')) { if (!MNL.va) mnSpento(smProva); return; } mnProva(); });   /* Prova spento non resta muto: suono e voce dicono cosa fare (bambino ignaro 28/11/2026) */
-smRifai.addEventListener('click', () => { if (MNL.va) return; if (smRifai.classList.contains('spento')) { mnSpento(smRifai); return; } MNL.prog = []; puff(); mnCambio(); });
+smRifai.addEventListener('click', () => { if (MNL.va) return; if (smRifai.classList.contains('spento')) { mnSpento(smRifai); return; } MNL.prog = LZM[MNL.lez] && LZM[MNL.lez].hat ? LZM[MNL.lez].inizio() : []; puff(); mnCambio(); });
 smVia.addEventListener('click', () => { if (smVia.classList.contains('spento')) { if (!MNL.va) mnSpento(smVia); return; } mnChiudi(); });
 smEl.addEventListener('pointerover', e => { if (e.pointerType === 'touch' || tiroM) return; const b = e.target.closest('.bl, .pm, button, .rh'); let t = null;
   if (b) { if (b.classList.contains('pm')) t = b.dataset.v === '1' ? FRASI_MIN.n_piu : FRASI_MIN.n_meno; else if (b.classList.contains('bl')) t = NOMI_M[b.dataset.t]; else if (b.classList.contains('rh')) t = FRASI_MIN.n_rip; else if (b.classList.contains('prova')) t = 'Prova'; else if (b.classList.contains('rifai')) t = 'Togli tutti i blocchi'; else if (b.classList.contains('via')) t = 'Chiudi'; }
@@ -3526,9 +3538,9 @@ function mnChiudi() { if (!MNL.aperta || MNL.va) return; MNL.aperta = false; STR
   mnMondo(null); mnAggSign(); tono(900, 600, .08, 'sine', .15); }
 
 // ----- Prova: i blocchi, uno alla volta; la scatola Ripeti rifà i suoi blocchi n volte -----
-function mnAzioni() { const out = []; MNL.prog.forEach((it, k) => { if (it.t === 'asp') out.push({ t: 'asp', n: it.n, p: String(k) }); else if (it.t === 'rip') { for (let r = 0; r < it.n; r++) it.in.forEach((q, x) => out.push({ t: q.t, p: k + '.' + x })); } else out.push({ t: it.t, p: String(k) }); }); return out; }
+function mnAzioni() { const out = []; let h = null; MNL.prog.forEach((it, k) => { if (isQ(it.t)) { h = it.t.slice(7); out.push({ t: 'evt', e: h, h, p: String(k) }); } else if (it.t === 'asp') out.push({ t: 'asp', n: it.n, p: String(k), h }); else if (it.t === 'rip') { for (let r = 0; r < it.n; r++) it.in.forEach((q, x) => out.push({ t: q.t, p: k + '.' + x, h })); } else out.push({ t: it.t, p: String(k), h }); }); return out; }   // il Quando diventa la cosa che succede (campana, vento, pioggia); h = sotto quale Quando sta il blocco
 function mnSegna(p, c) { MNL.col[p] = c; const el = smFila.querySelector(`.bl[data-p="${p}"]`); if (el) { el.classList.remove('att', 'ok', 'err'); el.classList.add(c); } }
-async function mnProva() { if (MNL.va || !MNL.aperta || !MNL.prog.length) return; const L = LZM[MNL.lez]; if (MNL.tut && MNL.aiuto !== 'prova') return;
+async function mnProva() { if (MNL.va || !MNL.aperta || !MNL.prog.some(x => !isQ(x.t))) return; const L = LZM[MNL.lez]; if (MNL.tut && MNL.aiuto !== 'prova') return;
   if (MNL.tut) { MN.tut = true; MNL.tut = false; salvaMN(); }
   MNL.va = true; MNL.col = {}; MNL.aiuto = null; mnDisegna(); mnAggiorna(); suona('sfx_select', .4, 1.2); mnMondo(MNL.lez); window.gioco.registro.push('miniera-prova');
   let err = null;
@@ -3541,20 +3553,20 @@ async function mnProva() { if (MNL.va || !MNL.aperta || !MNL.prog.length) return
   MNL.va = false; mnAggiorna(); window.gioco.registro.push(MNL.esito); return MNL.esito; }
 async function mnErrore(c) { MNL.errori++; const rip = MNL.prog.find(x => x.t === 'rip'), L = LZM[MNL.lez];
   dilloVoce(FRASI_13[c] || (c === 'binari' ? FRASI_MIN.binari : c === 'poco' ? FRASI_MIN.poco : c === 'ordine' ? FRASI_MIN.aiuto : FRASI_MIN.tanto), 3000); if (c !== 'binari') trombone(); await mPausa(1.3);
-  pezzi(cartM.g.position.x, .6, cartM.g.position.z, 12, 0xffffff, 3); puff(); if (minM.anima) { minM.anima('emote-no', true); pezzi(minM.g.position.x, 1.4, minM.g.position.z, 14, 0x9a8a78, 2.2); boing(); await mPausa(.7); }   /* sbagliare fa ridere: il minatore scuote la testa nella polvere (bambino ignaro 28/11/2026) */
+  if (MNL.lez < 14) { pezzi(cartM.g.position.x, .6, cartM.g.position.z, 12, 0xffffff, 3); puff(); if (minM.anima) { minM.anima('emote-no', true); pezzi(minM.g.position.x, 1.4, minM.g.position.z, 14, 0x9a8a78, 2.2); boing(); await mPausa(.7); } }   /* nella Valle niente polvere della miniera */   /* sbagliare fa ridere: il minatore scuote la testa nella polvere (bambino ignaro 28/11/2026) */
   mnMondo(MNL.lez); MNL.va = false;
-  if (L.aiuto) { if (FRASI_13[c]) mnLente(); mnAiuto(); return; }
+  if (L.aiuto) { if (FRASI_13[c]) mnLente(); mnAiuto(); mnDiCosa(); return; }
   if (c === 'ordine' && rip) { const d = L.sol.dentro; let k = 0; while (k < d.length && rip.in[k] && rip.in[k].t === d[k]) k++; if (rip.in.length > k) { rip.in.splice(k); puff(); mnDisegna(); } MNL.aiuto = 'pal:' + d[Math.min(k, d.length - 1)]; mnAggiorna(); return; }   /* ordine sbagliato: i blocchi fuori posto volano via e brilla quello che va messo adesso (bambino ignaro 28/11/2026) */
   if (rip && !MNL.prog.some(x => x.t !== 'rip') && rip.in.length === L.sol.dentro.length && rip.in.every((q, k) => q.t === L.sol.dentro[k]) && (c === 'poco' || c === 'tanto')) { MNL.aiuto = rip.n < L.sol.n ? 'piu' : rip.n > L.sol.n ? 'meno' : 'prova'; }
   else if (MNL.errori >= 2 || MNL.guida) { mnAiuto(); return; }
-  mnAggiorna(); if (MNL.aiuto === 'piu' || MNL.aiuto === 'meno') setTimeout(() => { if (MNL.aperta && !MNL.va && (MNL.aiuto === 'piu' || MNL.aiuto === 'meno')) dilloVoce(MNL.aiuto === 'piu' ? FRASI_MIN.piu : FRASI_MIN.meno, 2500); }, 900); }
-function mnVolaStelle(n) { const [x0, y0] = schermo(new THREE.Vector3(wx(MTI), 2, wx(8))), r = stelleEl.getBoundingClientRect();
+  mnAggiorna(); mnDiCosa(); }   /* troppo o poco: «Cambia il numero!» e il numero pulsa in rosso (bambino ignaro, settimana 13) */
+function mnVolaStelle(n, da = new THREE.Vector3(wx(MTI), 2, wx(8))) { const [x0, y0] = schermo(da), r = stelleEl.getBoundingClientRect();
   for (let k = 0; k < n; k++) { const im = document.createElement('img'); im.src = A + 'tiles/star.png'; im.className = 'volante'; im.style.left = x0 + 'px'; im.style.top = y0 + 'px'; document.body.appendChild(im);
     setTimeout(() => { im.style.left = (r.left + 20) + 'px'; im.style.top = (r.top + 20) + 'px'; im.style.transform = 'translate(-50%,-50%) scale(.6)'; }, 60 + k * 200);
     setTimeout(() => { im.remove(); suona('sfx_coin', .3, 1 + k * .15); aggiornaStelle(); }, 900 + k * 200); } }
 async function mnVittoria() { const l = MNL.lez, L = LZM[l], rip = MNL.prog.find(x => x.t === 'rip'), prima = CS.stelle['mn' + l] || 0;
-  const monete = await L.vinto(); const s = 1 + (MNL.errori < 2 ? 1 : 0) + (rip ? 1 : 0); CS.stelle['mn' + l] = Math.max(prima, s); salvaCS(); aggiornaStelle(); mnVolaStelle(s);
-  invitoMin = true; if (!(l === 9 ? !MN.premio : (!prima && l < 9))) dilloVoce(FRASI_MIN.bravo, 3000); suona('sfx_magic', .4); try { guadagna(prima ? 1 : monete, new THREE.Vector3(wx(MTI), 1, wx(MJV)), prima ? 1 : monete); } catch (e) {}
+  const monete = await L.vinto(); const s = 1 + (MNL.errori < 2 ? 1 : 0) + (rip ? 1 : 0); CS.stelle['mn' + l] = Math.max(prima, s); salvaCS(); aggiornaStelle(); mnVolaStelle(s, mnDove(l));
+  invitoMin = true; if (!(l === 9 ? !MN.premio : (!prima && l < 9))) dilloVoce(FRASI_MIN.bravo, 3000); suona('sfx_magic', .4); try { guadagna(prima ? 1 : monete, mnDove(l), prima ? 1 : monete); } catch (e) {}
   if (l === 7) MN.sacchi = Math.max(MN.sacchi, 3); if (l === 9) MN.sacchi = 4; const finita = l === 9 && !MN.premio; if (finita) MN.premio = true; salvaMN();
   await mPausa(2.6); MNL.va = false; mnChiudi(); mnAggSign();
   if (finita) { setTimeout(() => { dilloVoce(FRASI_MIN.fine, 4500); }, 600); } else if (!prima && l !== 9 && l < 12) { setTimeout(() => { dilloVoce(FRASI_MIN.nuovo, 3500); mettiAnello(SIGN[0], SIGN[1], 1.9); }, 600); }
@@ -4016,6 +4028,65 @@ if (POSTO_FUN) { const F = { A: [[-104, 9], [-125, -95, -50, -8]], B: [[-176, 23
   const cab = cabina(2, .8, 0xd8382f), cab2 = cabina(4, -.8, 0x2f7fd8); FUN.P = P; FUN.cab = cab; FUN.cab2 = cab2; FUN.dir = dir;
   POSTI13.cabina = [cab.position.x, cab.position.y, cab.position.z]; }
 window.gioco.posti13 = POSTI13;
+// ---------- settimana 14: la Valle nel posto A (utente 01/12/2026: «A»): stalla col cavallo, recinto delle mucche, campi, mulino, pollaio; ?valle=B o C solo per le foto della proposta ----------
+// Regola per chi modifica: in questo file niente commenti // a metà riga con altro codice dopo.
+const POSTI14 = {};
+if (VALLE14) { const [v0, w0, v1, w1, verso] = VALLE14, ci = (v0 + v1) / 2, cj = verso > 0 ? w1 : w0, g = new THREE.Group(); g.position.set(wx(ci), 0, wx(cj)); g.rotation.y = verso > 0 ? 0 : Math.PI; scene.add(g); POSTI14.g = g; POSTI14.c = [ci, cj, g.rotation.y];
+  const legno = new THREE.MeshLambertMaterial({ map: tex('wood') }), rosso = new THREE.MeshLambertMaterial({ map: tex('wood_red') }), bianco = mt8(0xf4f1e8), tetto = mt8(0x4a3a34), pietra = new THREE.MeshLambertMaterial({ map: tex('greystone') });
+  const terra = new THREE.MeshLambertMaterial({ map: tex('dirt') }), fieno = mt8(0xe8c25a), ghiaia = new THREE.MeshLambertMaterial({ map: tex('gravel_stone') });
+  /* la stalla: legno rosso, bordi bianchi, tetto scuro a due falde, portone grande verso la strada, fienile in alto, campanile con la campana d'oro */
+  const S = new THREE.Group(); S.position.set(0, 0, -7); g.add(S);
+  boxG(S, 9, .3, 7, 0, .15, 0, pietra); boxG(S, 8.4, 3.6, 6.4, 0, 2.1, 0, rosso);
+  for (const s2 of [-1, 1]) { const f = boxG(S, 5.2, .35, 7.2, s2 * 2.2, 4.9, 0, tetto); f.rotation.z = -s2 * .62; }
+  boxG(S, 8.4, .25, .2, 0, 3.95, 3.25, bianco); for (const x of [-4.15, 4.15]) boxG(S, .25, 3.6, .25, x, 2.1, 3.25, bianco);
+  for (const zz of [3.05, -3.05]) [4.3, 4.7, 5.1, 5.5, 5.9].forEach(yt => boxG(S, 2 * (6.26 - yt) / .717 - .1, .4, .3, 0, yt - .2, zz, rosso));
+  boxG(S, 3.4, 2.9, .15, 0, 1.75, 3.25, legno); boxG(S, .2, 2.9, .2, 0, 1.75, 3.35, bianco);
+  for (const r of [-1, 1]) { const x2 = boxG(S, .18, 3.9, .12, 0, 1.75, 3.36, bianco); x2.rotation.z = r * .86; }
+  boxG(S, 1.4, 1.0, .15, 0, 4.4, 3.28, mt8(0x2a2016)); boxG(S, 1.2, .5, .2, 0, 4.15, 3.32, fieno);
+  const camp = new THREE.Group(); camp.position.set(0, 5.9, 1.2); S.add(camp); for (const [a, c] of [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6]]) boxG(camp, .2, 1.4, .2, a, .7, c, bianco);
+  [[1.9, .25, 1.5], [1.4, .3, 1.75], [.9, .3, 2.0], [.45, .3, 2.25]].forEach(([w, h, y]) => boxG(camp, w, h, w, 0, y, 0, tetto));
+  const campana = new THREE.Group(); campana.position.y = 1.2; camp.add(campana); const oro = new THREE.MeshLambertMaterial({ color: 0xffc300, emissive: 0x4a3600 });
+  boxG(campana, .7, .45, .7, 0, -.35, 0, oro); boxG(campana, .5, .3, .5, 0, -.02, 0, oro); boxG(campana, .16, .16, .16, 0, -.62, 0, mt8(0x6b4a2a)); POSTI14.campana = campana;
+  campana.traverse(o => { o.userData = { tipo: 'campana14' }; }); { const pr = new THREE.Mesh(geo, matPresaC); pr.scale.setScalar(1.7); pr.position.y = -.3; pr.userData = { tipo: 'campana14' }; campana.add(pr); }
+  effetti.push(dt => { campana.rotation.z = Math.sin(performance.now() / 300) * (.1 + (POSTI14.din || 0)); return true; });
+  /* il cavallo: marrone, criniera scura, sella rossa, legato al palo accanto al portone */
+  const cav = new THREE.Group(); cav.position.set(5.6, 0, -1.6); cav.rotation.y = -Math.PI / 2; g.add(cav); POSTI14.cavallo = cav; const mar = mt8(0x8a5a32), scu = mt8(0x3a2414), selC = mt8(0xc8302a);
+  boxG(cav, .8, .75, 1.7, 0, 1.25, 0, mar); for (const [a, c] of [[-.28, -.62], [.28, -.62], [-.28, .62], [.28, .62]]) { boxG(cav, .24, .95, .24, a, .48, c, mar); boxG(cav, .26, .14, .26, a, .07, c, scu); }
+  const collo = boxG(cav, .42, .9, .5, 0, 1.85, .85, mar); collo.rotation.x = .5; boxG(cav, .4, .42, .8, 0, 2.25, 1.28, mar); boxG(cav, .3, .26, .3, 0, 2.12, 1.66, mt8(0x6e4426));
+  for (const x of [-.13, .13]) boxG(cav, .1, .22, .1, x, 2.55, 1.05, mar); for (const x of [-.21, .21]) { boxG(cav, .03, .14, .14, x, 2.34, 1.42, bianco); boxG(cav, .04, .09, .08, x * 1.03, 2.33, 1.45, mt8(0x111111)); } boxG(cav, .1, .06, .03, -.08, 2.08, 1.82, mt8(0x2a1a10)); boxG(cav, .1, .06, .03, .08, 2.08, 1.82, mt8(0x2a1a10));
+  const cri = boxG(cav, .14, .95, .3, 0, 2.05, .62, scu); cri.rotation.x = .5; const coda = boxG(cav, .16, .8, .18, 0, 1.25, -.95, scu); coda.rotation.x = -.35;
+  boxG(cav, .86, .14, .7, 0, 1.68, .05, selC); for (const x of [-.44, .44]) boxG(cav, .04, .5, .14, x, 1.4, .05, scu);
+  boxG(g, .22, 1.4, .22, 7.4, .7, -1.6, legno); boxG(g, 1.6, .5, .7, 6.4, .25, -3.4, pietra); boxG(g, 1.4, .1, .5, 6.4, .52, -3.4, mt8(0x4aa8e8));
+  effetti.push(dt => { coda.rotation.z = Math.sin(performance.now() / 260) * .3; return true; });
+  /* il sentiero di ghiaia dalla strada al portone */
+  const finoStrada = verso > 0 ? 14.5 - w1 : w0 - 14.5; for (let z = -3.2; z < finoStrada - 2.5; z += 1) boxG(g, 2.2, .06, 1, 0, .03, z, ghiaia);
+  /* il recinto delle mucche, a sinistra della stalla */
+  const RX = [-18, -8], RZ = [-12, 0]; const palo = (x, z) => boxG(g, .2, 1.1, .2, x, .55, z, legno);
+  for (let x = RX[0]; x <= RX[1]; x += 2) { palo(x, RZ[0]); palo(x, RZ[1]); } for (let z = RZ[0]; z <= RZ[1]; z += 2) { palo(RX[0], z); palo(RX[1], z); }
+  for (const y of [.45, .85]) { for (const z of RZ) boxG(g, RX[1] - RX[0], .12, .08, (RX[0] + RX[1]) / 2, y, z, legno); for (const x of RX) boxG(g, .08, .12, RZ[1] - RZ[0], x, y, (RZ[0] + RZ[1]) / 2, legno); }
+  for (const [x, z] of [[-16, -10], [-15, -9.2], [-16.6, -8.8]]) { const b = boxG(g, 1, .8, 1, x, .4, z, fieno); b.rotation.y = x; }
+  /* i campi dietro: righe di grano giallo, cavoli verdi, carote arancio */
+  const RIG = new THREE.BoxGeometry(.5, 1, .5), tipi = [[0xe8c84a, .9], [0x4caf50, .55], [0xff8a2a, .4], [0xe8c84a, .9]];
+  tipi.forEach(([col, h], k) => { const x0 = -15 + k * 7.5; boxG(g, 6.4, .1, 9, x0 + 3.2, .05, -20, terra); const im = new THREE.InstancedMesh(RIG, mt8(col), 6 * 8), m4 = new THREE.Matrix4(); let n = 0;
+    for (let a = 0; a < 6; a++) for (let b = 0; b < 8; b++) { m4.makeScale(1, h, 1); m4.setPosition(x0 + .6 + a * 1.0, .1 + h / 2, -24 + b * 1.1); im.setMatrixAt(n++, m4); } g.add(im); });
+  /* il mulino a vento: torre di pietra, tetto a punta, quattro pale che girano */
+  const MU = new THREE.Group(); MU.position.set(13, 0, -8); g.add(MU); boxG(MU, 3.4, 1, 3.4, 0, .5, 0, pietra); boxG(MU, 3, 5, 3, 0, 3.5, 0, bianco); boxG(MU, 2.4, 2, 2.4, 0, 7, 0, bianco);
+  boxG(MU, 2.8, 1, 2.8, 0, 8.4, 0, tetto); boxG(MU, 1.6, .9, 1.6, 0, 9.2, 0, tetto); boxG(MU, 1, 1.6, .15, 0, 1.3, 1.52, legno);
+  const pale = new THREE.Group(); pale.position.set(0, 7, 1.4); MU.add(pale); boxG(pale, .5, .5, .5, 0, 0, 0, legno);
+  for (let k = 0; k < 4; k++) { const p = new THREE.Group(); p.rotation.z = k * Math.PI / 2; pale.add(p); boxG(p, .25, 4.2, .12, 0, 2.2, 0, legno); boxG(p, 1.1, 3.2, .06, .65, 2.5, 0, mt8(0xf2ead8)); }
+  effetti.push(dt => { pale.rotation.z += dt * (POSTI14.vento === undefined ? .9 : POSTI14.vento); return true; }); POSTI14.mulino = MU;
+  /* il pollaio: casetta piccola gialla con la rampa, accanto al recinto */
+  const PO = new THREE.Group(); PO.position.set(-22.5, 0, -6); g.add(PO); boxG(PO, 2.4, 1.4, 1.8, 0, 1.1, 0, mt8(0xf2c84b)); for (const [a, c] of [[-1, -.7], [1, -.7], [-1, .7], [1, .7]]) boxG(PO, .15, .5, .15, a, .25, c, legno);
+  for (const s2 of [-1, 1]) { const f = boxG(PO, 1.5, .15, 2.1, s2 * .65, 2.05, 0, tetto); f.rotation.z = -s2 * .55; } boxG(PO, .5, .5, .1, 0, 1.0, .92, mt8(0x2a2016)); const ra = boxG(PO, .5, .08, 1.2, 0, .45, 1.3, legno); ra.rotation.x = .5; boxG(PO, .5, .45, .5, 1.8, .22, .9, mt8(0x9aa3ad)); boxG(PO, .55, .08, .55, 1.8, .46, .9, mt8(0x6e7882)); boxG(PO, .9, .25, .6, -1.9, .12, .8, fieno);
+  /* la porta di dietro della stalla, verso i campi: ci entrano le mucche delle lezioni */
+  boxG(S, 2.6, 2.5, .15, 0, 1.55, -3.25, legno); boxG(S, 3, .22, .2, 0, 2.9, -3.3, bianco); for (const x of [-1.4, 1.4]) boxG(S, .2, 2.8, .2, x, 1.45, -3.3, bianco); boxG(S, .14, 2.5, .06, 0, 1.55, -3.34, bianco);
+  /* i pezzi fermi uniti, uno per materiale: la Valle da lontano non rallenta il gioco (misura-peso.py) */
+  fondi14(cav, new Set([coda])); fondi14(pale, new Set()); POSTI14.fermi = fondi14(g, new Set([campana, pale, cav]));
+  g.updateMatrixWorld(true); const inMondo = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(g.matrixWorld); return [cella(v.x), cella(v.z)]; };
+  POSTI14.mondo = { stalla: inMondo(0, -7), cavallo: inMondo(5.6, -1.6), recinto: inMondo(-13, -6), pollaio: inMondo(-22.5, -6), mulino: inMondo(13, -8), campi: inMondo(0, -20), strada: inMondo(0, finoStrada) };
+  animaliPronti.then(() => { const [ri, rj] = inMondo(-13, -6); gla.loadAsync(A + 'animali/animal-cow.glb').then(gl => { macchieMucca(gl.scene); for (let k = 0; k < 3; k++) { const an = nuovoAnimale('cow', ri - 2 + k * 2, rj + (k % 2), .62, false, gl.scene); an.vel = 0; an.attesa = 1e9; (POSTI14.vacche ||= []).push(an); } });
+    const [pi, pj] = inMondo(-23.5, -3.5); for (let k = 0; k < 3; k++) nuovoAnimale('chick', pi + k, pj + (k % 2), .5).then(an => { an.vel = 0; an.attesa = 1e9; (POSTI14.pulcini ||= []).push(an); }); }); }
+POSTI14.nuvole = nuvole; window.gioco.posti14 = POSTI14;
 // ---------- settimana 13: lezioni 10-12 (funivia, frana, gara dei carrelli) col blocco ⏳ Aspetta, il vulcano che erutta, le pietre di lava, lo stregone col suo rito e il quesito del bastone ----------
 // frasi del minatore (voce sua), dello stregone (voce sua) e del narratore: strumenti/voci.py le raccoglie da FRASI_13, FRASI_ST13 e FRASI_VUL
 const FRASI_13 = { l10: 'Porta il minatore in cima con la funivia! Conta i piloni.', l11: 'Porta il carrello su alla miniera. Attento alla frana!', l12: 'La gara dei carrelli! Arriva primo nel fieno!',
@@ -4130,7 +4201,7 @@ effetti.push(dt => { tempo13 += dt;
   return true; });
 
 const aiutoRip = (blocco, n) => { const rip = MNL.prog.find(x => x.t === 'rip');
-  if (!rip) return 'pal:rip'; if (!rip.in.length) return 'pal:' + blocco; if (rip.in.length !== 1 || rip.in[0].t !== blocco || MNL.prog.some(x => x.t !== 'rip' && x.t !== 'asp')) return 'rifai';
+  if (!rip) return 'pal:rip'; if (!rip.in.length) return 'pal:' + blocco; if (rip.in.length !== 1 || rip.in[0].t !== blocco || MNL.prog.some(x => x.t !== 'rip' && x.t !== 'asp' && !isQ(x.t))) return 'rifai';
   if (rip.n < n) return 'piu'; if (rip.n > n) return 'meno'; return null; };
 const aiutoAsp = n => { const asp = MNL.prog.find(x => x.t === 'asp'); if (!asp) return MNL.errori === 0 ? 'prova' : 'pal:asp'; return asp.n === n ? 'prova' : 'asp:' + n; };
 Object.assign(LZM, {
@@ -4276,9 +4347,447 @@ document.body.appendChild(pv13);
 #pv13 .x{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:0;background:#d8382f;display:flex;align-items:center;justify-content:center;cursor:pointer}#pv13 .x svg{width:22px;height:22px}`; document.head.appendChild(css); }
 if (PROVA_GARA) { let fatto = false; effetti.push(() => { if (fatto || sceltaEl.style.display !== 'none' || !omino.pos) return !fatto; fatto = true; omino.percorso = []; omino.pos.set(wx(-116), 0, wx(11)); controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z + 19); controls.update(); return false; }); }
 Object.assign(window.gioco, { s13: { veloce: k => { S13K = k; }, azzera: () => { tEru = 0; }, V13, W13, FUN, GARA, ST13, erutta, giroFunivia, apriPv13, mnLente, pietre13, rito, bastone13, LZM } });
+// ---------- settimana 14: la Valle (posto A, scelta dall'utente 01/12/2026: «A»), il contadino, le lezioni 13-15 col blocco Quando, il cavallo, la puzza delle mucche ----------
+// e nella miniera: il cartello brilla, il gesto di trascinare si mostra, troppo o poco fa pulsare in rosso il numero o i pallini, frecce gialle sull'oro della Lezione 9
+// frasi del contadino (voce sua), del narratore e del minatore: strumenti/voci.py le raccoglie da FRASI_VAL, FRASI_VALN e FRASI_FIX14
+const FRASI_VAL = { l14: 'La campana! Riporta la mucca nella stalla, sulla stella!', l15: 'Un’altra mucca! La strada è più lunga.', l16: 'L’ultima mucca! Segui i quadrati gialli.',
+  l17: 'Il fornaio vuole tre sacchi di farina! Quando arriva il vento, il mulino macina.', l18: 'Campana: la mucca va nella stalla. Pioggia: i pulcini vanno nel pollaio!', l19: 'Le mucche hanno fame! Dai il fieno a tutte e quattro.',
+  sbatte: 'Muuu! La mucca ha sbattuto! Segui i quadrati gialli.', arriva: 'La mucca non è arrivata alla stella!', troppe: 'Troppe frecce! La mucca è già nella stalla.',
+  fantasma: 'Buuu! Troppa farina! Sembro un fantasma!', piange: 'Buaaa! Il pane è piccolissimo! Ci vuole più farina.', incastrata: 'Muuu! La mucca è incastrata nel pollaio!', perso: 'Pio pio! I pulcini si sono persi nella stalla!', fermo: 'Nessuno si è mosso! Manca un blocco.',
+  fame: 'Muuu! Una mucca ha ancora fame!', testa: 'Troppo fieno! Mi è caduto in testa!', puzza: 'Che puzza! Adesso la puzza la comandi tu: clicca il contadino.', quesito: 'Le mucche hanno fame! Clicca il fieno che brilla.',
+  aiuto: 'Tocca quello che brilla!', bravo: 'Bravo, costruttore! Che bella fattoria!', invito: 'Ehi, costruttore! Clicca il cartello della Valle!', nuovo: 'Bene! Sul cartello c’è una lezione nuova!', numero: 'Cambia il numero, costruttore!',
+  cavPrima: 'Il cavallo te lo presto dopo: prima riporta le mucche nella stalla!', presta: 'Grazie! Adesso ti presto il mio cavallo: cliccalo!', cavallo: 'Ecco il mio cavallo! Galoppa!', zaino: 'Nello zaino ci sono fieno, staccionata e orto: costruisci la tua fattoria!',
+  c1: 'Che bella giornata nei campi!', c2: 'Le mie mucche fanno il latte più buono!', c3: 'Ti piace il mio cappello di paglia?',
+  n_macina: 'Macina', n_mucca: 'La mucca va nella stalla', n_pulcino: 'I pulcini vanno nel pollaio', n_fieno: 'Dai il fieno', n_campana: 'Quando suona la campana', n_vento: 'Quando arriva il vento', n_pioggia: 'Quando piove',
+  n_suona: 'Suona la campana', n_soffia: 'Fai arrivare il vento', n_piovi: 'Suona la campana e poi fai piovere', n_forza: 'Forza della puzza', n_colore: 'Colore della puzza' };
+const FRASI_VALN = { apre: 'È arrivata la Valle, con la stalla e il cavallo! Segui la freccia gialla.', galline: 'Attento! Le galline sono arrabbiate!', n_scendi: 'Scendi dal cavallo' };
+const FRASI_FIX14 = { numero: 'Cambia il numero!', pallini: 'Cambia i pallini!' };
+for (const k in FRASI_FIX14) FRASI_M.add(FRASI_FIX14[k]);
+const FRASI_V14 = new Set(Object.values(FRASI_VAL)), FRASI_N14 = new Set(Object.values(FRASI_VALN));
+Object.assign(FRASI_13, { v_sbatte: FRASI_VAL.sbatte, v_arriva: FRASI_VAL.arriva, v_troppe: FRASI_VAL.troppe, v_fantasma: FRASI_VAL.fantasma, v_piange: FRASI_VAL.piange, v_incastrata: FRASI_VAL.incastrata, v_perso: FRASI_VAL.perso, v_fermo: FRASI_VAL.fermo, v_fame: FRASI_VAL.fame, v_testa: FRASI_VAL.testa });
+/* nelle lezioni della Valle l'aiuto e il bravo li dice il contadino, non il minatore */
+const dilloVecchio14 = dilloVoce; dilloVoce = function (v, dur, chi) { if (!chi && MNL.aperta && MNL.lez >= 14) { if (v === FRASI_MIN.aiuto) v = FRASI_VAL.aiuto; else if (v === FRASI_MIN.bravo) v = FRASI_VAL.bravo; }
+  return dilloVecchio14(v, dur, chi || (FRASI_V14.has(v) ? 'contadino' : FRASI_N14.has(v) ? 'narratore' : undefined)); };
+const posChiVecchio14 = posChi; posChi = function (chi) { if (chi === 'contadino' && CONT && !window.__posVoce) return CONT.g.position; return posChiVecchio14(chi); };
+/* a cavallo il personaggio sta seduto: camminare e stare fermi diventano «guidare» */
+const animaV14 = anima; anima = function (n, u) { if (omino.cavallo && (n === 'walk' || n === 'idle' || n === 'sprint')) n = 'drive'; return animaV14(n, u); };
+
+// i blocchi nuovi: tre cappelli gialli «Quando» (campana, vento, pioggia) e le azioni della Valle
+function isQ(t) { return typeof t === 'string' && t.startsWith('quando'); }
+Object.assign(ICO_M, {
+  quando_campana: '<svg viewBox="0 0 24 24"><path d="M12 2.5c-3.8 0-6 2.8-6 6.6v4.6L4 17h16l-2-3.3V9.1c0-3.8-2.2-6.6-6-6.6z" fill="#2C2C2C"/><circle cx="12" cy="20" r="2.2" fill="#2C2C2C"/></svg>',
+  quando_vento: '<svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 13h16a3 3 0 1 1-3 3M3 18h8" stroke="#2C2C2C" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>',
+  quando_pioggia: '<svg viewBox="0 0 24 24"><path d="M6.5 13a4 4 0 0 1 .4-8 5.5 5.5 0 0 1 10.4 1.6A3.3 3.3 0 0 1 17.5 13z" fill="#2C2C2C"/><path d="M7 16l-1.2 3M12 16l-1.2 3M17 16l-1.2 3" stroke="#2C2C2C" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  macina: '<svg viewBox="0 0 24 24"><path d="M12 12L5 5M12 12l7-7M12 12l-7 7M12 12l7 7" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M5 5l3-1M19 5l1 3M5 19l-1-3M19 19l-3 1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4" fill="#fff"/></svg>',
+  mucca: '<svg viewBox="0 0 24 24"><path d="M5 7L2 4.5M19 7l3-2.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="5" y="5.5" width="14" height="14" rx="4.5" fill="#fff"/><circle cx="9" cy="10" r="1.6" fill="#2C2C2C"/><circle cx="15" cy="10" r="1.6" fill="#2C2C2C"/><rect x="7.5" y="13.5" width="9" height="4.5" rx="2.2" fill="#f4a0b0"/><path d="M14 5.5h5v4z" fill="#2C2C2C"/></svg>',
+  pulcino: '<svg viewBox="0 0 24 24"><circle cx="11.5" cy="13.5" r="7.5" fill="#ffd84d" stroke="#fff" stroke-width="1.6"/><circle cx="10" cy="11" r="1.4" fill="#2C2C2C"/><path d="M14 12.5l5 1.5-5 1.5z" fill="#ff8a1a"/><path d="M9 3.8c1 1 1.4 2 1.2 3" stroke="#fff" stroke-width="1.6" fill="none"/></svg>',
+  fieno: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2" fill="#ffd84d" stroke="#fff" stroke-width="1.6"/><path d="M6 10v6M10 10v6M14 10v6M18 10v6" stroke="#c9a20f" stroke-width="1.6"/><path d="M3 12h18" stroke="#c9660f" stroke-width="1.8"/></svg>' });
+Object.assign(NOMI_M, { quando_campana: FRASI_VAL.n_campana, quando_vento: FRASI_VAL.n_vento, quando_pioggia: FRASI_VAL.n_pioggia, macina: FRASI_VAL.n_macina, mucca: FRASI_VAL.n_mucca, pulcino: FRASI_VAL.n_pulcino, fieno: FRASI_VAL.n_fieno, s: 'Sinistra' });
+const NOMI_V14 = new Set(['quando_campana', 'quando_vento', 'quando_pioggia', 'macina', 'mucca', 'pulcino', 'fieno']);
+const PROVA_HTML = smProva.innerHTML;
+{ const st = document.createElement('style'); st.textContent = `
+#sm .bl.q{background:#ffd84d;border-color:#c9a20f;border-radius:26px 26px 10px 10px;cursor:default;box-shadow:inset 0 4px 0 rgba(255,255,255,.35),0 4px 0 rgba(0,0,0,.35)}#sm .bl.q svg{width:40px;height:40px}
+#sm .bl.q.att,#sm .bl.q.ok{background:#ffd84d;box-shadow:0 0 0 5px #9be3ae}#sm .rompi{flex-basis:100%;height:0}#sm .fila{row-gap:8px}
+#sm .prova.evento{background:#ffd84d;border-color:#c9a20f;padding:0 14px}#sm .prova.evento svg{width:40px;height:40px}
+#sm .rosso14{outline:5px solid #d8382f;outline-offset:2px;box-shadow:0 0 0 11px #fff;animation:rosso14 .45s ease-in-out 6}@keyframes rosso14{50%{outline-color:rgba(216,56,47,.2);transform:scale(1.14)}}
+#gesto14{position:fixed;z-index:21;pointer-events:none;margin:0}
+#scendi14{position:fixed;right:16px;bottom:118px;width:76px;height:76px;border-radius:18px;background:#FFC300;border:4px solid #fff;display:none;align-items:center;justify-content:center;z-index:6;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3);animation:luce 1.4s ease-in-out infinite}#scendi14 svg{width:54px;height:54px}
+#pv14{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);z-index:25;display:none;flex-direction:column;gap:8px;background:rgba(44,44,44,.9);border-radius:16px;padding:10px 54px 10px 12px}
+#pv14 .r{display:flex;gap:10px;align-items:center}#pv14 .b{height:56px;width:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-sizing:border-box;font-size:32px;background:#d8f5c4}
+#pv14 .p5{display:flex;gap:6px}#pv14 .p5 i{width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #2C2C2C;box-sizing:border-box;cursor:pointer;display:block}#pv14 .p5 i.on{background:#FFC300}#pv14 .p5 i.c.on{box-shadow:0 0 0 4px #FFC300}
+#pv14 .x{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:0;background:#d8382f;display:flex;align-items:center;justify-content:center;cursor:pointer}#pv14 .x svg{width:22px;height:22px}`; document.head.appendChild(st); }
+
+// lo stato della Valle (salvato a parte)
+const V14 = Object.assign({ annuncio: false, quiz: false, zaino: false, forza: 3, colore: 1, ultima: null }, (() => { try { return JSON.parse(localStorage.getItem('citta-valle')) || {}; } catch (e) { return {}; } })());
+const salvaV14 = () => { try { localStorage.setItem('citta-valle', JSON.stringify(V14)); } catch (e) {} };
+const PROVA14 = /[?&]valle/.test(location.search);
+const VL14 = [14, 15, 16, 17, 18];
+const vlFatta = l => !!CS.stelle['mn' + l];
+const valleAperta = () => !!POSTI14.g && (PROVA14 || mnFatta(9));
+const vlProssima = () => VL14.find(l => !vlFatta(l)) || (VL14.includes(V14.ultima) ? VL14[(VL14.indexOf(V14.ultima) + 1) % VL14.length] : 14);
+if (vlFatta(18)) for (const s of ['fieno', 'staccionata', 'orto']) sblocca(s);
+// dalla Valle (coordinate della stalla) al mondo
+const PV14 = POSTI14.c || [0, 0, 0];
+function v14(lx, lz, y = 0) { const r = PV14[2], c = Math.cos(r), s = Math.sin(r); return new THREE.Vector3(wx(PV14[0]) + lx * c + lz * s, y, wx(PV14[1]) - lx * s + lz * c); }
+const c14 = (lx, lz) => { const v = v14(lx, lz); return [cella(v.x), cella(v.z)]; };
+const pc14 = (i, j, y = 0) => new THREE.Vector3(wx(i), y, wx(j));
+// unisce i pezzi fermi di un gruppo, uno per materiale: la Valle da lontano pesa poco (misura-peso.py)
+function fondi14(g, salta) { g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), per = new Map(), via = [], fatti = [];
+  g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o.userData.tipo) return; for (let p = o; p && p !== g; p = p.parent) if (salta.has(p)) return; via.push(o);
+    const gm = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); gm.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); if (!per.has(o.material)) per.set(o.material, []); per.get(o.material).push(gm); });
+  via.forEach(o => { o.parent.remove(o); o.geometry.dispose(); });
+  for (const [m, gs] of per) { let n = 0; for (const q of gs) n += q.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let k = 0;
+    for (const q of gs) { pos.set(q.attributes.position.array, k * 3); nor.set(q.attributes.normal.array, k * 3); if (q.attributes.uv) uv.set(q.attributes.uv.array, k * 2); k += q.attributes.position.count; q.dispose(); }
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); bg.computeBoundingSphere();
+    const mm = new THREE.Mesh(bg, m); mm.castShadow = mm.receiveShadow = true; g.add(mm); fatti.push(mm); } return fatti; }
+
+// ----- i posti delle lezioni (posto A: la porta di dietro della stalla guarda i campi, a sud) -----
+const D14 = c14(0, -10.25), ST14 = [D14[0], D14[1] + (Math.sign(c14(0, -11.4)[1] - D14[1]) || 1)];
+const DELTA14 = { d: [1, 0], s: [-1, 0], su: [0, -1], giu: [0, 1] };
+const LIV14 = { 14: { da: [ST14[0] - 1, ST14[1] + 1], sol: ['d', 'su'] }, 15: { da: [ST14[0] - 2, ST14[1] + 1], sol: ['d', 'd', 'su'] }, 16: { da: [ST14[0] - 2, ST14[1] + 2], sol: ['d', 'd', 'su', 'su'] } };
+for (const l in LIV14) { const L = LIV14[l]; let p = L.da.slice(); L.strada = L.sol.map(m => (p = [p[0] + DELTA14[m][0], p[1] + DELTA14[m][1]])); }
+const FD14 = c14(0, -3.0), MD14 = c14(13, -5.6), PD14 = c14(-22.5, -4.0);   // fuori dal portone, davanti alla porta del mulino, davanti alla porta del pollaio
+const IN14 = Math.sign(c14(0, -4.5)[1] - FD14[1]) || 1;   // il verso dal portone verso dentro la stalla
+const QM14 = [c14(14, -5), c14(13, -5), c14(12, -5)];   // i 3 quadrati dei sacchi di farina
+const REC14 = v14(-13, -6);   // il centro del recinto
+const DOVE14 = { 14: pc14(ST14[0], ST14[1], 1), 15: pc14(ST14[0], ST14[1], 1), 16: pc14(ST14[0], ST14[1], 1), 17: pc14(MD14[0], MD14[1], 1), 18: pc14(FD14[0], FD14[1], 1), 19: REC14.clone().setY(1) };
+function mnDove(l) { return l >= 14 && DOVE14[l] ? DOVE14[l].clone() : new THREE.Vector3(wx(MTI), 1, wx(MJV)); }
+const W14 = { l: null, c: [0, 0], dentro: false, sacchi: 0, fieno: 0, vD: false, pD: false };
+const ATT14 = { vacca: null, vacche: [], pulcini: [] };
+if (POSTI14.g) { gla.loadAsync(A + 'animali/animal-cow.glb').then(gl => { macchieMucca(gl.scene); const b = gl.scene; const fai = () => { const o = b.clone(); o.scale.setScalar(.62); o.visible = false; o.traverse(m => { m.raycast = () => {}; }); scene.add(o); return o; };
+    ATT14.vacca = fai(); for (let k = 0; k < 4; k++) ATT14.vacche.push(fai()); mondo14(W.l); });
+  gla.loadAsync(A + 'animali/animal-chick.glb').then(gl => { for (let k = 0; k < 3; k++) { const o = gl.scene.clone(); o.scale.setScalar(.45); o.visible = false; o.traverse(m => { m.raycast = () => {}; }); scene.add(o); ATT14.pulcini.push(o); } mondo14(W.l); }); }
+// i quadrati gialli della strada della mucca, con la stella davanti alla porta
+const tiles14 = new THREE.Group(); scene.add(tiles14);
+const geoQ14 = new THREE.PlaneGeometry(.95, .95).rotateX(-Math.PI / 2);
+function mettiTiles14(celle, stella) { tiles14.clear(); for (const [i, j] of celle) { const p = new THREE.Mesh(geoQ14, matTagliata); p.position.set(wx(i), .07, wx(j)); p.raycast = () => {}; tiles14.add(p); }
+  if (stella) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('star'), transparent: true, depthWrite: false })); sp.scale.setScalar(.95); sp.position.set(wx(stella[0]), 1, wx(stella[1])); sp.raycast = () => {}; tiles14.add(sp); tiles14.stella = sp; } else tiles14.stella = null; }
+// i sacchi di farina, il pane piccolo, il fieno in testa, il cartello del fornaio coi 3 sacchi
+const sacchi14 = new THREE.Group(); scene.add(sacchi14);
+const matSacco = mt8(0xeee2c4), matPane = mt8(0xc8823a), fienoM14 = mt8(0xe8c25a);
+function sacco14() { const g = new THREE.Group(); boxG(g, .62, .5, .5, 0, .25, 0, matSacco); boxG(g, .66, .08, .54, 0, .32, 0, mt8(0xb89a6a)); boxG(g, .28, .14, .28, 0, .56, 0, matSacco); g.traverse(m => { m.raycast = () => {}; }); return g; }
+const pane14 = new THREE.Group(); boxG(pane14, .22, .12, .14, 0, 0, 0, matPane); pane14.visible = false; scene.add(pane14);
+const fienoTesta = boxG(scene, .7, .35, .7, 0, 0, 0, fienoM14); fienoTesta.visible = false; fienoTesta.raycast = () => {};
+const cartF14 = new THREE.Group(); scene.add(cartF14); cartF14.visible = false;
+if (POSTI14.g) { const p = v14(16.2, -4.6); cartF14.position.copy(p); cartF14.rotation.y = PV14[2];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 64); x.strokeStyle = '#c8823a'; x.lineWidth = 8; x.strokeRect(4, 4, 120, 56);
+  for (let k = 0; k < 3; k++) { x.fillStyle = '#eee2c4'; x.strokeStyle = '#2C2C2C'; x.lineWidth = 3; x.fillRect(16 + k * 36, 22, 26, 28); x.strokeRect(16 + k * 36, 22, 26, 28); x.fillRect(22 + k * 36, 14, 14, 9); x.strokeRect(22 + k * 36, 14, 14, 9); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const mt = new THREE.MeshLambertMaterial({ map: t });
+  boxG(cartF14, .16, 1.3, .16, 0, .65, 0, new THREE.MeshLambertMaterial({ map: tex('wood') })); const tv = boxG(cartF14, 1.3, .65, .08, 0, 1.45, 0, matTavola); tv.material = [matTavola, matTavola, matTavola, matTavola, mt, matTavola]; cartF14.traverse(m => { m.raycast = () => {}; }); }
+
+// ----- il contadino col cappello di paglia (voce sua: strumenti/voci-eleven.py) -----
+let CONT = null;
+if (POSTI14.g) { const [ci, cj] = c14(-6.2, -1.8); CONT = Object.assign(personaggio('male-a', ci, cj, 0, { tipo: 'contadino' }), { casa: [ci, cj] });
+  const cap = new THREE.Group(), pa = mt8(0xe8cf7a); boxG(cap, 1.0, .08, 1.0, 0, 0, 0, pa); boxG(cap, .56, .3, .56, 0, .18, 0, pa); boxG(cap, .58, .09, .58, 0, .08, 0, mt8(0xc8302a));
+  cap.position.y = 1.18; cap.traverse(o => { o.userData = { tipo: 'contadino' }; });   /* attaccato alla testa (revisore grafico 01/12/2026: «il cappello galleggia staccato») */ CONT.g.add(cap); cap.visible = false;
+  CONT.pronto.then(() => { cap.visible = true; CONT.o.traverse(m => { if (m.isMesh) m.material = m.material.clone(); }); });
+  effetti.push(dt => { if (CONT.mixer) CONT.mixer.update(dt); return true; }); }
+function contA(i, j, dx, dz) { if (!CONT) return; CONT.g.position.set(wx(i), 0, wx(j)); CONT.g.rotation.y = Math.atan2(dx, dz); if (CONT.anima) CONT.anima('idle'); }
+/* il segno buffo: un'icona grande, liscia e col bordo scuro sopra chi sbaglia, senza scritte (revisore grafico 01/12/2026: «gli errori buffi non si capiscono guardandoli, e i bambini non leggono») */
+const SEGNI14 = {
+  urto: '<svg viewBox="0 0 100 100" width="96" height="96"><path d="M50 4l9 25 25-12-12 25 25 9-25 9 12 25-25-12-9 25-9-25-25 12 12-25L3 51l25-9-12-25 25 12z" fill="#FFC300" stroke="#2C2C2C" stroke-width="5" stroke-linejoin="round"/><path d="M50 30l5 14 14-6-6 14 14 5-14 5 6 14-14-6-5 14-5-14-14 6 6-14-14-5 14-5-6-14 14 6z" fill="#fff"/></svg>',
+  stelle: '<svg viewBox="0 0 120 70" width="120" height="70">' + [[20, 40], [60, 18], [100, 40]].map(([x, y]) => `<path transform="translate(${x} ${y})" d="M0-16l4.7 10 11 1.3-8.1 7.5 2.2 10.9L0 8.3l-9.8 5.4 2.2-10.9-8.1-7.5 11-1.3z" fill="#FFC300" stroke="#2C2C2C" stroke-width="3.5" stroke-linejoin="round"/>`).join('') + '</svg>',
+  fantasma: '<svg viewBox="0 0 100 110" width="92" height="100"><path d="M14 104V46a36 36 0 0 1 72 0v58l-12-10-12 10-12-10-12 10-12-10z" fill="#fff" stroke="#2C2C2C" stroke-width="5" stroke-linejoin="round"/><ellipse cx="37" cy="48" rx="7" ry="10" fill="#2C2C2C"/><ellipse cx="63" cy="48" rx="7" ry="10" fill="#2C2C2C"/><ellipse cx="50" cy="74" rx="8" ry="10" fill="#2C2C2C"/></svg>',
+  triste: '<svg viewBox="0 0 100 100" width="92" height="92"><circle cx="50" cy="50" r="42" fill="#FFC300" stroke="#2C2C2C" stroke-width="5"/><path d="M29 48q8 7 16 0M55 48q8 7 16 0" stroke="#2C2C2C" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M33 76q17-16 34 0" stroke="#2C2C2C" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M37 58c4 8 6 12 6 15a6 6 0 0 1-12 0c0-3 2-7 6-15z" fill="#5AC8FF" stroke="#2C2C2C" stroke-width="3"/><path d="M63 58c4 8 6 12 6 15a6 6 0 0 1-12 0c0-3 2-7 6-15z" fill="#5AC8FF" stroke="#2C2C2C" stroke-width="3"/></svg>',
+  fienotesta: '<svg viewBox="0 0 120 100" width="110" height="92"><path d="M24 40q36-12 72 0v30q-36 12-72 0z" fill="#E8C25A" stroke="#2C2C2C" stroke-width="5" stroke-linejoin="round"/><path d="M30 48l6-4M44 50l5-6M58 48l6-5M72 50l5-6M84 48l5-4M32 62l5-5M48 64l6-6M66 63l5-6M80 62l6-5" stroke="#B08A2A" stroke-width="3" stroke-linecap="round"/><path d="M44 36v42M76 36v42" stroke="#C8302A" stroke-width="5"/><path d="M60 80v14M52 88l8 8 8-8" stroke="#2C2C2C" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' + [[16, 22], [104, 22]].map(([x, y]) => `<path transform="translate(${x} ${y})" d="M0-12l3.5 7.5 8.3 1-6.1 5.6 1.7 8.2L0 6.2l-7.4 4.1 1.7-8.2-6.1-5.6 8.3-1z" fill="#FFC300" stroke="#2C2C2C" stroke-width="3" stroke-linejoin="round"/>`).join('') + '</svg>',
+  lacrime: '<svg viewBox="0 0 110 80" width="110" height="80">' + [[25, 12], [55, 34], [85, 12]].map(([x, y]) => `<path transform="translate(${x} ${y})" d="M0 0C8 14 14 22 14 30a14 14 0 0 1-28 0c0-8 6-16 14-30z" fill="#5AC8FF" stroke="#2C2C2C" stroke-width="4" stroke-linejoin="round"/>`).join('') + '</svg>' };
+{ const st = document.createElement('style'); st.textContent = `.segno14{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-100%);filter:drop-shadow(0 3px 2px rgba(0,0,0,.35));animation:segno14 .35s ease-out}.segno14 svg{display:block}@keyframes segno14{from{transform:translate(-50%,-100%) scale(.2)}to{transform:translate(-50%,-100%) scale(1)}}`; document.head.appendChild(st); }
+function segno14(dove, tipo, sec = 2.4) { const e = document.createElement('div'); e.className = 'segno14'; e.innerHTML = SEGNI14[tipo]; document.body.appendChild(e); const v = new THREE.Vector3(); let t = 0;
+  const pos = () => (dove.isVector3 ? v.copy(dove) : v.copy(dove.position).setY(dove.position.y + 2.2));
+  effetti.push(dt => { t += dt; pos().project(cam); const r = renderer.domElement.getBoundingClientRect(); e.style.display = v.z < 1 ? 'block' : 'none'; e.style.left = (r.left + (v.x + 1) / 2 * r.width) + 'px'; e.style.top = (r.top + (1 - v.y) / 2 * r.height) + 'px';
+    if (t > sec || !MNL.aperta) { e.remove(); return false; } return true; }); }
+function fantasma14(on) { if (!CONT || !CONT.o) return; CONT.o.traverse(m => { if (!m.isMesh) return; if (m.material.emissive) m.material.emissive.setRGB(on ? .9 : 0, on ? .9 : 0, on ? .9 : 0); m.material.transparent = on; m.material.opacity = on ? .92 : 1; }); }
+
+// ----- il cartello della Valle: uno solo, la lezione da fare; brilla finché ce n'è una da fare -----
+const VSIGN = c14(8, 2);   // accanto al cavallo, fuori dalla stalla: dalla strada la stalla non copre più il personaggio (revisore grafico 01/12/2026: «un enorme blocco grigio trasparente copre il centro»)
+const vSignG = new THREE.Group(); vSignG.position.set(wx(VSIGN[0]), 0, wx(VSIGN[1])); scene.add(vSignG); vSignG.visible = false;
+const vSignStelle = new THREE.Group(), vSignTav = new THREE.Mesh(new THREE.BoxGeometry(.8, .6, .08), matTavola);
+{ const palo = new THREE.Mesh(new THREE.BoxGeometry(.2, 1.5, .2), new THREE.MeshLambertMaterial({ map: tex('wood') })); palo.position.y = .75; palo.castShadow = true; palo.userData = { tipo: 'cartelloV' }; vSignG.add(palo);
+  vSignTav.position.y = 1.5 + .3 * 1.15; vSignTav.scale.set(1.15, 1.15, 1); vSignTav.castShadow = true; vSignTav.userData = { tipo: 'cartelloV' }; vSignG.add(vSignTav);
+  vSignStelle.position.y = 2.25 + .3 * 1.15; vSignG.add(vSignStelle);
+  const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(1.2, 2.4, 1.2); presa.position.y = 1.2; presa.userData = { tipo: 'cartelloV' }; vSignG.add(presa); }
+/* il bordo giallo che pulsa dietro la tavola: il cartello da fare brilla come un bottone (bambino ignaro, settimana 13: «il cartello delle lezioni non è illuminato») */
+function aloneCartello(par, tav) { const a = new THREE.Mesh(new THREE.BoxGeometry(.8 * 1.15 + .34, .6 * 1.15 + .34, .05), new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, opacity: .9, toneMapped: false })); a.position.copy(tav.position); a.position.z -= .08; a.raycast = () => {}; par.add(a); return a; }
+const aloneM14 = aloneCartello(signG, signTav), aloneV14 = aloneCartello(vSignG, vSignTav);
+function stella5(x, cx, cy, r) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fill(); x.stroke(); }
+function texValle(l) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#3a9a3a'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116); x.lineCap = x.lineJoin = 'round';
+  if (l <= 16) { x.strokeStyle = '#2C2C2C'; x.lineWidth = 4; x.fillStyle = '#f6f6f6'; x.fillRect(18, 44, 58, 32); x.strokeRect(18, 44, 58, 32); x.fillStyle = '#2C2C2C'; x.fillRect(28, 50, 14, 10); x.fillRect(52, 60, 12, 10);
+    for (const xx of [22, 34, 56, 68]) x.fillRect(xx, 76, 6, 14); x.fillStyle = '#f6f6f6'; x.fillRect(66, 30, 26, 26); x.strokeRect(66, 30, 26, 26); x.fillStyle = '#f4a0b0'; x.fillRect(72, 46, 16, 8); x.fillStyle = '#2C2C2C'; x.fillRect(72, 36, 4, 4); x.fillRect(82, 36, 4, 4);
+    x.fillStyle = '#ffc300'; x.lineWidth = 3; stella5(x, 100, 84, 15); x.fillStyle = '#3a9a3a'; const nl = l - 13; for (let k = 0; k < nl; k++) x.fillRect(64 + k * 14 - nl * 7 + 2, 108, 10, 7); }
+  if (l === 17) { x.fillStyle = '#cfcac0'; x.fillRect(30, 50, 26, 56); x.fillStyle = '#4a3a34'; x.beginPath(); x.moveTo(26, 52); x.lineTo(43, 34); x.lineTo(60, 52); x.fill(); x.strokeStyle = '#8a5a32'; x.lineWidth = 6; x.beginPath(); x.moveTo(20, 22); x.lineTo(66, 68); x.moveTo(66, 22); x.lineTo(20, 68); x.stroke();
+    for (let k = 0; k < 3; k++) { x.fillStyle = '#eee2c4'; x.strokeStyle = '#2C2C2C'; x.lineWidth = 3; x.fillRect(70 + (k % 2) * 20, 62 + Math.floor(k / 2) * 0 + (k === 2 ? 26 : 0) - (k === 2 ? 0 : 0), 18, 20); x.strokeRect(70 + (k % 2) * 20, 62 + (k === 2 ? 26 : 0), 18, 20); } }
+  if (l === 18) { x.fillStyle = '#ffc300'; x.strokeStyle = '#2C2C2C'; x.lineWidth = 4; x.beginPath(); x.moveTo(24, 70); x.quadraticCurveTo(24, 30, 42, 30); x.quadraticCurveTo(60, 30, 60, 70); x.closePath(); x.fill(); x.stroke(); x.beginPath(); x.arc(42, 76, 6, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = '#8a96a8'; x.beginPath(); x.arc(82, 40, 14, 0, 7); x.arc(98, 44, 12, 0, 7); x.arc(70, 46, 10, 0, 7); x.fill(); x.strokeStyle = '#2f7fd8'; x.lineWidth = 5; for (const [a, b] of [[70, 64], [86, 70], [102, 64], [78, 90], [94, 94]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(a - 4, b + 12); x.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+let vSignL = 0;
+function vAggSign() { vSignG.visible = valleAperta(); if (!vSignG.visible) return; const l = vlProssima();
+  if (vSignL !== l) { vSignL = l; const mt = new THREE.MeshLambertMaterial({ map: texValle(l) }); vSignTav.material = [matTavola, matTavola, matTavola, matTavola, mt, matTavola]; }
+  vSignStelle.clear(); const s = CS.stelle['mn' + l] || 0; for (let k = 0; k < 3; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('star'), color: k < s ? 0xffffff : 0x555555, transparent: true, opacity: s ? 1 : 0 })); sp.scale.setScalar(.32); sp.position.x = (k - 1) * .3; vSignStelle.add(sp); } }
+vAggSign();
+let fV14 = 0;
+effetti.push(() => { const k = .5 + .5 * Math.sin(tempo * 5);
+  const onM = signG.visible && !MNL.aperta && !mnLezioni().every(mnFatta); aloneM14.visible = onM; aloneM14.material.opacity = .4 + .6 * k; aloneM14.scale.setScalar(1 + .1 * k); const fm = Array.isArray(signTav.material) && signTav.material[4]; if (fm && fm.emissive) fm.emissive.setRGB(onM ? .32 * k : 0, onM ? .25 * k : 0, 0);
+  if (fV14++ % 20 === 0) vAggSign();
+  const onV = vSignG.visible && !MNL.aperta && !VL14.every(vlFatta); aloneV14.visible = onV; aloneV14.material.opacity = .4 + .6 * k; aloneV14.scale.setScalar(1 + .1 * k); const fv = Array.isArray(vSignTav.material) && vSignTav.material[4]; if (fv && fv.emissive) fv.emissive.setRGB(onV ? .32 * k : 0, onV ? .25 * k : 0, 0);
+  vSignG.scale.setScalar(onV ? 1.5 + Math.sin(tempo * 5) * .06 : 1); return true; });
+
+// ----- la campana, il vento, la pioggia -----
+const pioggia14 = new THREE.InstancedMesh(new THREE.BoxGeometry(.05, .5, .05), new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: .8 }), 120); pioggia14.visible = false; pioggia14.raycast = () => {}; pioggia14.frustumCulled = false; scene.add(pioggia14);
+const gocce14 = [...Array(120)].map(() => [Math.random(), Math.random(), Math.random() * 9]);
+const nuvP14 = [...Array(5)].map((_, k) => { const sp = sbuffo(.85, 0x7a8494, false); sp.scale.setScalar(5); sp.visible = false; sp.raycast = () => {}; scene.add(sp); return sp; });
+const foglie14 = new THREE.InstancedMesh(new THREE.BoxGeometry(.18, .04, .12), mt8(0x5aa83a), 40); foglie14.raycast = () => {}; foglie14.frustumCulled = false; scene.add(foglie14); foglie14.visible = false;
+const foglieD = [...Array(40)].map(() => [Math.random(), Math.random(), Math.random()]);
+let pioggiaC = null, ventoT = 0, ventoA = 0;
+function piovi14(c, w, d) { pioggiaC = { c, w, d }; pioggia14.visible = true; nuvP14.forEach((sp, k) => { sp.visible = true; sp.position.set(c.x + (k - 2) * w / 5, 9, c.z + (k % 2 - .5) * d / 3); }); tono(1800, 600, 1.2, 'sawtooth', .02); }
+function pioggiaVia() { pioggiaC = null; pioggia14.visible = false; nuvP14.forEach(sp => sp.visible = false); }
+function din14(forte = .7) { if (!POSTI14.campana) return; POSTI14.din = forte; tono(660, 650, 1.1, 'sine', .25); tono(523, 515, 1.3, 'sine', .22, .5); window.gioco.registro.push('campana');
+  for (const an of POSTI14.vacche || []) if (!an.morto && an.salto <= 0) { an.salto = .3; an.altezza = .6; an.giri = 0; } setTimeout(() => muu(), 500); }
+const m4P = new THREE.Matrix4(), q14 = new THREE.Quaternion(), e14 = new THREE.Euler(), s14 = new THREE.Vector3(1, 1, 1), p14 = new THREE.Vector3();
+let tVento = 0;
+effetti.push(dt => { if (!POSTI14.g) return false;
+  POSTI14.din = (POSTI14.din || 0) * Math.exp(-dt * 1.1);
+  /* il mulino gira solo col vento: una folata ogni tanto, e nella lezione del mulino quando arriva il vento del blocco Quando */
+  tVento += dt; const folata = (tVento % 26) < 7 && !(MNL.aperta && MNL.lez === 17); const voluto = POSTI14.ventoL ? 6 : folata ? 3.2 : 0; POSTI14.vento = (POSTI14.vento || 0) + (voluto - (POSTI14.vento || 0)) * Math.min(1, dt * 1.5);
+  /* da lontano (oltre 120 passi) mucche e pulcini della Valle sono puntini: non si disegnano (39 disegni in meno nella città vista dall'alto) */
+  const lon14 = cam.position.distanceTo(v14(0, -8)) > 120; if (lon14 !== POSTI14.lon) { POSTI14.lon = lon14;
+    for (const an of POSTI14.vacche || []) an.o.visible = !lon14 && !(MNL.lez === 19 && MNL.aperta); for (const an of POSTI14.pulcini || []) an.o.visible = !lon14; }
+  const vede = cam.position.distanceTo(v14(0, -8)) < 140, soffia = POSTI14.vento > 1.2 && vede; foglie14.visible = soffia;
+  if (soffia) { ventoA += dt; const c = v14(4, -10); foglieD.forEach((f, k) => { const u = (f[0] + ventoA * (.12 + f[2] * .1)) % 1; p14.set(c.x - 22 + u * 44, .4 + f[1] * 3 + Math.sin(ventoA * 4 + k) * .4, c.z - 12 + f[2] * 24); e14.set(ventoA * 5 + k, ventoA * 3, k); q14.setFromEuler(e14); m4P.compose(p14, q14, s14); foglie14.setMatrixAt(k, m4P); }); foglie14.instanceMatrix.needsUpdate = true; }
+  if (pioggiaC) { const { c, w, d } = pioggiaC; q14.identity(); gocce14.forEach((g, k) => { g[2] -= dt * 14; if (g[2] < 0) g[2] += 9; p14.set(c.x + (g[0] - .5) * w, g[2], c.z + (g[1] - .5) * d); m4P.compose(p14, q14, s14); pioggia14.setMatrixAt(k, m4P); }); pioggia14.instanceMatrix.needsUpdate = true; }
+  return true; });
+
+// ----- le lezioni: la mucca sui quadrati gialli, il mulino col vento, campana e pioggia insieme, il quesito del fieno -----
+async function vaVia14(o, pts, vel = 3) { for (const p of pts) { const da = o.position.clone(), d = da.distanceTo(p); if (d < .01) continue; o.rotation.y = Math.atan2(p.x - da.x, p.z - da.z); const b = o.scale.y;
+    await mAnim(Math.max(.12, d / vel), u => { o.position.lerpVectors(da, p, u); o.position.y = Math.abs(Math.sin(u * d * 3.2)) * .14; }); o.position.y = 0; } }
+async function vaccaSbatte14(d) { const o = ATT14.vacca, da = o.position.clone(), a = da.clone().add(new THREE.Vector3(d[0] * .7, 0, d[1] * .7)); o.rotation.y = Math.atan2(d[0], d[1]);
+  await mAnim(.22, u => o.position.lerpVectors(da, a, u)); bonk(); muu(); pezzi(a.x + d[0] * .3, .6, a.z + d[1] * .3, 12, 0xc8b89a, 2.5); segno14(o, 'urto');
+  await mAnim(.7, u => { o.position.lerpVectors(a, da, u); o.rotation.z = Math.sin(u * 26) * .18 * (1 - u); }); o.rotation.z = 0; }
+async function vaccaEntra14() { const o = ATT14.vacca, da = o.position.clone(), a = pc14(D14[0], D14[1] - .4); await vaVia14(o, [a], 2.2); await mAnim(.3, u => o.scale.setScalar(.62 * (1 - u))); o.visible = false; o.scale.setScalar(.62); tono(500, 900, .15, 'sine', .15); }
+async function vaccaNo14() { const o = ATT14.vacca; muu(); await mAnim(.6, u => { o.rotation.z = Math.sin(u * 24) * .15 * (1 - u); }); o.rotation.z = 0; }
+async function passoVacca14(t) { if (W14.dentro) { if (CONT && CONT.anima) CONT.anima('emote-no', true); await mPausa(.8); return 'v_troppe'; }
+  const d = DELTA14[t]; if (!d) return 'v_sbatte'; const n = [W14.c[0] + d[0], W14.c[1] + d[1]], L = LIV14[W14.l];
+  if (!L.strada.some(([a, b]) => a === n[0] && b === n[1])) { await vaccaSbatte14(d); return 'v_sbatte'; }
+  await vaVia14(ATT14.vacca, [pc14(n[0], n[1])], 2.6); W14.c = n; clop();
+  if (n[0] === ST14[0] && n[1] === ST14[1]) { if (tiles14.stella) tiles14.stella.visible = false; await vaccaEntra14(); W14.dentro = true; } return null; }
+async function evento14(e) { if (e === 'campana') { din14(1); await mPausa(1.1); }
+  if (e === 'vento') { POSTI14.ventoL = true; tono(300, 160, 1.2, 'sawtooth', .03); await mPausa(1); }
+  if (e === 'pioggia') { piovi14(pc14(127, 22), 30, 12); await mPausa(1.2); } return null; }
+async function macina14() { const pale = POSTI14.mulino && POSTI14.mulino.children.find(c => c.isGroup); const porta = pc14(MD14[0], MD14[1] + .9 * (Math.sign(c14(13, -9)[1] - MD14[1]) || 1));
+  tono(200, 260, .5, 'square', .05); if (pale) { const r0 = pale.rotation.z; await mAnim(.55, u => { pale.rotation.z = r0 + u * Math.PI * 1.5; }); }
+  pezzi(porta.x, .8, porta.z, 10, 0xffffff, 2); puff(); }
+const DOVE_ATT = { 17: [MD14[0] + 3, MD14[1] - .5], 18: [FD14[0] + 3, FD14[1] - 3] };
+function mondo14(l) { W14.l = l; W14.dentro = false; W14.sacchi = 0; W14.fieno = 0; W14.vD = false; W14.pD = false; POSTI14.ventoL = false; tiles14.clear(); sacchi14.clear(); fantasma14(false); pane14.visible = false; fienoTesta.visible = false; pioggiaVia();
+  const valle = l >= 14 && l <= 19, v = ATT14.vacca; if (v) { v.visible = false; v.rotation.set(0, 0, 0); v.scale.setScalar(.62); v.position.y = 0; }
+  ATT14.pulcini.forEach(o => { o.visible = false; o.scale.setScalar(.45); }); ATT14.vacche.forEach(o => { o.visible = false; o.scale.setScalar(.62); o.position.y = 0; });
+  for (const an of POSTI14.vacche || []) an.o.visible = l !== 19;
+  cartF14.visible = l === 17;
+  smProva.classList.toggle('evento', !!(LZM[l] && LZM[l].evento)); smProva.innerHTML = LZM[l] && LZM[l].iconaProva ? LZM[l].iconaProva : PROVA_HTML;
+  if (!CONT) return;
+  if (l >= 14 && l <= 16) { const L = LIV14[l]; if (v) { v.visible = true; v.position.copy(pc14(L.da[0], L.da[1])); v.rotation.y = Math.PI / 2; } W14.c = L.da.slice(); mettiTiles14(L.strada, ST14); contA(ST14[0] + 3, ST14[1] + 1, -1, 1); }
+  else if (l === 17) { mettiTiles14(QM14, null); contA(MD14[0] + 3, MD14[1] - 1, 0, -1); }
+  else if (l === 18) { if (v) { v.visible = true; v.position.copy(pc14(FD14[0] + 6, FD14[1] - 2)); v.rotation.y = Math.PI; } ATT14.pulcini.forEach((o, k) => { o.visible = true; o.position.copy(pc14(PD14[0] - 2.6 + k * .7, PD14[1] - 2.5 + (k % 2) * .5)); o.rotation.y = Math.PI; }); contA(FD14[0] + 2.5, FD14[1] - 4, 0, -1); }
+  else if (l === 19) { ATT14.vacche.forEach((o, k) => { o.visible = true; const p = v14(-9.5 - k * 2.6, -1.4); o.position.copy(p); o.rotation.y = Math.atan2(0, -1) + PV14[2] + Math.PI; }); const p = v14(-14, 1.8); CONT.g.position.copy(p); CONT.g.rotation.y = PV14[2] + Math.PI; if (CONT.anima) CONT.anima('idle'); }
+  else { contA(CONT.casa[0], CONT.casa[1], 0, -1); } }
+const icoProva = (...k) => k.map(q => ICO_M['quando_' + q]).join('');
+const aiutoSeq14 = sol => { const bl = MNL.prog.filter(x => !isQ(x.t)); let k = 0; while (k < sol.length && bl[k] && bl[k].t === sol[k]) k++; if (bl.length > k) return 'rifai'; return k < sol.length ? 'pal:' + sol[k] : 'prova'; };
+const lezMucca14 = l => ({ blocchi: ['d', 'su'], voce: FRASI_VAL['l' + l], sol: { n: 1, dentro: LIV14[l].sol }, hat: true, evento: FRASI_VAL.n_suona, iconaProva: icoProva('campana'),
+  inizio() { return [{ t: 'quando_campana' }]; }, aiuto() { return aiutoSeq14(LIV14[l].sol); },
+  vista() { return { t: pc14(ST14[0] - .5, ST14[1] + 1), off: new THREE.Vector3(0, 8, 11) }; },
+  async passo(t, a) { if (t === 'evt') return evento14(a.e); return passoVacca14(t); },
+  fine() { return W14.dentro ? null : 'v_arriva'; },
+  async vinto() { tadaa(); if (CONT && CONT.anima) CONT.anima('jump', true); const p = pc14(D14[0], D14[1]); pezzi(p.x, 1.2, p.z, 16, 0xffd23a, 3); muu(); await mPausa(1); return 3; } });
+Object.assign(LZM, { 14: lezMucca14(14), 15: lezMucca14(15), 16: lezMucca14(16),
+  17: { blocchi: ['macina', 'rip'], voce: FRASI_VAL.l17, sol: { n: 3, dentro: ['macina'] }, hat: true, evento: FRASI_VAL.n_soffia, iconaProva: icoProva('vento'),
+    inizio() { return [{ t: 'quando_vento' }]; }, aiuto() { return aiutoRip('macina', 3) || 'prova'; },
+    vista() { return { t: pc14(MD14[0] + .5, MD14[1] - 1), off: new THREE.Vector3(-4, 9, -12) }; },   /* da nord-ovest: il cavallo resta fuori dalla vista */
+    async passo(t, a) { if (t === 'evt') return evento14(a.e); if (t !== 'macina') return 'v_fantasma';
+      await macina14();
+      if (W14.sacchi >= 3) { const p = CONT.g.position; for (let k = 0; k < 14; k++) { const sp = sbuffo(.9, 0xffffff); sp.scale.setScalar(1.6); sp.position.set(p.x + (Math.random() - .5) * 2, 1 + Math.random() * 1.6, p.z + (Math.random() - .5) * 2); scene.add(sp); let tt = 0; effetti.push(d => { tt += d; sp.material.opacity = .9 * (1 - tt / 1.6); sp.scale.setScalar(1.6 + tt); if (tt > 1.6) { scene.remove(sp); return false; } return true; }); }
+        puff(); await mPausa(.5); fantasma14(true); segno14(CONT.g, 'fantasma', 2.6); if (CONT.anima) CONT.anima('emote-no', true); tono(500, 200, 1, 'sine', .15); await mPausa(1.3); return 'v_fantasma'; }
+      const q = QM14[W14.sacchi], s = sacco14(), da = pc14(MD14[0], MD14[1] + .6 * (Math.sign(c14(13, -9)[1] - MD14[1]) || 1), .4), a2 = pc14(q[0], q[1]); sacchi14.add(s); W14.sacchi++;
+      await mAnim(.5, u => { s.position.lerpVectors(da, a2, u); s.position.y = Math.sin(u * Math.PI) * 1.4; }); s.position.y = 0; plop(); pezzi(a2.x, .4, a2.z, 8, 0xffffff, 2); tono(700 + W14.sacchi * 120, 900 + W14.sacchi * 120, .1, 'triangle', .15); return null; },
+    async fine() { POSTI14.ventoL = false; if (W14.sacchi >= 3) return null; const p = CONT.g.position; pane14.position.set(p.x + Math.sin(CONT.g.rotation.y) * .55, 1.2, p.z + Math.cos(CONT.g.rotation.y) * .55); pane14.visible = true; if (CONT.anima) CONT.anima('emote-no', true); segno14(CONT.g, 'triste', 2.6);
+      for (let k = 0; k < 6; k++) setTimeout(() => pezzi(p.x + (k % 2 ? .18 : -.18), 1.75, p.z + .3, 4, 0x5ac8ff, 1.2), k * 220); tono(400, 250, .9, 'triangle', .12); await mPausa(1.6); return 'v_piange'; },
+    async vinto() { tadaa(); if (CONT.anima) CONT.anima('jump', true); for (const [i, j] of QM14) pezzi(wx(i), .8, wx(j), 8, 0xffd23a, 2.5); await mPausa(1); return 3; } },
+  18: { blocchi: ['mucca', 'pulcino'], voce: FRASI_VAL.l18, sol: { n: 1, dentro: ['mucca', 'pulcino'] }, hat: true, evento: FRASI_VAL.n_piovi, iconaProva: icoProva('campana', 'pioggia'),
+    inizio() { return [{ t: 'quando_campana' }, { t: 'quando_pioggia' }]; },
+    aiuto() { const p = MNL.prog, sotto = h => { const o = []; for (let k = h + 1; k < p.length && !isQ(p[k].t); k++) o.push(p[k].t); return o; }, a = sotto(p.findIndex(x => x.t === 'quando_campana')), b = sotto(p.findIndex(x => x.t === 'quando_pioggia'));
+      if (a.length > 1 || b.length > 1 || (a[0] && a[0] !== 'mucca') || (b[0] && b[0] !== 'pulcino')) return 'rifai'; if (!a.length) return 'pal:mucca'; if (!b.length) return 'pal:pulcino'; return 'prova'; },
+    vista() { return { t: pc14(FD14[0] + 11.5, FD14[1] - 2 * IN14), off: new THREE.Vector3(0, 12, -14) }; },   /* la strada fuori dal recinto resta sopra la striscia dei blocchi */
+    async passo(t, a) { if (t === 'evt') { if (a.e === 'pioggia') pioggiaVia(); return evento14(a.e); }
+      const IN = IN14, nord = FD14[1] - 4 * IN;   /* la strada fuori dal recinto, dalla parte del portone */
+      if (t === 'mucca') { const o = ATT14.vacca; if (a.h === 'campana') { await vaVia14(o, [pc14(FD14[0] + 1.5, FD14[1] - .5 * IN), pc14(FD14[0], FD14[1]), pc14(FD14[0], FD14[1] + 1.1 * IN)], 3); await mAnim(.25, u => o.scale.setScalar(.62 * (1 - u))); o.visible = false; muu(); W14.vD = true; return null; }
+        /* sotto la pioggia la mucca va al pollaio e resta incastrata col sedere fuori */
+        if (!o.visible) { o.position.copy(pc14(FD14[0], FD14[1] + .4 * IN)); o.scale.setScalar(.62); o.visible = true; muu(); await mPausa(.3); }   /* entrata nella stalla con la campana, esce di nuovo: prima andava al pollaio invisibile (revisore grafico 01/12/2026) */
+        await vaVia14(o, [pc14(FD14[0] + 6, nord), pc14(PD14[0] - 2, nord), pc14(PD14[0] - 2, PD14[1] - .6 * IN), pc14(PD14[0], PD14[1] - .3 * IN), pc14(PD14[0], PD14[1] + .5 * IN)], 4.5);
+        bonk(); segno14(o, 'urto', 2.6); muu(); for (let k = 0; k < 4; k++) { await mAnim(.3, u => { o.rotation.z = Math.sin(u * Math.PI * 2) * .2; }); muu(); } o.rotation.z = 0; return 'v_incastrata'; }
+      if (t === 'pulcino') { const P = ATT14.pulcini; if (a.h === 'pioggia') { pio(); await Promise.all(P.map((o, k) => vaVia14(o, [pc14(PD14[0] + (k - 1) * .3, PD14[1] - .3 * IN), pc14(PD14[0], PD14[1] + 1.2 * IN)], 3.5 + k * .3))); P.forEach(o => o.visible = false); W14.pD = true; return null; }
+        pio(); await Promise.all(P.map((o, k) => vaVia14(o, [pc14(PD14[0] - 2.5 + k * .4, nord), pc14(FD14[0] + 1.5 + k * .4, nord), pc14(FD14[0] + (k - 1) * .5, FD14[1] - .3 * IN)], 6 + k * .4))); for (let k = 0; k < 3; k++) { pio(); P.forEach(o => { o.rotation.y += 2; }); await mPausa(.3); } return 'v_perso'; }
+      return 'v_fermo'; },
+    fine() { pioggiaVia(); return W14.vD && W14.pD ? null : 'v_fermo'; },
+    async vinto() { tadaa(); if (CONT.anima) CONT.anima('jump', true); pezzi(wx(FD14[0]), 1.4, wx(FD14[1]), 14, 0xffd23a, 3); pezzi(wx(PD14[0]), 1.4, wx(PD14[1]), 14, 0xffd23a, 3); await mPausa(1.2); return 3; } },
+  19: { blocchi: ['fieno', 'rip'], voce: FRASI_VAL.l19, sol: { n: 4, dentro: ['fieno'] },
+    aiuto() { return aiutoRip('fieno', 4) || 'prova'; },
+    vista() { return { t: v14(-13.9, -1), off: new THREE.Vector3(0, 9, -12) }; },
+    async passo(t) { if (t !== 'fieno') return 'v_testa'; const p0 = CONT.g.position.clone().setY(1.5), f = boxG(scene, .55, .3, .55, p0.x, p0.y, p0.z, fienoM14); f.raycast = () => {}; if (CONT.anima) CONT.anima('interact-right', true);
+      if (W14.fieno >= 4) { await mAnim(.8, u => { f.position.set(p0.x, 1.5 + Math.sin(u * Math.PI) * 4, p0.z); }); scene.remove(f); fienoTesta.position.set(p0.x, 2.3, p0.z); fienoTesta.visible = true; bonk(); segno14(CONT.g.position.clone().setY(2.8), 'fienotesta', 2.6); pezzi(p0.x, 2.3, p0.z, 14, 0xe8c25a, 3); if (CONT.anima) CONT.anima('emote-no', true); await mPausa(1); return 'v_testa'; }
+      const o = ATT14.vacche[W14.fieno], a2 = o.position.clone().add(new THREE.Vector3(Math.sin(o.rotation.y) * .9, .15, Math.cos(o.rotation.y) * .9)); W14.fieno++;
+      await mAnim(.55, u => { f.position.lerpVectors(p0, a2, u); f.position.y += Math.sin(u * Math.PI) * 2.4; f.rotation.y = u * 4; }); plop(); pezzi(a2.x, .4, a2.z, 8, 0xe8c25a, 2);
+      await mAnim(.5, u => o.scale.set(.62, .62 * (1 + Math.sin(u * Math.PI * 4) * .06), .62)); scene.remove(f); muu(); return null; },
+    async fine() { if (W14.fieno >= 4) return null; const o = ATT14.vacche[W14.fieno]; for (let k = 0; k < 2; k++) { await mAnim(.35, u => { o.position.y = Math.sin(u * Math.PI) * .5; }); muu(); pezzi(o.position.x, 1.3, o.position.z, 8, 0xd8382f, 2); } o.position.y = 0; return 'v_fame'; },
+    async vinto() { for (let k = 0; k < 4; k++) { const o = ATT14.vacche[k]; setTimeout(() => { pernacchia(); for (let q = 0; q < 5; q++) { const sp = sbuffo(.75, 0x4f8a1c, true); sp.scale.setScalar(.6); sp.position.copy(o.position).add(new THREE.Vector3(0, .8, 0)); scene.add(sp); let tt = 0; effetti.push(d => { tt += d; sp.position.y += d * 1.2; sp.scale.setScalar(.6 + tt * 1.4); sp.material.opacity = .75 * (1 - tt / 2.2); if (tt > 2.2) { scene.remove(sp); return false; } return true; }); } }, k * 380); }
+      await mPausa(1.8); if (CONT.anima) CONT.anima('emote-no', true); tadaa(); V14.quiz = true; salvaV14(); await mPausa(.8); return 3; } } });
+const mnMondoX13b = mnMondoX; mnMondoX = function (l) { mnMondoX13b(l); mondo14(l); };
+mondo14(W.l);
+/* dopo la vittoria: la mucca dopo, il cavallo, la lezione nuova, lo zaino, il quesito del fieno */
+const mnVintoX13b = mnVintoX; mnVintoX = function (l, prima) { mnVintoX13b(l, prima); if (l < 14) return; V14.ultima = l; salvaV14(); vAggSign();
+  if (!prima && (l === 14 || l === 15)) setTimeout(() => { if (!MNL.aperta) mnApri(l + 1); }, 700);
+  if (!prima && l === 16) setTimeout(() => { dilloVoce(FRASI_VAL.presta, 4000); const p = CAV.g ? CAV.g.position : null; if (p) mettiAnello(cella(p.x), cella(p.z), 2.6); }, 700);
+  if (!prima && l === 17) setTimeout(() => { dilloVoce(FRASI_VAL.nuovo, 3500); mettiAnello(VSIGN[0], VSIGN[1], 1.9); }, 700);
+  if (!prima && l === 18) { setTimeout(() => { if (!V14.zaino) { V14.zaino = true; salvaV14(); for (const s of ['fieno', 'staccionata', 'orto']) sblocca(s, true); dilloVoce(FRASI_VAL.zaino, 4500); } }, 700);
+    setTimeout(() => { if (!V14.quiz) { dilloVoce(FRASI_VAL.quesito, 4000); const p = fienoQ14.position; mettiAnello(cella(p.x), cella(p.z), 1.4); } }, 6500); }
+  if (l === 19) setTimeout(() => dilloVoce(FRASI_VAL.puzza, 4500), 900); };
+/* il gesto: un blocco fantasma vola dalla tavolozza al posto giusto, poi sparisce (bambino ignaro, settimana 13: «non si capisce che il blocco va trascinato dentro Ripeti») */
+let gestoT = 0, gestoN = 0, gestoA = null;
+function gesto14(t) { const src = smPal.querySelector(`.bl[data-t="${t}"]`); if (!src) return; const rip = MNL.prog.find(x => x.t === 'rip'); let dst = rip && t !== 'rip' && t !== 'asp' ? smFila.querySelector('.dentro') : null, dentro = !!dst;
+  if (!dst) dst = smFila.lastElementChild || smFila; const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect(); const g = src.cloneNode(true); g.classList.remove('aiuto', 'spento'); g.id = 'gesto14';
+  g.style.left = a.left + 'px'; g.style.top = a.top + 'px'; g.style.width = a.width + 'px'; g.style.height = a.height + 'px'; g.style.position = 'fixed'; document.body.appendChild(g);
+  const dx = (dentro ? b.left + 6 + (rip.in.length * (a.width + 5)) : b.right + 10) - a.left, dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  g.animate([{ transform: 'translate(0,0) scale(1)', opacity: .95 }, { transform: `translate(${dx}px,${dy - 40}px) scale(1.05)`, opacity: .95, offset: .45 }, { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: .95, offset: .65 }, { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: .9, offset: .85 }, { transform: `translate(${dx}px,${dy}px) scale(.6)`, opacity: 0 }], { duration: 2300, easing: 'ease-in-out' }).onfinish = () => g.remove(); }
+effetti.push(dt => { const a = MNL.aperta && !MNL.va && !tiroM && !MNL.tut && MNL.aiuto && MNL.aiuto.startsWith('pal:') ? MNL.aiuto : null;
+  if (a !== gestoA) { gestoA = a; gestoN = 0; gestoT = 0; } if (!a || gestoN >= 3) return true; gestoT += dt; if (gestoT > (gestoN ? 4.5 : 1.4)) { gestoT = 0; gestoN++; gesto14(a.slice(4)); } return true; });
+/* troppo o poco: la voce dice cosa cambiare e la cosa pulsa in rosso (il numero del Ripeti o i pallini dell'Aspetta) */
+function mnDiCosa() { setTimeout(() => { if (!MNL.aperta || MNL.va) return; const a = MNL.aiuto; let el = null, v = null;
+  if (a === 'piu' || a === 'meno') { el = smFila.querySelector('.rh .n'); v = MNL.lez >= 14 ? FRASI_VAL.numero : FRASI_FIX14.numero; } else if (a && a.startsWith('asp:')) { el = smFila.querySelector('.pal5'); v = FRASI_FIX14.pallini; }
+  if (!el) return; dilloVoce(v, 2500); el.classList.add('rosso14'); setTimeout(() => el.classList.remove('rosso14'), 3000); }, 900); }
+/* Lezione 9: le frecce gialle sopra l'oro da scavare e sopra i quadrati dei sacchi (utente, settimana 13: «4 blocchi d'oro, 4 quadrati, le frecce indicano dove») */
+/* il quarto quadrato dei sacchi della Lezione 9: c'erano solo tre quadrati per quattro blocchi d'oro (utente, settimana 13: «4 blocchi d'oro, 4 quadrati») */
+for (let k = slotMG.children.length; k < SLOTM.length; k++) { const [i, j] = SLOTM[k], p = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95).rotateX(-Math.PI / 2), matTagliata); p.position.set(wx(i), .06, wx(j)); p.raycast = () => {}; p.visible = false; slotMG.add(p); }
+mnMondo(W.l);
+/* la stalla, il mulino e il recinto davanti al personaggio diventano trasparenti, come gli alberi: dalla strada si vedono sempre personaggio, cartello, contadino e cavallo */
+const fermi14 = POSTI14.fermi || [], matF14 = [...new Set(fermi14.map(m => m.material))], rayF14 = new THREE.Raycaster(); let opF14 = 1;
+effetti.push(dt => { if (!fermi14.length || !omino.o) return true; let voluta = 1;
+  if (!MNL.aperta && cam.position.distanceTo(v14(0, -8)) < 90) { const testa = (STR.aperta ? carro.g.position : omino.pos).clone().setY(1.2), dir = testa.clone().sub(cam.position), l = dir.length(); rayF14.set(cam.position, dir.normalize()); rayF14.far = l; if (rayF14.intersectObjects(fermi14, false).length) voluta = .3; }
+  if (Math.abs(opF14 - voluta) > .01) { opF14 += (voluta - opF14) * Math.min(1, dt * 8); matF14.forEach(m => { m.transparent = opF14 < .99; m.opacity = opF14; m.depthWrite = opF14 > .95; }); } return true; });
+const frecce9 = [...Array(8)].map(() => { const m = new THREE.Mesh(new THREE.ConeGeometry(.32, .62, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffc300, toneMapped: false })); m.raycast = () => {}; m.visible = false; scene.add(m); return m; });
+effetti.push(() => { const on = W.l === 9 && MNL.aperta; frecce9.forEach((f, k) => { let vis = false, x = 0, y = 0, z = 0;
+    if (on && k < 4) { const m = oroFaccia[k]; vis = m.visible && !W.cavati.includes(k); x = m.position.x; y = 1.55; z = m.position.z + .3; }
+    if (on && k >= 4 && W.cavati.length) { const s = SLOTM[k - 4]; vis = !!s && sacchiG.children.length <= k - 4; if (s) { x = wx(s[0]); y = 1.05; z = wx(s[1]); } }
+    f.visible = false; f.userData.vis = vis; if (vis) f.position.set(x, y + .2 + Math.abs(Math.sin(tempo * 5 + k * .4)) * .3, z); });
+  /* le frecce vere, gialle col bordo scuro come quelle dei cartelli: i coni visti dall'alto sembravano rombi (revisore grafico 01/12/2026: «non si capisce che sono frecce») */
+  const r = renderer.domElement.getBoundingClientRect(); frecce9.forEach((f, k) => { const e = frecce9D[k]; if (!f.userData.vis) { e.style.display = 'none'; return; } vFr.copy(f.position).project(cam);
+    if (vFr.z > 1) { e.style.display = 'none'; return; } e.style.display = 'block'; e.style.left = (r.left + (vFr.x + 1) / 2 * r.width) + 'px'; e.style.top = (r.top + (1 - vFr.y) / 2 * r.height) + 'px'; }); return true; });
+const frecce9D = frecce9.map(() => { const e = document.createElement('div'); e.className = 'frecciaDom'; e.innerHTML = FRECCE_DOM[0].e.innerHTML.replace('width="48" height="60"', 'width="36" height="45"'); e.style.display = 'none'; document.body.appendChild(e); return e; });
+
+// ----- il cavallo: si prende dopo le tre mucche; clic e si sale, 3 volte più veloce con la polvere; il bottone 🐴 fa scendere e il cavallo torna da solo -----
+const CAV = { g: POSTI14.cavallo || null, su: false, torna: null, t: 0, uP: 0, uC: 0 };
+if (CAV.g) { scene.attach(CAV.g); CAV.home = CAV.g.position.clone(); CAV.homeR = CAV.g.rotation.y; CAV.casa = [cella(CAV.home.x), cella(CAV.home.z)];
+  CAV.g.traverse(o => { o.userData = { tipo: 'cavallo14' }; }); const pr = new THREE.Mesh(geo, matPresaC); pr.scale.set(1.3, 2.6, 2.4); pr.position.y = 1.3; pr.userData = { tipo: 'cavallo14' }; CAV.g.add(pr); }
+const scendiEl = document.createElement('div'); scendiEl.id = 'scendi14';
+scendiEl.innerHTML = '<svg viewBox="0 0 48 48"><path d="M10 30l4-12 8-4 6-6 2 4 6 2-2 5-6-1-2 8 4 12h-4l-4-9h-6l-2 9h-4z" fill="#2C2C2C"/><path d="M36 30v12M30 36l6 6 6-6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+document.body.appendChild(scendiEl);
+scendiEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); scendi14(); });
+scendiEl.addEventListener('pointerover', () => mostraEtichetta(scendiEl, FRASI_VALN.n_scendi)); scendiEl.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
+function sali14() { if (CAV.su || !CAV.g || !omino.o) return; CAV.su = true; CAV.torna = null; omino.cavallo = 1.38; omino.percorso = []; omino.dopo = null; omino.pos.set(CAV.g.position.x, 0, CAV.g.position.z); omino.giro = omino.giroVoluto = CAV.g.rotation.y;
+  anima('drive'); boing(); clop(); dilloVoce(FRASI_VAL.cavallo, 2500); scendiEl.style.display = 'flex'; window.gioco.registro.push('cavallo:su'); }
+function scendi14() { if (!CAV.su) return; CAV.su = false; omino.cavallo = 0; scendiEl.style.display = 'none'; etEl.style.display = 'none'; omino.percorso = []; const [ci, cj] = cellaOmino();
+  let [a, b] = [ci, cj]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (cammina(ci + di, cj + dj)) { a = ci + di; b = cj + dj; break; }
+  omino.saltone = { da: omino.pos.clone(), a: pc14(a, b), t: 0, dur: .6, alt: 1.6 }; animaV14('jump', true); torna14(); window.gioco.registro.push('cavallo:giu'); }
+function torna14() { const si = cella(CAV.g.position.x), sj = cella(CAV.g.position.z), p = trova(si, sj, CAV.casa[0], CAV.casa[1]);
+  CAV.torna = { pts: (p || [[CAV.casa[0], CAV.casa[1]]]).map(([i, j]) => pc14(i, j)), k: 0 }; CAV.torna.pts.push(CAV.home.clone()); }
+effetti.push(dt => { if (!CAV.g) return false; CAV.t += dt;
+  if (CAV.su && omino.o) { CAV.g.position.set(omino.pos.x, Math.max(0, omino.o.position.y - (omino.cavallo || 0)), omino.pos.z); CAV.g.rotation.y = omino.giro;
+    if (omino.percorso.length) { CAV.g.position.y += Math.abs(Math.sin(CAV.t * 13)) * .14; if (CAV.t - CAV.uP > .12) { CAV.uP = CAV.t; const q = sbuffo(.6, 0xd8c09a); q.position.set(omino.pos.x - Math.sin(omino.giro) * 1.1, .3, omino.pos.z - Math.cos(omino.giro) * 1.1); scene.add(q); let u = 0; effetti.push(d => { u += d; q.position.y += d * .5; q.scale.setScalar(.6 + u * 1.4); q.material.opacity = .6 * (1 - u / .9); if (u > .9) { scene.remove(q); return false; } return true; }); }   /* polvere morbida, non a cubetti (revisore grafico 01/12/2026, regola G13) */ if (CAV.t - CAV.uC > .26) { CAV.uC = CAV.t; clop(); } }
+    if (omino.az.drive && omino.ora !== omino.az.drive && !omino.saltone) animaV14('drive'); }
+  else if (CAV.torna) { const T = CAV.torna, meta = T.pts[T.k]; if (!meta) { CAV.torna = null; CAV.g.position.copy(CAV.home); CAV.g.rotation.y = CAV.homeR; return true; }
+    const d = meta.clone().sub(CAV.g.position); d.y = 0; const l = d.length(), v = 4.2 * dt; if (l <= v) { CAV.g.position.set(meta.x, 0, meta.z); T.k++; } else { CAV.g.position.addScaledVector(d, v / l); CAV.g.rotation.y = Math.atan2(d.x, d.z); }
+    CAV.g.position.y = Math.abs(Math.sin(CAV.t * 9)) * .12; if (CAV.t - CAV.uC > .35) { CAV.uC = CAV.t; clop(); } }
+  return true; });
+function clicCav14() { audio(); window.gioco.registro.push('cavallo'); if (CAV.su || CAV.torna) return 'cavallo14'; if (!vlFatta(16) && !/[?&]cavallo/.test(location.search)) { dilloVoce(FRASI_VAL.cavPrima, 3500); if (CONT && CONT.anima) CONT.anima('emote-no', true); return 'cavallo-chiuso'; }
+  const ci = cella(CAV.g.position.x), cj = cella(CAV.g.position.z), [oi, oj] = cellaOmino(); if (Math.hypot(oi - ci, oj - cj) < 3) { sali14(); return 'cavallo14'; }
+  const [a, b] = piuVicina(ci, cj + 1, oi, oj); vai(a, b, { tipo: 'cavallo14' }); return 'cavallo14'; }
+AZIONI.cavallo14 = () => sali14();
+
+// ----- il quesito del fieno (dopo la Lezione 15): il fieno che brilla fuori dal recinto -----
+const fienoQ14 = boxG(scene, .9, .7, .9, 0, .35, 0, new THREE.MeshLambertMaterial({ color: 0xe8c25a, emissive: 0x000000 })); fienoQ14.userData = { tipo: 'fieno14' }; fienoQ14.visible = false;
+if (POSTI14.g) { fienoQ14.position.copy(v14(-10.5, 2.2)).setY(.35); const pr = new THREE.Mesh(geo, matPresaC); pr.scale.set(1.8, 1.8, 1.8); pr.userData = { tipo: 'fieno14' }; fienoQ14.add(pr); }
+effetti.push(() => { const on = !!POSTI14.g && vlFatta(18) && !V14.quiz && !(MNL.aperta && MNL.lez === 19); fienoQ14.visible = on; if (on) { const k = .5 + .5 * Math.sin(tempo * 5); fienoQ14.material.emissive.setRGB(.45 * k, .35 * k, 0); fienoQ14.scale.setScalar(1 + .08 * k); } return true; });
+
+// ----- la puzza delle mucche (dopo il quesito): nuvola e mosche; 💪 forza e 🎨 colore da 1 a 5 nel pannello del contadino -----
+const COL_P14 = [0x4f8a1c, 0xc8d23a, 0x9a6a3a, 0x9b59d0, 0xff7ac8];
+const puzzaG = new THREE.Group(); scene.add(puzzaG);
+const nuvP = [...Array(12)].map(() => { const sp = sbuffo(.5, COL_P14[0], true); sp.raycast = () => {}; puzzaG.add(sp); return sp; });
+const mosche14 = new THREE.InstancedMesh(new THREE.BoxGeometry(.09, .07, .11), mt8(0x111111), 12); mosche14.raycast = () => {}; mosche14.frustumCulled = false; puzzaG.add(mosche14);
+let reazT14 = 0;
+effetti.push(dt => { puzzaG.visible = V14.quiz && !!POSTI14.g && !(MNL.aperta && MNL.lez === 19); if (!puzzaG.visible) return true; const vc = (POSTI14.vacche || []).filter(an => !an.morto && an.o.visible), f = V14.forza;
+  if (!vc.length) return true;
+  nuvP.forEach((sp, k) => { const an = vc[k % vc.length]; sp.visible = k < 2 + f * 2; const ph = tempo * .5 + k * 1.7; sp.position.set(an.pos.x + Math.sin(ph) * .8, 1 + ((tempo * .4 + k * .3) % 1.5), an.pos.z + Math.cos(ph) * .8); sp.scale.setScalar(.7 + f * .4); sp.material.color.setHex(COL_P14[V14.colore - 1]); sp.material.opacity = .22 + f * .08; });
+  mosche14.count = Math.min(12, f * 2 + 2); for (let k = 0; k < mosche14.count; k++) { const an = vc[k % vc.length], a = tempo * (4 + k * .5) + k; p14.set(an.pos.x + Math.cos(a) * .8, 1.3 + Math.sin(a * 1.7) * .3, an.pos.z + Math.sin(a) * .8); q14.identity(); m4P.compose(p14, q14, s14); mosche14.setMatrixAt(k, m4P); } mosche14.instanceMatrix.needsUpdate = true;
+  /* gli umani si tappano il naso e scappano in proporzione alla forza, mai esagerati; gli animali niente */
+  reazT14 += dt; if (reazT14 < 2.5) return true; reazT14 = 0; const r = 4 + f * 2;
+  if (f >= 3 && omino.o && !CAV.su && !omino.saltone && !STR.aperta && !MNL.aperta && omino.pos.distanceTo(REC14) < r) { animaV14('emote-no', true); setTimeout(() => { if (!omino.percorso.length && !omino.saltone) anima('idle'); }, 1100);
+    if (f >= 4) { const dx = omino.pos.x - REC14.x, dz = omino.pos.z - REC14.z, l = Math.hypot(dx, dz) || 1, pass = f === 5 ? 7 : 3, [oi, oj] = cellaOmino(), [a, b] = piuVicina(cella(omino.pos.x + dx / l * pass), cella(omino.pos.z + dz / l * pass), oi, oj); setTimeout(() => vai(a, b), 900); } }
+  if (f >= 3 && CONT && CONT.anima && !MNL.aperta && CONT.g.position.distanceTo(REC14) < r + 2) CONT.anima(f === 5 ? 'jump' : 'emote-no', true);
+  return true; });
+const pv14 = document.createElement('div'); pv14.id = 'pv14'; document.body.appendChild(pv14);
+function disegnaPv14() { pv14.innerHTML = `<div class="r"><div class="b" data-n="n_forza">💪</div><span class="p5">${[1, 2, 3, 4, 5].map(v => `<i data-k="forza" data-v="${v}" class="${v <= V14.forza ? 'on' : ''}"></i>`).join('')}</span></div>`
+  + `<div class="r"><div class="b" data-n="n_colore">🎨</div><span class="p5">${COL_P14.map((c, q) => `<i data-k="colore" data-v="${q + 1}" class="c${q + 1 === V14.colore ? ' on' : ''}" style="background:#${c.toString(16).padStart(6, '0')}"></i>`).join('')}</span></div><button class="x" data-n="n_chiudi">${SV13.chiudi}</button>`; }
+function apriPv14() { disegnaPv14(); pv14.style.display = 'flex'; window.gioco.registro.push('pannello-puzza'); }
+pv14.addEventListener('pointerdown', e => { e.stopPropagation(); const i = e.target.closest('.p5 i'); if (i) { V14[i.dataset.k] = +i.dataset.v; salvaV14(); tono(400 + +i.dataset.v * 90, 460 + +i.dataset.v * 90, .08, 'square', .12); if (i.dataset.k === 'forza' && +i.dataset.v >= 4) pernacchia(); disegnaPv14(); reazT14 = 2; return; }
+  if (e.target.closest('.x')) { pv14.style.display = 'none'; etEl.style.display = 'none'; } });
+pv14.addEventListener('pointerover', e => { const b = e.target.closest('[data-n]'); if (b) mostraEtichetta(b, FRASI_VAL[b.dataset.n] || FRASI_VUL[b.dataset.n]); });
+pv14.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
+
+// ----- la mucca palloncino (premio del quesito): si gonfia, vola e atterra sempre nel fieno con una pernacchia -----
+const FIENO_REC = POSTI14.g ? [[-16, -10], [-15, -9.2], [-16.6, -8.8]].map(([x, z]) => v14(x, z, .8)) : [];
+async function palloncino14(an) { if (an.pallone) return; an.pallone = true; window.gioco.registro.push('palloncino'); const o = an.o, s = an.s, cl = an.sorgente.clone(); cl.scale.setScalar(s); cl.position.copy(o.position); cl.rotation.y = o.rotation.y; cl.traverse(m => { m.raycast = () => {}; }); scene.add(cl); o.visible = false; muu();
+  tono(250, 900, .9, 'sine', .14); await anim(.9, u => cl.scale.set(s * (1 + u * 1.3), s * (1 + u * 1.6), s * (1 + u * 1.3)));   /* tonda come un palloncino */
+  const dest = FIENO_REC[Math.floor(Math.random() * FIENO_REC.length)], da = cl.position.clone();
+  /* filo e nodo rosso sotto la mucca: si capisce che è un palloncino che vola (revisore grafico 01/12/2026) */
+  const filo = new THREE.Group(); boxG(filo, .09, 2.2, .09, 0, -1.1, 0, mt8(0xf4f1e8)); boxG(filo, .34, .26, .34, 0, 0, 0, mt8(0xc8302a)); filo.traverse(m => { m.raycast = () => {}; }); scene.add(filo); const omb = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25, depthWrite: false })); omb.raycast = () => {}; scene.add(omb);
+  await anim(3.4, u => { cl.position.lerpVectors(da, dest, u); cl.position.y = da.y + (dest.y - da.y) * u + Math.sin(u * Math.PI) * 7; cl.rotation.z = Math.sin(u * 11) * .25; filo.position.copy(cl.position); filo.rotation.z = -cl.rotation.z * .6; omb.position.set(cl.position.x, .05, cl.position.z); omb.scale.setScalar(1.3 - Math.sin(u * Math.PI) * .6); });
+  scene.remove(filo); scene.remove(omb);
+  pernacchia(); pezzi(dest.x, 1, dest.z, 18, 0xe8c25a, 3); await anim(.35, u => cl.scale.set(s * (2.3 - 1.3 * u), s * (2.6 - 1.6 * u), s * (2.3 - 1.3 * u))); cl.rotation.z = 0;
+  scene.remove(cl); an.pos.set(dest.x + .9, 0, dest.z); o.visible = true; an.pallone = false; }
+
+// ----- la gallina: colpita 3 volte, arrivano 20 galline arrabbiate e ti inseguono -----
+let gallina14 = null; const galline = [];
+const cresta14 = o => { const c = new THREE.Mesh(new THREE.BoxGeometry(.12, .2, .3), mt8(0xd8382f)); c.position.set(0, 1.05, .08); o.add(c); return c; };
+if (POSTI14.g) animaliPronti.then(() => { const [gi, gj] = c14(-21, -2.5); nuovoAnimale('chick', gi, gj, .8).then(an => { gallina14 = an; an.casa = [gi, gj]; an.raggio = 2; an.attesa = 2; const c = cresta14(an.o); c.userData = { tipo: 'animale', a: animali.indexOf(an) }; }); });
+function galline14() { if (!gallina14) return; window.gioco.registro.push('galline'); dilloVoce(FRASI_VALN.galline, 2500);
+  for (let k = 0; k < 20; k++) setTimeout(() => { const [a, b] = liberaVicina(cella(gallina14.pos.x), cella(gallina14.pos.z), 4), c = nuovoAnimale('chick', a, b, .8, true, gallina14.sorgente); c.vita = 9; cresta14(c.o); galline.push(c); if (k % 4 === 0) coccode(); }, k * 90); }
+let gallT = 0;
+effetti.push(dt => { if (!galline.length) return true; gallT += dt; if (gallT < .4) return true; gallT = 0;
+  for (let k = galline.length - 1; k >= 0; k--) { const c = galline[k]; if (c.morto) { galline.splice(k, 1); continue; } if (!omino.o) continue; const d = c.pos.distanceTo(omino.pos);
+    if (d > 1.3) portaVia(c, cella(omino.pos.x), cella(omino.pos.z), CAV.su ? 9 : 5.2); else if (!omino.saltone && !CAV.su && !STR.aperta) { const dx = omino.pos.x - c.pos.x, dz = omino.pos.z - c.pos.z, l = Math.hypot(dx, dz) || 1, [a, b] = piuVicina(cella(omino.pos.x + dx / l * 2), cella(omino.pos.z + dz / l * 2), ...cellaOmino()); omino.saltone = { da: omino.pos.clone(), a: pc14(a, b), t: 0, dur: .45, alt: .9 }; coccode(); } }
+  return true; });
+
+// ----- il contadino cliccato, la campana, il cartello; i pulcini e le mucche si muovono un po' -----
+let ultC14 = -1;
+function clicCont14() { audio(); window.gioco.registro.push('contadino'); if (V14.quiz) apriPv14(); let k; do k = Math.floor(Math.random() * 3); while (k === ultC14); ultC14 = k; dilloVoce(FRASI_VAL['c' + (k + 1)], 3000); if (CONT.anima) { CONT.anima('emote-yes', true); setTimeout(() => CONT.anima('idle'), 1300); } return 'contadino'; }
+function clicValle14() { audio(); if (!valleAperta()) { nono(); return 'valle-chiusa'; } const l = vlProssima(); invito.visible = manina.visible = false; const [ci, cj] = cellaOmino();
+  if (Math.hypot(ci - VSIGN[0], cj - VSIGN[1]) < 9) { girati(wx(VSIGN[0]), wx(VSIGN[1])); mnApri(l); return 'cartello-valle'; } vai(VSIGN[0] + 1, VSIGN[1], { tipo: 'valle', l }); return 'cartello-valle'; }
+AZIONI.valle = d => { girati(wx(VSIGN[0]), wx(VSIGN[1])); anima('idle'); mnApri(d.l); };
+if (POSTI14.g) animaliPronti.then(() => setTimeout(() => { const [ri, rj] = c14(-13, -6), [pi, pj] = c14(-23, -2.5);
+  for (const an of POSTI14.vacche || []) { an.casa = [ri, rj]; an.raggio = 3; an.attesa = 3 + Math.random() * 4; }
+  for (const an of POSTI14.pulcini || []) { an.casa = [pi, pj]; an.raggio = 2; an.attesa = 1 + Math.random() * 3; } }, 4000));
+/* finite le lezioni della Valle, mucche e pulcini comprati al mercato vanno a vivere nel recinto e vicino al pollaio */
+let tMerc14 = 0;
+effetti.push(dt => { tMerc14 += dt; if (tMerc14 < 5) return true; tMerc14 = 0; if (!POSTI14.g || !vlFatta(18)) return true; const [ri, rj] = c14(-13, -6), [pi, pj] = c14(-23, -2.5);
+  for (const an of animali) { if (an.morto || an.casa14) continue; if (an.mucca) { an.casa14 = true; an.casa = [ri, rj]; an.raggio = 3; an.attesa = 0; } else if (an.segue) { an.casa14 = true; an.segue = false; an.casa = [pi, pj]; an.raggio = 2; an.attesa = 0; } }
+  return true; });
+// l'annuncio della Valle e l'invito vicino al cartello
+let tV14 = 0, invV14 = false;
+effetti.push(dt => { if (!POSTI14.g) return false; if (MNL.aperta || !valleAperta() || !omino.o || tut >= 0 || sceltaEl.style.display !== 'none' || LR.dentro || GR.dentro || STR.aperta) return true;
+  tV14 += dt; if (!V14.annuncio && tV14 > 25 && !VL14.some(vlFatta)) { V14.annuncio = true; salvaV14(); dilloVoce(FRASI_VALN.apre, 5000); return true; }
+  if (!invV14 && Math.hypot(omino.pos.x - wx(VSIGN[0]), omino.pos.z - wx(VSIGN[1])) < 30 && !VL14.every(vlFatta)) { invV14 = true; dilloVoce(FRASI_VAL.invito, 3500); mettiAnello(VSIGN[0], VSIGN[1], 1.9); }
+  return true; });
+/* dopo l'annuncio una freccia gialla a bordo schermo indica il cartello della Valle finché non si apre la Lezione 14
+   (bambino ignaro 01/12/2026: «un bambino di 6 anni non sa cos'è est… nessuna freccia, nessun indizio su dove sia la Valle») */
+const freccia14 = freccia8.cloneNode(true); document.body.appendChild(freccia14);
+effetti.push(() => { const vis = !!POSTI14.g && V14.annuncio && valleAperta() && !vlFatta(14) && !MNL.aperta && sceltaEl.style.display === 'none' && !STR.aperta && freccia8.style.display === 'none' && !LR.dentro && !GR.dentro;
+  if (!vis) { freccia14.style.display = 'none'; return true; }
+  const p = vSignG.position.clone().setY(1.5).project(cam), dentro = p.z < 1 && Math.abs(p.x) < .92 && Math.abs(p.y) < .9;
+  if (dentro) { freccia14.style.display = 'none'; return true; }
+  let x = p.x, y = p.y; if (p.z > 1) { x = -x; y = -y; } const m = Math.max(Math.abs(x) / .9, y > 0 ? y / .82 : -y / gSotto(), 1e-6); x /= m; y /= m;
+  freccia14.style.display = 'block'; freccia14.style.left = ((x + 1) / 2 * innerWidth) + 'px'; freccia14.style.top = ((1 - y) / 2 * innerHeight) + 'px'; freccia14.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(-y, x)}rad)`; return true; });
+// i nomi dei blocchi della Valle e del bottone del Quando, con la voce del contadino
+smEl.addEventListener('pointerover', e => { const b = e.target.closest('.prova'); if (b && MNL.aperta && LZM[MNL.lez] && LZM[MNL.lez].evento) mostraEtichetta(b, LZM[MNL.lez].evento); });
+smEl.addEventListener('contextmenu', e => { const b = e.target.closest('.bl'); if (!b || !NOMI_V14.has(b.dataset.t)) return; e.preventDefault(); e.stopImmediatePropagation(); const t = NOMI_M[b.dataset.t]; mostraEtichetta(b, t); parla(t, 'contadino'); }, true);
+const clicVecchio14 = clic;
+clic = function (x, y) { if (LR.dentro || GR.dentro || MNL.aperta) return clicVecchio14(x, y);
+  if (!STR.aperta && tut < 0 && !piazzando) { const h = colpo(x, y), o = h && h.object, t = o && o.userData.tipo;
+    if (t === 'cartelloV') return clicValle14(); if (t === 'contadino' && CONT) return clicCont14(); if (t === 'cavallo14' && CAV.g) return clicCav14(); if (t === 'campana14') { audio(); din14(); return 'campana14'; }
+    if (t === 'fieno14' && fienoQ14.visible) { audio(); mnApri(19); return 'fieno14'; }
+    if (t === 'animale') { const an = animali[o.userData.a];
+      if (an && V14.quiz && (POSTI14.vacche || []).includes(an)) { audio(); palloncino14(an); return 'palloncino'; }
+      if (an && an === gallina14 && vlFatta(18)) { const r = clicVecchio14(x, y); if (an.colpi && an.colpi % 3 === 0) galline14(); return r; } } }
+  return clicVecchio14(x, y); };
+window.gioco.clic = clic;
+Object.assign(window.gioco, { s14: { V14, W14, CAV, CONT, ATT14, LIV14, ST14, D14, FD14, MD14, PD14, QM14, VSIGN, vlProssima, valleAperta, vAggSign, sali14, scendi14, din14, galline14, palloncino14, apriPv14, mondo14, fienoQ14, vSignG, aloneM14, aloneV14, frecce9, LZM } });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
-  const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', lava: '#ffd8b8', piccone: '#efe2d0' };
+  const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', lava: '#ffd8b8', fieno: '#fff1c4', staccionata: '#f0dcc0', orto: '#e6dccb', piccone: '#efe2d0' };
   let c = '';
   if (U === 'A') c = `#zaino{background:rgba(44,44,44,.55)}#zaino .slot{background:#F4F5E4;border-color:#d8d8c8}#zaino .slot:hover{background:#fff}#zaino .slot.sel{background:#fff;border-color:#FFC300}#zaino img{width:52px;height:52px}`;
   if (U === 'B') c = `#zaino{background:rgba(255,255,255,.35);backdrop-filter:blur(2px)}#zaino .slot{width:66px;height:66px;border:4px solid #fff;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:transform .12s}#zaino .slot.sel{border-color:#FFC300;transform:translateY(-6px) scale(1.12);box-shadow:0 8px 0 rgba(0,0,0,.3)}#zaino img{width:52px;height:52px}`;
