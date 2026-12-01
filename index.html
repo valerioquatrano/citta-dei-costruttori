@@ -4040,8 +4040,12 @@ if (VALLE14) { const [v0, w0, v1, w1, verso] = VALLE14, ci = (v0 + v1) / 2, cj =
   for (const s2 of [-1, 1]) { const f = boxG(S, 5.2, .35, 7.2, s2 * 2.2, 4.9, 0, tetto); f.rotation.z = -s2 * .62; }
   boxG(S, 8.4, .25, .2, 0, 3.95, 3.25, bianco); for (const x of [-4.15, 4.15]) boxG(S, .25, 3.6, .25, x, 2.1, 3.25, bianco);
   for (const zz of [3.05, -3.05]) [4.3, 4.7, 5.1, 5.5, 5.9].forEach(yt => boxG(S, 2 * (6.26 - yt) / .717 - .1, .4, .3, 0, yt - .2, zz, rosso));
-  boxG(S, 3.4, 2.9, .15, 0, 1.75, 3.25, legno); boxG(S, .2, 2.9, .2, 0, 1.75, 3.35, bianco);
-  for (const r of [-1, 1]) { const x2 = boxG(S, .18, 3.9, .12, 0, 1.75, 3.36, bianco); x2.rotation.z = r * .86; }
+  /* il portone a due ante, ognuna con la sua X bianca: si apre quando arriva un animale (utente 01/12/2026: «la porta della stalla non si apre») */
+  const anta14 = (lato, w, h, y, z, verso, croce) => { const cer = new THREE.Group(); cer.position.set(lato * w, y, z); S.add(cer); const a = new THREE.Group(); a.position.x = -lato * w / 2; cer.add(a);
+    boxG(a, w - .04, h, .15, 0, 0, 0, legno); boxG(a, w, .18, .2, 0, h / 2 - .09, verso * .05, bianco); boxG(a, w, .18, .2, 0, -h / 2 + .09, verso * .05, bianco); boxG(a, .14, h, .2, -lato * (w / 2 - .07), 0, verso * .05, bianco);
+    if (croce) for (const r of [-1, 1]) { const x2 = boxG(a, .14, Math.hypot(w, h) - .3, .1, 0, 0, verso * .1, bianco); x2.rotation.z = r * Math.atan2(w, h); }
+    fondi14(a, new Set()); cer.userData.lato = lato; cer.userData.verso = verso; return cer; };   /* un pezzo per materiale: pesa poco (misura-peso.py) */
+  const porte14 = [[anta14(-1, 1.7, 2.9, 1.75, 3.25, 1, true), anta14(1, 1.7, 2.9, 1.75, 3.25, 1, true)]];
   boxG(S, 1.4, 1.0, .15, 0, 4.4, 3.28, mt8(0x2a2016)); boxG(S, 1.2, .5, .2, 0, 4.15, 3.32, fieno);
   const camp = new THREE.Group(); camp.position.set(0, 5.9, 1.2); S.add(camp); for (const [a, c] of [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6]]) boxG(camp, .2, 1.4, .2, a, .7, c, bianco);
   [[1.9, .25, 1.5], [1.4, .3, 1.75], [.9, .3, 2.0], [.45, .3, 2.25]].forEach(([w, h, y]) => boxG(camp, w, h, w, 0, y, 0, tetto));
@@ -4079,9 +4083,10 @@ if (VALLE14) { const [v0, w0, v1, w1, verso] = VALLE14, ci = (v0 + v1) / 2, cj =
   const PO = new THREE.Group(); PO.position.set(-22.5, 0, -6); g.add(PO); boxG(PO, 2.4, 1.4, 1.8, 0, 1.1, 0, mt8(0xf2c84b)); for (const [a, c] of [[-1, -.7], [1, -.7], [-1, .7], [1, .7]]) boxG(PO, .15, .5, .15, a, .25, c, legno);
   for (const s2 of [-1, 1]) { const f = boxG(PO, 1.5, .15, 2.1, s2 * .65, 2.05, 0, tetto); f.rotation.z = -s2 * .55; } boxG(PO, .5, .5, .1, 0, 1.0, .92, mt8(0x2a2016)); const ra = boxG(PO, .5, .08, 1.2, 0, .45, 1.3, legno); ra.rotation.x = .5; boxG(PO, .5, .45, .5, 1.8, .22, .9, mt8(0x9aa3ad)); boxG(PO, .55, .08, .55, 1.8, .46, .9, mt8(0x6e7882)); boxG(PO, .9, .25, .6, -1.9, .12, .8, fieno);
   /* la porta di dietro della stalla, verso i campi: ci entrano le mucche delle lezioni */
-  boxG(S, 2.6, 2.5, .15, 0, 1.55, -3.25, legno); boxG(S, 3, .22, .2, 0, 2.9, -3.3, bianco); for (const x of [-1.4, 1.4]) boxG(S, .2, 2.8, .2, x, 1.45, -3.3, bianco); boxG(S, .14, 2.5, .06, 0, 1.55, -3.34, bianco);
+  boxG(S, 3, .22, .2, 0, 2.9, -3.3, bianco); for (const x of [-1.4, 1.4]) boxG(S, .2, 2.8, .2, x, 1.45, -3.3, bianco);
+  porte14.push([anta14(-1, 1.3, 2.5, 1.55, -3.25, -1, false), anta14(1, 1.3, 2.5, 1.55, -3.25, -1, false)]); POSTI14.porte = porte14;
   /* i pezzi fermi uniti, uno per materiale: la Valle da lontano non rallenta il gioco (misura-peso.py) */
-  fondi14(cav, new Set([coda])); fondi14(pale, new Set()); POSTI14.fermi = fondi14(g, new Set([campana, pale, cav]));
+  fondi14(cav, new Set([coda])); fondi14(pale, new Set()); POSTI14.fermi = fondi14(g, new Set([campana, pale, cav, ...porte14.flat()]));
   g.updateMatrixWorld(true); const inMondo = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(g.matrixWorld); return [cella(v.x), cella(v.z)]; };
   POSTI14.mondo = { stalla: inMondo(0, -7), cavallo: inMondo(5.6, -1.6), recinto: inMondo(-13, -6), pollaio: inMondo(-22.5, -6), mulino: inMondo(13, -8), campi: inMondo(0, -20), strada: inMondo(0, finoStrada) };
   animaliPronti.then(() => { const [ri, rj] = inMondo(-13, -6); gla.loadAsync(A + 'animali/animal-cow.glb').then(gl => { macchieMucca(gl.scene); for (let k = 0; k < 3; k++) { const an = nuovoAnimale('cow', ri - 2 + k * 2, rj + (k % 2), .62, false, gl.scene); an.vel = 0; an.attesa = 1e9; (POSTI14.vacche ||= []).push(an); } });
@@ -4434,6 +4439,13 @@ const DOVE14 = { 14: pc14(ST14[0], ST14[1], 1), 15: pc14(ST14[0], ST14[1], 1), 1
 function mnDove(l) { return l >= 14 && DOVE14[l] ? DOVE14[l].clone() : new THREE.Vector3(wx(MTI), 1, wx(MJV)); }
 const W14 = { l: null, c: [0, 0], dentro: false, sacchi: 0, fieno: 0, vD: false, pD: false };
 const ATT14 = { vacca: null, vacche: [], pulcini: [] };
+/* le porte della stalla si aprono verso fuori quando un animale delle lezioni arriva davanti, poi si richiudono */
+const vP14 = new THREE.Vector3(), vA14 = new THREE.Vector3();
+effetti.push(dt => { const P = POSTI14.porte; if (!P) return false; const an = [ATT14.vacca, ...ATT14.vacche, ...ATT14.pulcini].filter(o => o && o.visible);
+  for (const coppia of P) { coppia[0].getWorldPosition(vP14); coppia[1].getWorldPosition(vA14); vP14.add(vA14).multiplyScalar(.5); vP14.y = 0;
+    const apri = an.some(o => Math.hypot(o.position.x - vP14.x, o.position.z - vP14.z) < 3.2);
+    for (const cer of coppia) { const voluta = apri ? cer.userData.lato * cer.userData.verso * 1.75 : 0; const r = cer.rotation.y + (voluta - cer.rotation.y) * Math.min(1, dt * 5); if (Math.abs(r - cer.rotation.y) > 1e-4) { if (apri && Math.abs(cer.rotation.y) < .05) tono(180, 140, .25, 'square', .05); cer.rotation.y = r; } } }
+  return true; });
 if (POSTI14.g) { gla.loadAsync(A + 'animali/animal-cow.glb').then(gl => { macchieMucca(gl.scene); const b = gl.scene; const fai = () => { const o = b.clone(); o.scale.setScalar(.62); o.visible = false; o.traverse(m => { m.raycast = () => {}; }); scene.add(o); return o; };
     ATT14.vacca = fai(); for (let k = 0; k < 4; k++) ATT14.vacche.push(fai()); mondo14(W.l); });
   gla.loadAsync(A + 'animali/animal-chick.glb').then(gl => { for (let k = 0; k < 3; k++) { const o = gl.scene.clone(); o.scale.setScalar(.45); o.visible = false; o.traverse(m => { m.raycast = () => {}; }); scene.add(o); ATT14.pulcini.push(o); } mondo14(W.l); }); }
