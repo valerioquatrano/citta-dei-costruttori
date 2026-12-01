@@ -96,7 +96,18 @@
 "Clic! Il lucchetto è aperto. Cosa succede se tiri la leva?": "e-3931701c6a.mp3",
 "Uuuh! Niente gravità! Volano tutti!": "e-cab33ca8e9.mp3",
 "Tocca chi vola: fa la capriola!": "e-93d4853584.mp3",
-"Tutti giù!": "e-2eb6fea6f9.mp3"
+"Tutti giù!": "e-2eb6fea6f9.mp3",
+"Il vulcano brontola!": "e-b29926d6b2.mp3",
+"Pietre di lava! Raccoglile!": "e-5dc9198009.mp3",
+"Hai il blocco di lava! Costruisci con la lava!": "e-bc41288bf4.mp3",
+"Lo stregone ha perso il bastone! Clicca il bastone che brilla.": "e-dde8027577.mp3",
+"Adesso il vulcano lo comandi tu! Clicca lo stregone.": "e-59d5817b98.mp3",
+"Che vista da quassù!": "e-ad44788cd7.mp3",
+"Ripeti sempre": "e-b56aababc6.mp3",
+"Il vulcano erutta": "e-a8e8650234.mp3",
+"Lo stregone fa il rito": "e-0afe4ea479.mp3",
+"Chiudi": "e-827f00b903.mp3",
+"Primo! Hai vinto la gara!": "e-3844d25b0f.mp3"
 },
 "mercante": {
 "Grazie! Una moneta per il pesce.": "e-2bc3315856.mp3",
@@ -205,7 +216,16 @@
 "Posa un binario": "f4de1c8a8d.mp3",
 "Scava": "e-35685816d2.mp3",
 "Più": "e-93e1de4cb7.mp3",
-"Meno": "e-bd9454b3c8.mp3"
+"Meno": "e-bd9454b3c8.mp3",
+"Porta il minatore in cima con la funivia! Conta i piloni.": "e-ae8d324a46.mp3",
+"Porta il carrello su alla miniera. Attento alla frana!": "e-f8a8a1739b.mp3",
+"La gara dei carrelli! Arriva primo nel fieno!": "e-7cf29ac44f.mp3",
+"Aspetta che passino i sassi!": "e-94fefe4295.mp3",
+"Troppo lento! Aspetta di meno.": "e-ffd82d4276.mp3",
+"Brrr! Sono diventato un pupazzo di neve!": "e-12f97087a7.mp3",
+"Aiuto! Soffro di vertigini!": "e-59fe5f1c65.mp3",
+"Aspetta": "e-528d5f165c.mp3",
+"Giù": "e-12329247db.mp3"
 },
 "cittadino0": {
 "Aiuto! Scappo!": "e-3a4e95b5ba.mp3",
@@ -528,5 +548,16 @@
 "Ti prendo anche quassù!": "e-c6f5c3af1c.mp3",
 "Scimmiaccia, anche in aria mi dai fastidio!": "e-c96222dfde.mp3",
 "Anche volando ti sistemo!": "e-96c132268e.mp3"
+},
+"stregone": {
+"Abracadabra!": "e-6c90c0939f.mp3",
+"Portami al mio bastone! Attento alla lava!": "e-c8ab8b4a4e.mp3",
+"Scotta! Aspetta che finisca la lava!": "e-d495845fcf.mp3",
+"Spiriti del vulcano, ascoltatemi!": "e-57f3d3118e.mp3",
+"Ops! La pozione mi è scoppiata in faccia!": "e-1c2f62ee81.mp3",
+"Coff coff! Che puzza!": "e-4ce4bbb1fa.mp3",
+"Dov’è il mio bastone?": "e-1d54c0de61.mp3",
+"Il mio bastone! Grazie, costruttore!": "e-3e221849b1.mp3",
+"Il mio pipistrello! Torna qui!": "e-53334c7a54.mp3"
 }
 }
