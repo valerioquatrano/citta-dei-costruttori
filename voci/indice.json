@@ -147,7 +147,15 @@
 "Apri la porta": "e-8f1fd38eb4.mp3",
 "Torre": "e-38b56d3bcc.mp3",
 "La regola del guardiano": "e-7389331074.mp3",
-"Chi arriva": "e-5595553984.mp3"
+"Chi arriva": "e-5595553984.mp3",
+"Il guardiano ha un nuovo lavoro! Segui la freccia gialla.": "e-13db0b044b.mp3",
+"Tronco": "e-32f0090149.mp3",
+"Il fossato": "e-a9a02cf552.mp3",
+"Piatto della bilancia": "e-1f0c715724.mp3",
+"Bilancia": "e-b2089c948d.mp3",
+"Pezzo di scudo": "e-05b57ef523.mp3",
+"Metà dello scudo": "e-29381f540f.mp3",
+"Lo specchio": "e-dd3ee1bce3.mp3"
 },
 "mercante": {
 "Grazie! Una moneta per il pesce.": "e-2bc3315856.mp3",
@@ -714,6 +722,23 @@
 "Chiudete la porta! Torte, tirate le torte!": "e-7af2e4e6a1.mp3",
 "Evviva! Hanno rubato solo tre monete, e adesso te le restituisco!": "e-8bf284f230.mp3",
 "Bravissimo! Hai difeso le mura!": "e-e1550b521f.mp3",
-"Le mura sono pronte! Cliccami quando vuoi.": "e-86a3dbb32f.mp3"
+"Le mura sono pronte! Cliccami quando vuoi.": "e-86a3dbb32f.mp3",
+"Il ponte levatoio è bloccato! Aiutami a sistemarlo!": "e-b1b8d3cc47.mp3",
+"Il fossato è largo! Quale tronco arriva all’altra riva?": "e-317556ee72.mp3",
+"Un altro fossato! Quale tronco arriva all’altra riva?": "e-42aebd3235.mp3",
+"Questo è larghissimo! Quale tronco arriva?": "e-93d427aee7.mp3",
+"Splash! Il tronco è caduto nell’acqua!": "e-b2fcc98c0f.mp3",
+"Le catene tirano il ponte! Quale lato pesa di più?": "e-db2e236e7a.mp3",
+"Guarda bene! Quale lato pesa di più?": "e-32b9efad67.mp3",
+"Quasi uguali! Quale lato pesa di più?": "e-9416a4ebb9.mp3",
+"Ops! Quel lato è più leggero!": "e-a70dcf7573.mp3",
+"Lo scudo si è rotto! Quale pezzo lo completa?": "e-a60da35e4e.mp3",
+"Un altro scudo! Quale pezzo lo completa?": "e-15de0187c6.mp3",
+"Questo è più grande! Quale pezzo lo completa?": "e-c239e7b119.mp3",
+"Ops! Quel pezzo non combacia!": "e-6f2e82d6f3.mp3",
+"Il ponte funziona! Bravissimo!": "e-3660a394d8.mp3",
+"Attenzione! Arrivano i goblin! Alza il ponte!": "e-8b06ac229b.mp3",
+"La catapulta guarda sempre dove arrivano!": "e-7c5e4e14bb.mp3",
+"Evviva! Il ponte ha fermato i goblin!": "e-b8462b1c62.mp3"
 }
 }
