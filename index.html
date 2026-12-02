@@ -1909,17 +1909,17 @@ let pesoT0 = false;
 function pesoNuovi() { if (!pesoT0) { pesoT0 = true; pesoTerreno(); } scene.traverse(o => { if (!o.isMesh || pesoVisti.has(o)) return; pesoVisti.add(o);
   const gp = o.geometry.parameters, cubo1 = o.geometry === geo || (o.geometry.type === 'BoxGeometry' && gp.width === 1 && gp.height === 1 && gp.depth === 1 && gp.widthSegments === 1 && gp.heightSegments === 1 && gp.depthSegments === 1 && o.geometry.groups.length === 6);
   if (cubo1 && Array.isArray(o.material) && o.material.length === 6) o.geometry = geoUnita(o.material, o.isInstancedMesh && ['prato', 'acqua', 'mare'].includes(o.userData.tipo));
-  if (o.isInstancedMesh && o.parent === scene && o.count) { if (!o.boundingSphere) o.computeBoundingSphere(); let mx = 0;
+  if (o.isInstancedMesh && o.parent === scene && o.count && !o.userData.lontano) { if (!o.boundingSphere) o.computeBoundingSphere(); let mx = 0;
     for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, pesoM4); pesoM4.decompose(pesoV, pesoQ, pesoS); mx = Math.max(mx, pesoS.x, pesoS.y, pesoS.z); }
     pesoLotti.push({ o, piccolo: mx <= .7 }); } }); }
 const pesoM4 = new THREE.Matrix4();
 function pesoDistanze() { const f = scene.fog.far; for (let n = pesoLotti.length - 1; n >= 0; n--) { const l = pesoLotti[n]; if (l.o.parent !== scene) { pesoLotti.splice(n, 1); continue; }
   const s = l.o.boundingSphere, d = cam.position.distanceTo(pesoV.copy(s.center).applyMatrix4(l.o.matrixWorld)) - s.radius;
-  l.o.visible = d < (l.piccolo ? Math.min(f, 80) : f); } }   // oltre la nebbia non si vede niente: non si disegna
+  l.o.visible = d < (l.piccolo ? Math.min(f, 50) : f); } }   // oltre la nebbia non si vede niente: non si disegna
 let pesoF = 0;
 function ciclo() { const dt = Math.min(orol.getDelta(), .05); tempo += dt;
   if (pesoF++ % 60 === 0) pesoNuovi(); if (pesoF % 6 === 0) pesoDistanze();
-  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = cam.position.distanceTo(controls.target) < 60 || pesoF % 3 === 0;   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su tre
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = cam.position.distanceTo(controls.target) < 60 || pesoF % 6 === 0;   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su 6; prima 1 su 3 tre
   if (omino.o) {
     if (omino.saltone) { const s = omino.saltone; s.t += dt; const u = Math.min(1, s.t / (s.dur || .9)); omino.pos.lerpVectors(s.da, s.a, u); omino.o.position.y = Math.sin(u * Math.PI) * (s.alt === undefined ? 4.5 : s.alt);
       if (u >= 1) { omino.saltone = null; omino.o.position.y = 0; anima('idle'); suona('sfx_bump', .3, 1.2); if (s.fine) s.fine(); } }
@@ -5743,7 +5743,135 @@ effetti.push(dt => { if (!bSbloccata() || bTutte() || !(MU.fatte[25] || /[?&]pon
   if (!invB && d < 25) { invB = true; if (!B17.annuncio) { B17.annuncio = true; salvaB(); } dilloVoce(FRASI_P17.invito, 3500, 'guardiano'); const g = muGuardia.g.position; mettiAnello(GI, GJ); invito.position.set(g.x, .03, g.z); manina.position.x = g.x; manina.position.z = g.z; manina.userData.su = 2.1; }
   if (invB && d > 45) invB = false; return true; });
 { const lvV = window.levaImpegnata; window.levaImpegnata = () => (lvV && lvV()) || B17.aperta || (bSbloccata() && !bTutte() && !!omino.o && Math.hypot(omino.pos.x - muGuardia.g.position.x, omino.pos.z - muGuardia.g.position.z) < 25); }
+// il castello si vede anche da lontano (utente 02/12/2026: «è apparso solamente quando mi avvicino, non si vede normalmente»): copie dei soli blocchi grandi (collina, mura, torri, fossato; stessi dati, un disegno ciascuna), nascoste quando c'è il castello vero
+const muLont = muG.children.filter(c => c.isInstancedMesh).slice(0, 3).map(im => { const c = new THREE.InstancedMesh(im.geometry, im.material, im.count); c.instanceMatrix = im.instanceMatrix; if (im.instanceColor) c.instanceColor = im.instanceColor; c.position.copy(muG.position); c.raycast = () => {}; c.castShadow = c.receiveShadow = false; c.userData = { lontano: true }; c.computeBoundingSphere(); scene.add(c); return c; });
+effetti.push(() => { for (const c of muLont) c.visible = !muG.visible; return true; });
 Object.assign(window.gioco, { ponte: { B17, bApri, bChiudi, bScegli, bAssedio, bPonteA, bPosa, bPonte, bTutte, bSbloccata, LV26, LV27, LV28, BP_ALTO, BP_BASSO } });
+
+// ---------- settimana 18 (T083): la prima notte (utente 01/12/2026: «scelgo B e A»; campo «dove vuoi tu» 02/12/2026); tre lezioni di logica nuove (l29 che cosa viene dopo «ordine nel tempo», l30 una lanterna per ogni tenda «uno a uno», l31 di chi è l’ombra «forma») e le lucciole che volano per sempre (blocco ♾️ Per sempre) ----------
+// Si apre dopo la l28 (ponte finito); ?notte la apre subito. Il campo con le tende e il falò sta sul bordo ovest del bosco: più ci si avvicina, più viene sera (cielo blu scuro, stelle, luna). Frasi: FRASI_N18 (campeggiatrice, voce sua), FRASI_N18N (narratore) in strumenti/voci.py.
+const FRASI_N18 = { invito: 'Vieni al campo! Stasera è la prima notte!', presto: 'Il campo è ancora chiuso! Aiuta prima il guardiano del ponte.',
+  d1: 'Cala la sera! Che cosa viene dopo?', d2: 'Guarda bene! Che cosa viene dopo?', d3: 'Il cielo cambia! Che cosa viene dopo?', dopo: 'Ops! Quello non viene dopo!',
+  l1: 'Che buio! Una lanterna per ogni tenda!', l2: 'Altre tende! Quante lanterne ne mancano?', l3: 'Tante tende! Quante lanterne ne mancano?', conta: 'Ops! Conta ancora le tende vuote!',
+  o1: 'Un’ombra misteriosa! Di chi è?', o2: 'Un’altra ombra! Di chi è?', o3: 'Questa è difficile! Di chi è l’ombra?', ombra: 'Ops! Quell’ombra è diversa!',
+  fine: 'Che bella notte! Bravissimo!', per: 'Le lucciole volano per sempre!' };
+const FRASI_N18N = { apre: 'Al campo c’è un nuovo lavoro! Segui la freccia gialla.', n_cielo: 'Il cielo', n_tenda: 'Tenda', n_lanterna: 'Lanterna', n_ombra: 'Ombra', n_figura: 'Figura', n_vuota: 'Posto vuoto' };
+for (const v of [...Object.values(FRASI_N18), ...Object.values(FRASI_N18N)]) FRASI_G16_TUTTE.add(v);
+const N18 = Object.assign({ annuncio: false, liv: { 29: 1, 30: 1, 31: 1 }, fatte: {}, ult: 0, luci: 0 }, (() => { try { return JSON.parse(localStorage.getItem('citta-s18')) || {}; } catch (e) { return {}; } })());
+const salvaN = () => { try { const { aperta, va, ...s } = N18; localStorage.setItem('citta-s18', JSON.stringify(s)); } catch (e) {} };
+N18.aperta = false; N18.va = false; N18.l = 0; N18.err = 0; N18.giu = -1; N18.sc = [];
+const nSbloccata = () => bTutte() || /[?&]notte/.test(location.search), nTutte = () => !!(N18.fatte[29] && N18.fatte[30] && N18.fatte[31]);
+// il campo: bordo ovest del bosco, in uno spazio libero lontano da strada, case e montagna
+const CNI = 84, CNJ = -52, CNX = wx(CNI), CNZ = wx(CNJ);
+const nG = new THREE.Group(); nG.position.set(CNX, 0, CNZ); scene.add(nG);
+const nTende = [[-5, -2, 0xd8382f], [-1.5, -6, 0x3b8fe0], [3.5, -5, 0xffc300]], nLampade = [], nFiamme = new THREE.Group();
+function nGlowTex() { if (nGlowTex.t) return nGlowTex.t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return nGlowTex.t = new THREE.CanvasTexture(c); }
+{ const sabbia = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, .1, 24), mt8(0xc9a96a)); sabbia.position.y = .05; sabbia.receiveShadow = true; sabbia.raycast = () => {}; nG.add(sabbia);
+  const pietra = mt8(0x8a8f95); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box8(nG, .5, .4, .5, Math.cos(a) * 1.2, .25, Math.sin(a) * 1.2, pietra); }
+  const legno = mt8(0x5a3a22); box8(nG, 1.9, .3, .3, 0, .3, 0, legno).rotation.y = .5; box8(nG, 1.9, .3, .3, 0, .3, 0, legno).rotation.y = -.7;
+  nG.add(nFiamme); nFiamme.position.y = .45; [[.9, 1.1, 0xff7a1a], [.6, 1.5, 0xffb020], [.35, 1.9, 0xffe27a]].forEach(([w, h, c], k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ color: c })); m.position.y = h / 2; m.rotation.y = k * .6; m.raycast = () => {}; nFiamme.add(m); });
+  nTende.forEach(([x, z, col], k) => { const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = Math.atan2(-x, -z); nG.add(t); const m = mt8(col);
+    { const cono = new THREE.Mesh(new THREE.ConeGeometry(2.3, 2.6, 4), m); cono.rotation.y = Math.PI / 4; cono.position.y = 1.3; cono.castShadow = true; t.add(cono); } box8(t, 1.0, 1.3, .08, 0, .66, 1.12, mt8(0x2a2230)); box8(t, .2, .3, .2, 0, 2.7, 0, mt8(0xffffff));
+    const d = Math.hypot(x, z), ux = -x / d, uz = -z / d, lx = x + ux * 2.4 - uz * 1.5, lz = z + uz * 2.4 + ux * 1.5, g = new THREE.Group(); g.position.set(lx, 0, lz); nG.add(g);
+    box8(g, .12, 1.5, .12, 0, .75, 0, legno); const mat = new THREE.MeshBasicMaterial({ color: 0x6a6a72 }), lamp = new THREE.Mesh(new THREE.BoxGeometry(.5, .6, .5), mat); lamp.position.y = 1.7; lamp.raycast = () => {}; g.add(lamp); box8(g, .6, .12, .6, 0, 2.08, 0, mt8(0x2c2c2c));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: nGlowTex(), color: 0xffd23a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .85 })); glow.scale.setScalar(3.2); glow.position.y = 1.7; glow.visible = false; glow.raycast = () => {}; g.add(glow); nLampade.push({ mat, glow, k }); }); }
+const nAccendi = n => { N18.luci = n; nLampade.forEach(l => { const on = l.k < n; l.mat.color.set(on ? 0xffe27a : 0x6a6a72); l.glow.visible = on; }); };
+nAccendi(N18.luci);
+const nScout = personaggio('female-d', CNI + 3, CNJ + 2, Math.PI * 1.2, { tipo: 'campo' }); nScout.g.scale.setScalar(1.1);
+// il cielo di notte: stelle e luna seguono la telecamera (sembrano lontanissime); le lucciole girano attorno al campo
+const nCielo = new THREE.Group(); scene.add(nCielo); nCielo.visible = false;
+{ const P = []; for (let k = 0; k < 260; k++) { const a = Math.random() * Math.PI * 2, e = .12 + Math.random() * 1.3, r = 700; P.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const st = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 3, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false })); st.raycast = () => {}; st.frustumCulled = false; nCielo.add(st);
+  const luna = new THREE.Group(); luna.position.set(-170, 150, -470); luna.lookAt(0, 0, 0); nCielo.add(luna); const mb = c => new THREE.MeshBasicMaterial({ color: c, fog: false });
+  for (const [w, h, x, y, c] of [[70, 70, 0, 0, 0xfff4c8], [14, 14, -14, 11, 0xe6d9a0], [11, 11, 15, -13, 0xe6d9a0], [8, 8, 8, 20, 0xe6d9a0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 4), mb(c)); m.position.set(x, y, c === 0xfff4c8 ? 0 : 2.2); m.raycast = () => {}; luna.add(m); } }
+const nLucciole = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xd6ff5a, size: 7, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); nLucciole.frustumCulled = false; nLucciole.raycast = () => {}; nLucciole.visible = false; scene.add(nLucciole);
+const nLuc = [...Array(22)].map((_, k) => ({ a: Math.random() * 6.28, r: 3 + Math.random() * 8, v: (.25 + Math.random() * .5) * (k % 2 ? 1 : -1), y: 1 + Math.random() * 3, f: Math.random() * 6 }));
+nLucciole.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nLuc.length * 3), 3));
+const nGiorno = new THREE.Color(CIELO), nNotte = new THREE.Color(0x0b1640); let nT = 0, nUlt = -1;
+const nSmooth = x => x * x * (3 - 2 * x);
+effetti.push(() => { const d = Math.hypot(omino.pos.x - CNX, omino.pos.z - CNZ), sb = nSbloccata(), t = sb ? nSmooth(Math.max(0, Math.min(1, (46 - d) / 24))) : 0, vic = sb && cam.position.distanceTo(nG.position) < 130;
+  nG.visible = vic; nScout.g.visible = vic;
+  if (t > 0 || nUlt > 0) { scene.background.copy(nGiorno).lerp(nNotte, t); scene.fog.color.copy(scene.background); luce.intensity = 2.4 - 1.8 * t; cieloLuce.intensity = 1.5 - .8 * t; sole.visible = false; { const sb2 = scene.getObjectByName('soleBlocchi'); if (sb2) sb2.visible = t < .4; } nuvole.forEach(n => { n.visible = t < .35; }); nCielo.visible = t > .02; nCielo.position.copy(cam.position); nCielo.children[0].material.opacity = Math.min(1, t * 1.4); }
+  else if (nUlt !== 0) { scene.background.copy(nGiorno); scene.fog.color.copy(nGiorno); luce.intensity = 2.4; cieloLuce.intensity = 1.5; { const sb2 = scene.getObjectByName('soleBlocchi'); if (sb2) sb2.visible = true; } nuvole.forEach(n => { n.visible = true; }); nCielo.visible = false; }
+  nUlt = t; nT = t;
+  nFiamme.children.forEach((m, k) => { m.scale.y = 1 + Math.sin(tempo * (7 + k * 2) + k) * .25; m.rotation.y += .03; });
+  nLucciole.visible = vic && t > .25; if (nLucciole.visible) { const A = nLucciole.geometry.attributes.position.array; nLuc.forEach((l, k) => { const a = l.a + tempo * l.v, r = l.r * (nTutte() ? .55 + .45 * Math.sin(k) ** 2 : 1); A[k * 3] = CNX + Math.cos(a) * r; A[k * 3 + 1] = l.y + Math.sin(tempo * 1.7 + l.f) * .8; A[k * 3 + 2] = CNZ + Math.sin(a) * r; }); nLucciole.geometry.attributes.position.needsUpdate = true; nLucciole.material.opacity = .55 + .45 * Math.sin(tempo * 5); }
+  return true; });
+const posChiVecchio18 = posChi; posChi = function (chi) { if (chi === 'campo' && !window.__posVoce) return nScout.g.position; return posChiVecchio18(chi); };
+// ----- figure -----
+const nCieloSvg = (k, s = 70) => { const c = { alba: ['#ffe6f0', '#ffb36b'], giorno: ['#9fd3ff', '#ffd23a'], tramonto: ['#c2412a', '#ff4f2e'], notte: ['#0b1640', '#fff4c8'], nuvola: ['#9fd3ff', '#ffffff'] }[k];
+  const astro = { alba: '<circle cx="14" cy="46" r="11" fill="#fff2b0" stroke="#c97a00" stroke-width="2.4"/><path d="M26 40h36M30 30h30" stroke="#ffb6cf" stroke-width="4" stroke-linecap="round"/>', giorno: '<circle cx="35" cy="17" r="11" fill="#ffd23a" stroke="#c97a00" stroke-width="2.4"/>', tramonto: '<circle cx="56" cy="46" r="11" fill="#ff7a3a" stroke="#8a2a00" stroke-width="2.4"/>',
+    notte: '<path d="M44 12a14 14 0 1 0 12 22a11 11 0 0 1-12-22z" fill="#fff4c8" stroke="#bda85a" stroke-width="2"/><g fill="#fff"><circle cx="12" cy="14" r="2"/><circle cx="26" cy="30" r="1.6"/><circle cx="60" cy="52" r="1.6"/><circle cx="20" cy="50" r="1.4"/></g>', nuvola: '<g fill="#fff" stroke="#9aa" stroke-width="2"><circle cx="26" cy="30" r="10"/><circle cx="40" cy="26" r="13"/><circle cx="52" cy="32" r="9"/><rect x="26" y="30" width="26" height="11" stroke="none"/></g>' }[k];
+  return `<svg viewBox="0 0 70 70" style="width:${s}px;height:${s}px;margin:auto;display:block"><rect x="2" y="2" width="66" height="66" rx="8" fill="${c[0]}" stroke="#2C2C2C" stroke-width="3"/>${astro}<path d="M3 58q16-12 32-4t32-6v18H3z" fill="${k === 'notte' ? '#1f4a2a' : '#4ea24a'}" stroke="#2C2C2C" stroke-width="2"/></svg>`; };
+const nTendaSvg = (col, s = 54) => `<svg viewBox="0 0 54 44" style="width:${s}px;height:${s * 44 / 54}px"><path d="M27 4L2 40h50z" fill="${col}" stroke="#2C2C2C" stroke-width="3" stroke-linejoin="round"/><path d="M27 18l-9 22h18z" fill="#2a2230"/></svg>`;
+const nLanSvg = (on, s = 38) => `<svg viewBox="0 0 34 48" style="width:${s}px;height:${s * 48 / 34}px"><path d="M10 12q7-10 14 0" fill="none" stroke="#2C2C2C" stroke-width="3"/><rect x="7" y="12" width="20" height="26" rx="4" fill="${on ? '#ffd23a' : '#9a9aa2'}" stroke="#2C2C2C" stroke-width="3"/><rect x="5" y="36" width="24" height="7" rx="2" fill="#2C2C2C"/>${on ? '<path d="M17 18q-5 7 0 13q5-6 0-13z" fill="#ff7a1a"/>' : ''}</svg>`;
+const nVuota = (s = 38) => `<div data-n="n_vuota" style="width:${s}px;height:${s * 1.3}px;border:3px dashed #2C2C2C;border-radius:50%;box-sizing:border-box;background:#fff3c4"></div>`;
+const nFig = (k, fill, ln = '#2C2C2C', s = 64) => { const f = fill, w = ln === 'none' ? '' : ` stroke="${ln}" stroke-width="3" stroke-linejoin="round"`;
+  const sh = { tenda: `<path d="M32 6L5 54h54z" fill="${f}"${w}/>`, albero: `<path d="M32 4L14 28h10L9 46h46L40 28h10z" fill="${f}"${w}/><rect x="28" y="46" width="8" height="12" fill="${f}"${w}/>`,
+    orso: `<circle cx="16" cy="14" r="8" fill="${f}"${w}/><circle cx="48" cy="14" r="8" fill="${f}"${w}/><circle cx="32" cy="22" r="16" fill="${f}"${w}/><ellipse cx="32" cy="46" rx="20" ry="14" fill="${f}"${w}/>`, lanterna: `<path d="M22 14q10-12 20 0" fill="none" stroke="${f}" stroke-width="4"/><rect x="18" y="14" width="28" height="34" rx="5" fill="${f}"${w}/><rect x="14" y="46" width="36" height="9" rx="2" fill="${f}"${w}/>`,
+    fungo: `<path d="M8 34q0-26 24-26t24 26z" fill="${f}"${w}/><rect x="24" y="34" width="16" height="22" rx="5" fill="${f}"${w}/>`, fiamma: `<path d="M32 4q22 22 12 40q-4 12-12 12t-12-12Q10 26 32 4z" fill="${f}"${w}/>` }[k];
+  return `<svg viewBox="0 0 64 64" style="width:${s}px;height:${s}px;margin:auto;display:block">${sh}</svg>`; };
+const nFigCol = { tenda: '#d8382f', albero: '#3fa34d', orso: '#a0703e', lanterna: '#ffc300', fungo: '#e0527a', fiamma: '#ff7a1a' };
+const nPuntini = () => `<div class="pun">${[0, 1, 2].map(k => `<b class="${k < N18.liv[N18.l] - 1 ? 'v' : k === N18.liv[N18.l] - 1 ? 'f' : ''}"></b>`).join('')}</div>`;
+// ----- i livelli -----
+const LV29 = { 1: { seq: ['giorno', 'tramonto'], ok: 'notte', ko: ['giorno', 'nuvola'] }, 2: { seq: ['tramonto', 'notte'], ok: 'alba', ko: ['tramonto', 'nuvola'] }, 3: { seq: ['notte', 'alba', 'giorno'], ok: 'tramonto', ko: ['alba', 'notte'] } };
+const LV30 = { 1: { n: 2, m: 1, ch: [1, 2, 3] }, 2: { n: 4, m: 2, ch: [1, 2, 3] }, 3: { n: 5, m: 2, ch: [2, 3, 4] } };
+const LV31 = { 1: { ok: 'tenda', ko: ['albero', 'lanterna'] }, 2: { ok: 'orso', ko: ['fungo', 'albero'] }, 3: { ok: 'albero', ko: ['tenda', 'fungo'] } };
+function nNuovo(l) { const liv = N18.liv[l]; N18.l = l; N18.err = 0;
+  if (l === 29) { const L = LV29[liv], o = muMesc([L.ok, ...L.ko]); N18.sc = o; N18.giu = o.indexOf(L.ok); }
+  if (l === 30) { const L = LV30[liv], o = muMesc(L.ch); N18.sc = o; N18.giu = o.indexOf(L.n - L.m); }
+  if (l === 31) { const L = LV31[liv], o = muMesc([L.ok, ...L.ko]); N18.sc = o; N18.giu = o.indexOf(L.ok); } }
+function nDisegna() { const l = N18.l, liv = N18.liv[l], X = `<button class="x" data-n="n_x">${muSv}</button>`, A = k => N18.err >= 2 && k === N18.giu ? ' aiuto' : ''; let h = '';
+  if (l === 29) { const L = LV29[liv]; h = `<div class="fila reg" data-n="n_cielo" style="gap:8px">${L.seq.map(k => nCieloSvg(k, 64)).join('<b style="font-size:26px">›</b>')}<b style="font-size:26px">›</b><div id="nVuoto" data-n="n_vuota" style="width:64px;height:64px;border:4px dashed #2C2C2C;border-radius:10px;box-sizing:border-box;background:#fff3c4"></div></div>${nPuntini()}<div class="scelte" style="gap:14px">${N18.sc.map((k, i) => `<div class="s${A(i)}" data-k="${i}" data-n="n_cielo" style="padding:6px">${nCieloSvg(k, 74)}</div>`).join('')}</div>${X}`; }
+  if (l === 30) { const L = LV30[liv], tende = [...Array(L.n)].map((_, i) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px" data-n="n_tenda">${nTendaSvg(['#d8382f', '#3b8fe0', '#ffc300'][i % 3], 52)}${i < L.m ? `<div data-n="n_lanterna">${nLanSvg(true, 30)}</div>` : nVuota(30)}</div>`).join('');
+    h = `<div class="fila reg" style="gap:10px;flex-wrap:wrap;justify-content:center">${tende}</div>${nPuntini()}<div class="scelte" style="gap:16px">${N18.sc.map((n, i) => `<div class="s${A(i)}" data-k="${i}" data-n="n_lanterna" style="padding:6px 8px;display:flex;gap:2px;align-items:center;min-width:90px;justify-content:center">${[...Array(n)].map(() => nLanSvg(true, 26)).join('')}</div>`).join('')}</div>${X}`; }
+  if (l === 31) { const L = LV31[liv]; h = `<div class="fila reg" data-n="n_ombra"><div style="background:linear-gradient(#0b1640,#2a3a7a);border-radius:12px;padding:8px;border:3px solid #2C2C2C">${nFig(L.ok, '#10101c', 'none', 84)}</div></div>${nPuntini()}<div class="scelte" style="gap:14px">${N18.sc.map((k, i) => `<div class="s${A(i)}" data-k="${i}" data-n="n_figura" style="padding:6px 10px">${nFig(k, nFigCol[k], '#2C2C2C', 70)}</div>`).join('')}</div>${X}`; }
+  nP.innerHTML = h; }
+const nP = document.createElement('div'); nP.id = 'nP'; document.body.appendChild(nP);
+{ const vecchio = [...document.querySelectorAll('style')].find(s => s.textContent.includes('#muP{position')); const st = document.createElement('style'); st.textContent = (vecchio ? vecchio.textContent : '').replace(/#muP/g, '#nP'); document.head.appendChild(st); }
+const nFrase = (l, liv) => FRASI_N18[(l === 29 ? 'd' : l === 30 ? 'l' : 'o') + liv];
+const nInquadra = () => { camVolo = { t: new THREE.Vector3(CNX, 1.6, CNZ), c: new THREE.Vector3(CNX - 7, 8, CNZ + 15) }; };
+function nApri(l) { if (N18.aperta || MU.aperta || MU.inCorso || B17.aperta || B17.va || STR.aperta) return; N18.aperta = true; MU.aperta = true; window.gioco.registro.push('notte-apri:' + l); invito.visible = manina.visible = false; zainoEl.style.display = 'none'; nInquadra();
+  nNuovo(l); nDisegna(); nP.style.display = 'flex'; N18.ult = l; salvaN(); dilloVoce(nFrase(l, N18.liv[l]), 4500, 'campo'); }
+function nChiudi() { N18.aperta = false; MU.aperta = false; nP.style.display = 'none'; etEl.style.display = 'none'; zainoEl.style.display = ''; camVolo = null; riallinea = .8; }
+async function nLivFinito() { const l = N18.l; nP.style.display = 'none'; etEl.style.display = 'none'; N18.liv[l]++;
+  if (N18.liv[l] > 3) { N18.liv[l] = 1; N18.fatte[l] = true; salvaN(); await nFineLez(l); return; } salvaN();
+  await mPausa(.5); nInquadra(); nNuovo(l); nDisegna(); nP.style.display = 'flex'; dilloVoce(nFrase(l, N18.liv[l]), 4000, 'campo'); }
+async function nFineLez(l) { dilloVoce(FRASI_G16.giusta, 2500, 'campo'); pezzi(CNX, 3, CNZ, 18, 0xffd23a, 4); await mPausa(1.2);
+  if (l === 30) nAccendi(3);
+  if (l === 31) { tadaa(); dilloVoce(FRASI_N18.fine, 3000, 'campo'); await mPausa(2.2); nChiudi(); await nPerSempre(); return; }
+  nChiudi(); }
+async function nPerSempre() { if (MU.inCorso) return; MU.inCorso = true; window.gioco.registro.push('notte-persempre'); invito.visible = manina.visible = false; zainoEl.style.display = 'none'; nAccendi(3);
+  camVolo = { t: new THREE.Vector3(CNX, 2, CNZ), c: new THREE.Vector3(CNX - 10, 9, CNZ + 17) }; dilloVoce(FRASI_N18.per, 3500, 'campo'); pezzi(CNX, 2, CNZ, 24, 0xd6ff5a, 4); suona('sfx_coin', .5, 1.2); await mPausa(4.5);
+  camVolo = null; riallinea = .8; zainoEl.style.display = ''; MU.inCorso = false; window.gioco.registro.push('notte-persempre-fine'); }
+async function nRis(ok, el) { el.classList.remove('sel', 'aiuto'); el.classList.add(ok ? 'ok' : 'no'); if (!ok) bonk(); else tadaa(); window.gioco.registro.push('notte-scelta:' + N18.l + ':' + (ok ? 'giusta' : 'sbagliata')); }
+async function nScegli(el) { if (N18.va) return; N18.va = true; el.classList.add('sel'); tono(500, 700, .08, 'square', .12); const l = N18.l, k = +el.dataset.k, ok = k === N18.giu; await mPausa(.3); await nRis(ok, el);
+  if (l === 29) { if (ok) { const v = document.getElementById('nVuoto'); if (v) v.outerHTML = nCieloSvg(N18.sc[k], 64); await mPausa(.9); } else { dilloVoce(FRASI_N18.dopo, 2400, 'campo'); await mPausa(1.3); } }
+  if (l === 30) { if (ok) { nAccendi(Math.min(3, N18.liv[30])); pezzi(CNX, 2, CNZ, 10, 0xffd23a, 3); await mPausa(1.1); } else { dilloVoce(FRASI_N18.conta, 2400, 'campo'); await mPausa(1.3); } }
+  if (l === 31) { if (ok) { pezzi(CNX, 2, CNZ, 12, 0xfff4c8, 3); await mPausa(1.0); } else { dilloVoce(FRASI_N18.ombra, 2400, 'campo'); await mPausa(1.3); } }
+  if (ok) { N18.va = false; return nLivFinito(); } N18.err++; nDisegna(); if (N18.err >= 2) dilloVoce(FRASI_G16N.aiuto, 2500); N18.va = false; }
+nP.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); const s = e.target.closest('.s'); if (s) return nScegli(s); if (e.target.closest('.x')) nChiudi(); });
+nP.addEventListener('pointerover', e => { const b = e.target.closest('[data-n]'); if (b) mostraEtichetta(b, FRASI_N18N[b.dataset.n] || FRASI_G16N[b.dataset.n] || ''); });
+nP.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
+nP.addEventListener('contextmenu', e => { const b = e.target.closest('[data-n]'); if (!b) return; e.preventDefault(); const t = FRASI_N18N[b.dataset.n] || FRASI_G16N[b.dataset.n]; if (t) { mostraEtichetta(b, t); parla(t, 'narratore'); } });
+// ----- clic sulla campeggiatrice: porta alle tre lezioni; invito e anello come al ponte -----
+const CNSI = CNI + 1, CNSJ = CNJ + 4;
+function clicCampo() { audio(); window.gioco.registro.push('campeggiatrice'); if (!nSbloccata()) { dilloVoce(FRASI_N18.presto, 3000, 'campo'); return 'campo'; }
+  const [ci, cj] = cellaOmino(); if (Math.hypot(ci - CNSI, cj - CNSJ) < 8) { girati(nScout.g.position.x, nScout.g.position.z); nApriProssima(); return 'campo'; } vai(CNSI, CNSJ, { tipo: 'campo' }); return 'campo'; }
+function nApriProssima() { const p = [29, 30, 31].find(l => !N18.fatte[l]); if (p) return nApri(p); nApri(29 + (N18.ult % 3)); }
+AZIONI.campo = () => { girati(nScout.g.position.x, nScout.g.position.z); anima('idle'); nApriProssima(); };
+const clicVecchio18 = clic;
+clic = function (x, y) { if (N18.aperta) return 'notte-aperta'; if (MU.aperta || MU.inCorso || LR.dentro || GR.dentro || MNL.aperta || STR.aperta || tut >= 0 || piazzando) return clicVecchio18(x, y);
+  const h = colpo(x, y), o = h && h.object; if (o && o.userData.tipo === 'campo') return clicCampo(); return clicVecchio18(x, y); };
+window.gioco.clic = clic;
+let invN = false, tN = 0;
+effetti.push(dt => { if (!nSbloccata() || nTutte() || MU.aperta || MU.inCorso || MNL.aperta || !omino.o || tut >= 0 || sceltaEl.style.display !== 'none' || LR.dentro || GR.dentro || STR.aperta) return true;
+  tN += dt; if (!N18.annuncio && tN > 25 && bTutte()) { N18.annuncio = true; salvaN(); dilloVoce(FRASI_N18N.apre, 5000); return true; }
+  const d = Math.hypot(omino.pos.x - nScout.g.position.x, omino.pos.z - nScout.g.position.z);
+  if (!invN && d < 25) { invN = true; if (!N18.annuncio) { N18.annuncio = true; salvaN(); } dilloVoce(FRASI_N18.invito, 3500, 'campo'); const g = nScout.g.position; mettiAnello(CNSI, CNSJ); invito.position.set(g.x, .03, g.z); manina.position.x = g.x; manina.position.z = g.z; manina.userData.su = 2.1; }
+  if (invN && d > 45) invN = false; return true; });
+{ const lvV = window.levaImpegnata; window.levaImpegnata = () => (lvV && lvV()) || N18.aperta || (nSbloccata() && !nTutte() && !!omino.o && Math.hypot(omino.pos.x - nScout.g.position.x, omino.pos.z - nScout.g.position.z) < 25); }
+Object.assign(window.gioco, { notte: { N18, nApri, nChiudi, nScegli, nPerSempre, nAccendi, nSbloccata, nTutte, LV29, LV30, LV31, CNI, CNJ, CNX, CNZ, nG, nScout, nT: () => nT } });
 
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
