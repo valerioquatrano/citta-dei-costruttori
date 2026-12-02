@@ -98,7 +98,9 @@ const vulcF = (i, j) => !!VULC && i >= I0 && i < I1 && j >= J0 && j < J1 && (qVu
 const POSTO14 = (location.search.match(/[?&]valle=([ABC])/) || [])[1] || 'A';
 const VALLE14 = { A: [90, 20, 140, 52, -1], B: [-58, -26, -8, 6, 1], C: [196, 20, 246, 52, -1] }[POSTO14] || null;
 const valle14 = (i, j) => !!VALLE14 && i >= VALLE14[0] - 3 && i <= VALLE14[2] + 3 && j >= VALLE14[1] - 3 && j <= VALLE14[3] + 3;
-const terraF = (i, j) => isolaF(i, j) || loboF(i, j) || vulcF(i, j);
+const DES2 = [-90, 106, 100, 74];   // il deserto cresce sull'acqua, non sulla terra (utente 02/12/2026: «non a discapito del resto della terra, ma a discapito dell'acqua»)
+const desMare = (i, j) => i >= I0 && i < I1 && j >= J0 && j < J1 && ((i - DES2[0]) / DES2[2]) ** 2 + ((j - DES2[1]) / DES2[3]) ** 2 < 1 + .5 * (rumI(i / 5, j / 5, 61) - .5);
+const terraF = (i, j) => isolaF(i, j) || loboF(i, j) || vulcF(i, j) || desMare(i, j);
 const TERRA = new Uint8Array(LX * LZ), COSTA = new Uint8Array(LX * LZ);
 for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) TERRA[KEY(i, j)] = terraF(i, j) ? 1 : 0;
 const terraK = (i, j) => ((i >= I0 && i < I1 && j >= J0 && j < J1) && TERRA[KEY(i, j)] === 1) || ((i < I0 || i >= EST) && linguaF(i, j));   // oltre i bordi della strada: colline e prato
@@ -108,7 +110,7 @@ const costa = (i, j) => i >= I0 && i < I1 && j >= J0 && j < J1 && COSTA[KEY(i, j
 const FOR = [160, -41, 62, 52], DES = [-80, 102, 62, 47];   // più grandi (utente 27/11/2026: "La foresta e la cosa dei cowboy, espandile perché sono un po' piccoline")
 const ellisse = (i, j, [ci, cj, ri, rj], r = 0) => ((i - ci) / ri) ** 2 + ((j - cj) / rj) ** 2 < 1 + r * (rumI(i / 5, j / 5, 61) - .5);
 const foresta = (i, j) => ellisse(i, j, FOR, .5) || (loboF(i, j) && (!isolaF(i, j) || (j < -81 && i > 92 && i < 249))), radura = (i, j) => Math.hypot(i - FOR[0], (j - FOR[1]) * 1.1) < 15 + rumI(i / 4, j / 4, 64) * 3;
-const deserto = (i, j) => ellisse(i, j, DES, .5) && !costa(i, j);
+const deserto = (i, j) => (ellisse(i, j, DES, .5) && !costa(i, j)) || (desMare(i, j) && !isolaF(i, j) && !loboF(i, j) && !vulcF(i, j) && !costa(i, j));
 const zonaCase = (i, j) => i >= 0 && i <= 80 && j >= 54 && j <= 75;
 // ---------- scena ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -5788,7 +5790,7 @@ const nLuc = [...Array(22)].map((_, k) => ({ a: Math.random() * 6.28, r: 3 + Mat
 nLucciole.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nLuc.length * 3), 3));
 const nGiorno = new THREE.Color(CIELO), nNotte = new THREE.Color(0x0b1640); let nT = 0, nUlt = -1;
 const nSmooth = x => x * x * (3 - 2 * x);
-effetti.push(() => { const d = Math.hypot(omino.pos.x - CNX, omino.pos.z - CNZ), sb = nSbloccata(), t = sb ? nSmooth(Math.max(0, Math.min(1, (46 - d) / 24))) : 0, vic = sb && cam.position.distanceTo(nG.position) < 130;
+effetti.push(() => { const d = Math.hypot(omino.pos.x - CNX, omino.pos.z - CNZ), sb = nSbloccata(), t = sb ? nSmooth(Math.max(0, Math.min(1, (46 - d) / 24))) : 0, vic = cam.position.distanceTo(nG.position) < 130;   // il campo c'è sempre (utente 02/12/2026: «non vedo gli accampamenti nel deserto»); si apre e fa notte solo dopo il ponte
   nG.visible = vic; nScout.g.visible = vic;
   if (t > 0 || nUlt > 0) { scene.background.copy(nGiorno).lerp(nNotte, t); scene.fog.color.copy(scene.background); luce.intensity = 2.4 - 1.8 * t; cieloLuce.intensity = 1.5 - .8 * t; sole.visible = false; { const sb2 = scene.getObjectByName('soleBlocchi'); if (sb2) sb2.visible = t < .4; } nuvole.forEach(n => { n.visible = t < .35; }); nCielo.visible = t > .02; nCielo.position.copy(cam.position); nCielo.children[0].material.opacity = Math.min(1, t * 1.4); }
   else if (nUlt !== 0) { scene.background.copy(nGiorno); scene.fog.color.copy(nGiorno); luce.intensity = 2.4; cieloLuce.intensity = 1.5; { const sb2 = scene.getObjectByName('soleBlocchi'); if (sb2) sb2.visible = true; } nuvole.forEach(n => { n.visible = true; }); nCielo.visible = false; }
