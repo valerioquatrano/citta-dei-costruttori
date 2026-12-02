@@ -62,6 +62,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const A = 'assets/', N = 50, NX = 80, MEZZO = 15;   // N = righe (z), NX = colonne (x): prato 0-29, fiume 30-32, città 33-55 (righe 0-29); il resto è campagna (mondo più grande, scelta B dell'utente 27/11/2026)
 const campagna = (i, j) => i < 30 || i > 62 || j > 35;   // fuori dalla città: prato con fiori e alberi
@@ -5765,17 +5766,34 @@ const nSbloccata = () => bTutte() || /[?&]notte/.test(location.search), nTutte =
 // il campo: bordo ovest del bosco, in uno spazio libero lontano da strada, case e montagna
 const CNI = -70, CNJ = 116, CNX = wx(CNI), CNZ = wx(CNJ);
 const nG = new THREE.Group(); nG.position.set(CNX, 0, CNZ); scene.add(nG);
+// accampamento indiano (utente 02/12/2026: scelta «B»): tipì a strisce con i pali in cima, totem e due pali con le piume
+function nTipi(t, col) { const R = y => 1.9 - 1.76 * y / 3.8, giro = -Math.PI / 8, fascia = (y0, y1, c) => { const f = new THREE.Mesh(new THREE.CylinderGeometry(R(y1) + .04, R(y0) + .04, y1 - y0, 8, 1, true, giro), mt8(c)); f.position.y = (y0 + y1) / 2; t.add(f); };
+  const telo = new THREE.Mesh(new THREE.CylinderGeometry(R(3.8), R(0), 3.8, 8, 1, false, giro), mt8(0xead9b0)); telo.position.y = 1.9; t.add(telo);
+  fascia(0, .35, 0x8a4a26); fascia(1.75, 2.2, col); fascia(2.35, 2.55, 0x8a4a26); fascia(3.1, 3.8, col);
+  for (const [sx, sz] of [[1, .3], [-1, .35], [.25, -1], [-.3, 1]]) box8(t, .13, 1.7, .13, sx * .22, 4.1, sz * .22, mt8(0x5a3a22)).rotation.set(sz * .3, 0, -sx * .3);
+  const a = y => R(y) * Math.cos(Math.PI / 8) + .07, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.55, 0, a(0), .55, 0, a(0), 0, 1.6, a(1.6)], 3)); g.computeVertexNormals(); t.add(new THREE.Mesh(g, mt8(0x2a2230))); }
+function nTotem(par) { const T = new THREE.Group(); T.position.set(6, 0, -1); T.rotation.y = Math.atan2(-6, 1); T.scale.setScalar(1.1); par.add(T);
+  [0xd8382f, 0x3b8fe0, 0xffc300].forEach((c, k) => { const y = .6 + k * 1.15; box8(T, 1.1, 1.1, 1, 0, y, 0, mt8(c)); for (const x of [-.26, .26]) { box8(T, .3, .3, .08, x, y + .18, .53, mt8(0xf7f7f7)); box8(T, .13, .13, .08, x, y + .18, .59, mt8(0x2c2c2c)); }
+    if (k < 2) box8(T, .6, .16, .1, 0, y - .24, .54, mt8(0x2c2c2c)); else box8(T, .32, .32, .55, 0, y - .17, .72, mt8(0xff7a1a)); box8(T, 1.22, .1, 1.12, 0, y + .57, 0, mt8(0x5a3a22)); });
+  for (const s of [-1, 1]) { box8(T, 1.1, .45, .25, s * 1.05, 3.05, 0, mt8(0x2f9e5b)).rotation.z = s * .22; box8(T, .7, .3, .24, s * 1.15, 2.7, 0, mt8(0xd8382f)).rotation.z = s * .22; }
+  for (const [x, z] of [[-6.5, 3.5], [6, 4]]) { box8(par, .18, 2.6, .18, x, 1.3, z, mt8(0x5a3a22)); [0xd8382f, 0xf7f7f7, 0x3b8fe0].forEach((c, k) => { box8(par, .16, .6, .07, x - .25 + k * .25, 2.25, z + .13, mt8(c)).rotation.z = (k - 1) * .35; }); } }
+// tutti i pezzi fermi dell'accampamento diventano un pezzo solo, col colore scritto sui vertici (peso del gioco: un disegno)
+function nFondi(da, dentro) { da.updateMatrixWorld(true); const pezzi8 = []; da.traverse(m => { if (!m.isMesh) return; const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.deleteAttribute('uv'); g.clearGroups(); g.applyMatrix4(m.matrixWorld);
+    const c = m.material.color, n = g.attributes.position.count, A = new Float32Array(n * 3); for (let k = 0; k < n; k++) A.set([c.r, c.g, c.b], k * 3); g.setAttribute('color', new THREE.BufferAttribute(A, 3)); pezzi8.push(g); });
+  const u = new THREE.Mesh(mergeGeometries(pezzi8), new THREE.MeshLambertMaterial({ vertexColors: true })); u.name = 'accampamento'; u.castShadow = true; dentro.add(u); }
 const nTende = [[-5, -2, 0xd8382f], [-1.5, -6, 0x3b8fe0], [3.5, -5, 0xffc300]], nLampade = [], nFiamme = new THREE.Group();
 function nGlowTex() { if (nGlowTex.t) return nGlowTex.t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return nGlowTex.t = new THREE.CanvasTexture(c); }
 { const sabbia = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, .1, 24), mt8(0xc9a96a)); sabbia.position.y = .05; sabbia.receiveShadow = true; sabbia.raycast = () => {}; nG.add(sabbia);
   const pietra = mt8(0x8a8f95); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box8(nG, .5, .4, .5, Math.cos(a) * 1.2, .25, Math.sin(a) * 1.2, pietra); }
   const legno = mt8(0x5a3a22); box8(nG, 1.9, .3, .3, 0, .3, 0, legno).rotation.y = .5; box8(nG, 1.9, .3, .3, 0, .3, 0, legno).rotation.y = -.7;
   nG.add(nFiamme); nFiamme.position.y = .45; [[.9, 1.1, 0xff7a1a], [.6, 1.5, 0xffb020], [.35, 1.9, 0xffe27a]].forEach(([w, h, c], k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ color: c })); m.position.y = h / 2; m.rotation.y = k * .6; m.raycast = () => {}; nFiamme.add(m); });
-  nTende.forEach(([x, z, col], k) => { const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = Math.atan2(-x, -z); nG.add(t); const m = mt8(col);
-    { const prisma = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 3, 3), m); prisma.rotation.set(-Math.PI / 2, 0, 0); prisma.position.y = .85; prisma.castShadow = true; t.add(prisma); } box8(t, .9, 1.1, .08, 0, .6, 1.52, mt8(0x2a2230));
+  const nCampo = new THREE.Group();
+  nTende.forEach(([x, z, col], k) => { const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = Math.atan2(-x, -z);
+    { const p = new THREE.Group(); p.position.copy(t.position); p.rotation.copy(t.rotation); nCampo.add(p); nTipi(p, col); }
     const d = Math.hypot(x, z), ux = -x / d, uz = -z / d, lx = x + ux * 2.4 - uz * 1.5, lz = z + uz * 2.4 + ux * 1.5, g = new THREE.Group(); g.position.set(lx, 0, lz); nG.add(g);
     box8(g, .12, 1.5, .12, 0, .75, 0, legno); const mat = new THREE.MeshBasicMaterial({ color: 0x6a6a72 }), lamp = new THREE.Mesh(new THREE.BoxGeometry(.5, .6, .5), mat); lamp.position.y = 1.7; lamp.raycast = () => {}; g.add(lamp); box8(g, .6, .12, .6, 0, 2.08, 0, mt8(0x2c2c2c));
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: nGlowTex(), color: 0xffd23a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .85 })); glow.scale.setScalar(3.2); glow.position.y = 1.7; glow.visible = false; glow.raycast = () => {}; g.add(glow); nLampade.push({ mat, glow, k }); }); }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: nGlowTex(), color: 0xffd23a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .85 })); glow.scale.setScalar(3.2); glow.position.y = 1.7; glow.visible = false; glow.raycast = () => {}; g.add(glow); nLampade.push({ mat, glow, k }); });
+  nTotem(nCampo); nFondi(nCampo, nG); }
 const nAccendi = n => { N18.luci = n; nLampade.forEach(l => { const on = l.k < n; l.mat.color.set(on ? 0xffe27a : 0x6a6a72); l.glow.visible = on; }); };
 nAccendi(N18.luci);
 const nScout = personaggio('female-d', CNI + 3, CNJ + 2, Math.PI * 1.2, { tipo: 'campo' }); nScout.g.scale.setScalar(1.1);
@@ -5804,11 +5822,11 @@ const nCieloSvg = (k, s = 70) => { const c = { alba: ['#ffe6f0', '#ffb36b'], gio
   const astro = { alba: '<circle cx="14" cy="46" r="11" fill="#fff2b0" stroke="#c97a00" stroke-width="2.4"/><path d="M26 40h36M30 30h30" stroke="#ffb6cf" stroke-width="4" stroke-linecap="round"/>', giorno: '<circle cx="35" cy="17" r="11" fill="#ffd23a" stroke="#c97a00" stroke-width="2.4"/>', tramonto: '<circle cx="56" cy="46" r="11" fill="#ff7a3a" stroke="#8a2a00" stroke-width="2.4"/>',
     notte: '<path d="M44 12a14 14 0 1 0 12 22a11 11 0 0 1-12-22z" fill="#fff4c8" stroke="#bda85a" stroke-width="2"/><g fill="#fff"><circle cx="12" cy="14" r="2"/><circle cx="26" cy="30" r="1.6"/><circle cx="60" cy="52" r="1.6"/><circle cx="20" cy="50" r="1.4"/></g>', nuvola: '<g fill="#fff" stroke="#9aa" stroke-width="2"><circle cx="26" cy="30" r="10"/><circle cx="40" cy="26" r="13"/><circle cx="52" cy="32" r="9"/><rect x="26" y="30" width="26" height="11" stroke="none"/></g>' }[k];
   return `<svg viewBox="0 0 70 70" style="width:${s}px;height:${s}px;margin:auto;display:block"><rect x="2" y="2" width="66" height="66" rx="8" fill="${c[0]}" stroke="#2C2C2C" stroke-width="3"/>${astro}<path d="M3 58q16-12 32-4t32-6v18H3z" fill="${k === 'notte' ? '#1f4a2a' : '#4ea24a'}" stroke="#2C2C2C" stroke-width="2"/></svg>`; };
-const nTendaSvg = (col, s = 54) => `<svg viewBox="0 0 54 44" style="width:${s}px;height:${s * 44 / 54}px"><path d="M27 4L2 40h50z" fill="${col}" stroke="#2C2C2C" stroke-width="3" stroke-linejoin="round"/><path d="M27 18l-9 22h18z" fill="#2a2230"/></svg>`;
+const nTendaSvg = (col, s = 54) => `<svg viewBox="0 0 54 52" style="width:${s}px;height:${s * 52 / 54}px"><path d="M20 2l9 15M34 2l-9 15M27 1v14" stroke="#5a3a22" stroke-width="3" stroke-linecap="round"/><path d="M24 12h6l20 36H4z" fill="#ead9b0"/><path d="M24 12h6l5.6 10H18.4zM14 30h26l3.9 7H10.1z" fill="${col}"/><path d="M24 12h6l20 36H4z" fill="none" stroke="#2C2C2C" stroke-width="3" stroke-linejoin="round"/><path d="M27 28l-8 20h16z" fill="#2a2230"/></svg>`;
 const nLanSvg = (on, s = 38) => `<svg viewBox="0 0 34 48" style="width:${s}px;height:${s * 48 / 34}px"><path d="M10 12q7-10 14 0" fill="none" stroke="#2C2C2C" stroke-width="3"/><rect x="7" y="12" width="20" height="26" rx="4" fill="${on ? '#ffd23a' : '#9a9aa2'}" stroke="#2C2C2C" stroke-width="3"/><rect x="5" y="36" width="24" height="7" rx="2" fill="#2C2C2C"/>${on ? '<path d="M17 18q-5 7 0 13q5-6 0-13z" fill="#ff7a1a"/>' : ''}</svg>`;
 const nVuota = (s = 38) => `<div data-n="n_vuota" style="width:${s}px;height:${s * 1.3}px;border:3px dashed #2C2C2C;border-radius:50%;box-sizing:border-box;background:#fff3c4"></div>`;
 const nFig = (k, fill, ln = '#2C2C2C', s = 64) => { const f = fill, w = ln === 'none' ? '' : ` stroke="${ln}" stroke-width="3" stroke-linejoin="round"`;
-  const sh = { tenda: `<path d="M32 6L5 54h54z" fill="${f}"${w}/>`, albero: `<path d="M32 4L14 28h10L9 46h46L40 28h10z" fill="${f}"${w}/><rect x="28" y="46" width="8" height="12" fill="${f}"${w}/>`,
+  const sh = { tenda: `<path d="M21 3l13 17M43 3L30 20M32 2v14" stroke="${ln === 'none' ? f : '#5a3a22'}" stroke-width="4" stroke-linecap="round"/><path d="M28 14h8l20 44H8z" fill="${f}"${w}/>${ln === 'none' ? '' : '<path d="M20 32h24l4 9H16z" fill="#ead9b0"/><path d="M32 38l-9 20h18z" fill="#2a2230"/>'}`, albero: `<path d="M32 4L14 28h10L9 46h46L40 28h10z" fill="${f}"${w}/><rect x="28" y="46" width="8" height="12" fill="${f}"${w}/>`,
     orso: `<circle cx="16" cy="14" r="8" fill="${f}"${w}/><circle cx="48" cy="14" r="8" fill="${f}"${w}/><circle cx="32" cy="22" r="16" fill="${f}"${w}/><ellipse cx="32" cy="46" rx="20" ry="14" fill="${f}"${w}/>`, lanterna: `<path d="M22 14q10-12 20 0" fill="none" stroke="${f}" stroke-width="4"/><rect x="18" y="14" width="28" height="34" rx="5" fill="${f}"${w}/><rect x="14" y="46" width="36" height="9" rx="2" fill="${f}"${w}/>`,
     fungo: `<path d="M8 34q0-26 24-26t24 26z" fill="${f}"${w}/><rect x="24" y="34" width="16" height="22" rx="5" fill="${f}"${w}/>`, fiamma: `<path d="M32 4q22 22 12 40q-4 12-12 12t-12-12Q10 26 32 4z" fill="${f}"${w}/>` }[k];
   return `<svg viewBox="0 0 64 64" style="width:${s}px;height:${s}px;margin:auto;display:block">${sh}</svg>`; };
