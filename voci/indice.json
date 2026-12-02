@@ -174,7 +174,8 @@
 "Calzino": "e-0b5b9b8cfd.mp3",
 "Mattoncino di plastica": "e-196fcfe52d.mp3",
 "Bicchiere di vetro": "e-cb8471dcda.mp3",
-"Gomma": "e-9dbfb4d703.mp3"
+"Gomma": "e-9dbfb4d703.mp3",
+"Segui i cacciatori": "e-ddbb3059b8.mp3"
 },
 "mercante": {
 "Grazie! Una moneta per il pesce.": "b027b9cf0b.mp3",
@@ -744,7 +745,11 @@
 "Frena! Frena! Mi trascini!": "e-9552545816.mp3",
 "Puah! Quanta sabbia!": "e-ba2f36e80e.mp3",
 "Benvenuto al nostro villaggio!": "e-7109727457.mp3",
-"Piano piano… tiro la ventosa!": "e-4ffb034e7e.mp3"
+"Piano piano… tiro la ventosa!": "e-4ffb034e7e.mp3",
+"Andiamo a caccia di bisonti!": "e-52c7c6a6c3.mp3",
+"Prendo il lazo e si parte!": "e-3d89cd12fb.mp3",
+"Eccoli là! Facciamo piano!": "e-8e978c5e8e.mp3",
+"Siamo tornati! Che avventura!": "e-107809bf9d.mp3"
 },
 "indianino": {
 "Sono un cespuglio… zitto zitto!": "e-8d9f17b3c1.mp3",
@@ -754,11 +759,16 @@
 "Metto le pannocchie al sole!": "e-4e73339c3f.mp3",
 "Dipingo la tenda tutta colorata!": "e-74d04e157b.mp3",
 "Non mi prendi!": "e-0d86434132.mp3",
-"La mia penna è la più bella!": "e-bada7b1b71.mp3"
+"La mia penna è la più bella!": "e-bada7b1b71.mp3",
+"Mettiamo le foglie e andiamo!": "e-474761b940.mp3",
+"Guarda quanto sono grossi!": "e-fc0030c024.mp3",
+"Siamo a casa! Che corsa!": "e-3bc3bf6659.mp3"
 },
 "indiana": {
 "Che profumo di pannocchie!": "e-d59ef86718.mp3",
 "Siediti vicino al fuoco!": "e-979a88f87c.mp3",
-"Attenti ai bisonti, bambini!": "e-ae014d1a8e.mp3"
+"Attenti ai bisonti, bambini!": "e-ae014d1a8e.mp3",
+"Buona caccia, tornate presto!": "e-018d3eda8b.mp3",
+"Bentornati! Sedetevi al fuoco!": "e-42217ab7a6.mp3"
 }
 }

@@ -68,7 +68,7 @@ const A = 'assets/', N = 50, NX = 80, MEZZO = 15;   // N = righe (z), NX = colon
 const campagna = (i, j) => i < 30 || i > 62 || j > 35;   // fuori dalla città: prato con fiori e alberi
 // ---------- l'isola 15 volte più grande (utente 27/11/2026: mappa "terra-15-A-isola", "OK"): la città di prima resta al centro (0..79 x 0..49),
 // intorno un'isola con la costa irregolare e l'oceano; a ovest e a est la terra continua solo dove passa la strada del mercante ----------
-const I0 = -181, I1 = 329, J0 = -271, J1 = 184, LX = I1 - I0, LZ = J1 - J0, MJ0 = -115, EST = 261, LXM = 442;   // 1,3 volte più larga per lato (utente 27/11/2026: "Devi allargare il mondo ulteriormente")   // EST = dove la strada entra nel tunnel di est (bordo della mappa approvata, 340 x 220); il resto è la foresta nuova presa dal mare   // 340 x 240 caselle (la mappa è 340 x 220: 10 righe di mare in più sopra e sotto, così la costa non esce mai)
+const I0 = -181, I1 = 329, J0 = -271, J1 = 286, LX = I1 - I0, LZ = J1 - J0, MJ0 = -115, EST = 261, LXM = 442;   // 1,3 volte più larga per lato (utente 27/11/2026: "Devi allargare il mondo ulteriormente")   // EST = dove la strada entra nel tunnel di est (bordo della mappa approvata, 340 x 220); il resto è la foresta nuova presa dal mare   // 340 x 240 caselle (la mappa è 340 x 220: 10 righe di mare in più sopra e sotto, così la costa non esce mai)
 const KEY = (i, j) => (i - I0) * LZ + (j - J0), KI = k => Math.floor(k / LZ) + I0, KJ = k => k % LZ + J0;
 const vecchio = (i, j) => i >= 0 && i < NX && j >= 0 && j < N;                          // la città di prima
 // il villaggio più largo (utente 27/11/2026: "devi mettere più spazio tra le case nel villaggio. È tutto troppo attaccato una cosa sull'altra"):
@@ -100,8 +100,12 @@ const POSTO14 = (location.search.match(/[?&]valle=([ABC])/) || [])[1] || 'A';
 const VALLE14 = { A: [90, 20, 140, 52, -1], B: [-58, -26, -8, 6, 1], C: [196, 20, 246, 52, -1] }[POSTO14] || null;
 const valle14 = (i, j) => !!VALLE14 && i >= VALLE14[0] - 3 && i <= VALLE14[2] + 3 && j >= VALLE14[1] - 3 && j <= VALLE14[3] + 3;
 const DES2 = [-90, 106, 100, 74];   // il deserto cresce sull'acqua, non sulla terra (utente 02/12/2026: «non a discapito del resto della terra, ma a discapito dell'acqua»)
-const desMare = (i, j) => i >= I0 && i < I1 && j >= J0 && j < J1 && ((i - DES2[0]) / DES2[2]) ** 2 + ((j - DES2[1]) / DES2[3]) ** 2 < 1 + .5 * (rumI(i / 5, j / 5, 61) - .5);
-const terraF = (i, j) => isolaF(i, j) || loboF(i, j) || vulcF(i, j) || desMare(i, j);
+const desMare = (i, j) => ovest(i, j) && i >= I0 && i < I1 && j >= J0 && j < J1 && ((i - DES2[0]) / DES2[2]) ** 2 + ((j - DES2[1]) / DES2[3]) ** 2 < 1 + .5 * (rumI(i / 5, j / 5, 61) - .5);
+// il deserto grande (utente 02/12/2026: «rendere più grande questa distesa desertica, a discapito del mare, non della terra»; scelta B): macchie di terra nuova sul mare, costa irregolare, bordo ovest mai dritto
+const NUOVE = [[-100, 165, 82, 70], [-84, 210, 88, 66], [-34, 178, 40, 36]];
+const ovest = (i, j) => j < 66 || i > I0 + 3 + rumI(j / 9, 4, 391) * 9 + rumI(j / 3.5, 5, 392) * 3;
+const desNuovo = (i, j) => i >= I0 && i < I1 && j > 90 && j < J1 - 3 && ovest(i, j) && NUOVE.some(([a, b, c, d]) => ((i - a) / c) ** 2 + ((j - b) / d) ** 2 < 1 + .42 * (rumI(i / 19, j / 19, 393) - .5) + .16 * (rumI(i / 6, j / 6, 394) - .5));
+const terraF = (i, j) => desNuovo(i, j) || isolaF(i, j) || loboF(i, j) || vulcF(i, j) || desMare(i, j);
 const TERRA = new Uint8Array(LX * LZ), COSTA = new Uint8Array(LX * LZ);
 for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) TERRA[KEY(i, j)] = terraF(i, j) ? 1 : 0;
 const terraK = (i, j) => ((i >= I0 && i < I1 && j >= J0 && j < J1) && TERRA[KEY(i, j)] === 1) || ((i < I0 || i >= EST) && linguaF(i, j));   // oltre i bordi della strada: colline e prato
@@ -111,7 +115,12 @@ const costa = (i, j) => i >= I0 && i < I1 && j >= J0 && j < J1 && COSTA[KEY(i, j
 const FOR = [160, -41, 62, 52], DES = [-80, 102, 62, 47];   // più grandi (utente 27/11/2026: "La foresta e la cosa dei cowboy, espandile perché sono un po' piccoline")
 const ellisse = (i, j, [ci, cj, ri, rj], r = 0) => ((i - ci) / ri) ** 2 + ((j - cj) / rj) ** 2 < 1 + r * (rumI(i / 5, j / 5, 61) - .5);
 const foresta = (i, j) => ellisse(i, j, FOR, .5) || (loboF(i, j) && (!isolaF(i, j) || (j < -81 && i > 92 && i < 249))), radura = (i, j) => Math.hypot(i - FOR[0], (j - FOR[1]) * 1.1) < 15 + rumI(i / 4, j / 4, 64) * 3;
-const deserto = (i, j) => (ellisse(i, j, DES, .5) && !costa(i, j)) || (desMare(i, j) && !isolaF(i, j) && !loboF(i, j) && !vulcF(i, j) && !costa(i, j));
+// le chiazze verdi e l'insenatura diventano sabbia («queste chiazze verdi eliminale, questa insenatura verde eliminala, rendila tutta deserta»)
+const POLI = [[[-183, 61], [-166, 62], [-150, 70], [-132, 66], [-112, 60], [-96, 76], [-104, 120], [-118, 150], [-183, 160]],
+  [[-100, 138], [-48, 134], [-30, 122], [-24, 102], [-20, 92], [-10, 96], [-9, 116], [-24, 138], [-28, 154], [-31, 172], [-100, 176]]];
+const inPoli = (x, y, P) => { let d = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const [xa, ya] = P[a], [xb, yb] = P[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) d = !d; } return d; };
+const riempi = (i, j) => { const x = i + (rumI(i / 8, j / 8, 395) - .5) * 7, y = j + (rumI(i / 8, j / 8, 396) - .5) * 7; return POLI.some(P => inPoli(x, y, P)); };
+const deserto = (i, j) => ((desNuovo(i, j) && !isolaF(i, j) || riempi(i, j)) && !costa(i, j)) || (ellisse(i, j, DES, .5) && !costa(i, j)) || (desMare(i, j) && !isolaF(i, j) && !loboF(i, j) && !vulcF(i, j) && !costa(i, j));
 const zonaCase = (i, j) => i >= 0 && i <= 80 && j >= 54 && j <= 75;
 // ---------- scena ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -197,7 +206,7 @@ const CASA13 = (() => { if (!VULC) return null; const dx = 40 - VULC[0], dz = 14
   return null; })();
 const ALBERI_ISOLA = [], CACTUS = [];
 const zonaCentrale = (i, j) => i >= 7 && i <= 25 && j >= -31 && j <= -9;   // il posto della centrale elettrica sul fiume a nord (settimana 19): niente alberi né piante
-const prateria = (i, j) => ((i + 70) / 30) ** 2 + ((j - 124) / 18) ** 2 < 1;   // la zona di caccia degli indiani, intorno all'accampamento (utente 02/12/2026)
+const prateria = (i, j) => ((i + 70) / 20) ** 2 + ((j - 120) / 14) ** 2 < 1 || ((i + 72) / 36) ** 2 + ((j - 231) / 22) ** 2 < 1 || (j > 126 && j < 222 && Math.abs(i + 72 + (j - 126) * .12) < 5);   // villaggio, terreno di caccia lontano e la pista tra i due: senza cactus   // la zona di caccia degli indiani, intorno all'accampamento (utente 02/12/2026)
 for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j)) continue;
   if (fiume2C(i, j) || fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i, j - 2) || fiume2C(i, j + 2) || (i >= PONTE2[0] - 3 && i <= PONTE2[1] + 3 && Math.abs(j - yF2(PONTE2[0])) < 7)) continue;
   if (i >= -4 && i <= NX + 3 && j >= -4 && j <= N + 3) continue;                       // attorno alla città di prima un giro di prato pulito
@@ -244,13 +253,16 @@ const erbaVera = erba.filter(([i, j]) => !(T && (sentiero(i, j) || rivaPond(i, j
 const pratoMesh = lotto(erbaVera, mat3('grass_top', 'dirt_grass', 'dirt'), -.5, 'prato', T ? (i, j, c) => { const n = rumore(i / 4.5, j / 4.5, 1) * .75 + hs(i, j, 9) * .25;
   const f = n < .36 ? .78 : n > .64 ? 1.16 : 1; c.setRGB(f, f * (n > .64 ? 1.03 : 1), f * (n < .36 ? .9 : 1));
   if (!vecchio(i, j) && foresta(i, j)) c.multiply(new THREE.Color(.5, .62, .5));                   // sotto gli alberi delle streghe l'erba è scura
-  else if (!vecchio(i, j) && (deserto(i, j - 3) || deserto(i + 3, j) || deserto(i - 3, j) || deserto(i, j + 3))) c.multiply(new THREE.Color(1.1, 1, .7)); } : null);   // erba secca vicino al deserto
+  else if (!vecchio(i, j)) { const q = 3 + Math.round(rumI(i / 6, j / 6, 399) * 8); if ([q, Math.ceil(q / 2)].some(r => deserto(i, j - r) || deserto(i + r, j) || deserto(i - r, j) || deserto(i, j + r))) c.multiply(new THREE.Color(1.22, 1.02, .66)); } } : null);   // erba secca vicino al deserto
 if (T) { const m = mat3V('sand', 'dirt'); m[2].color.set(0xe9cf98); lotto(erba.filter(([i, j]) => sentiero(i, j)), m, -.52, 'prato'); }
 if (T === 'C') lotto(erba.filter(([i, j]) => ghiaia(i, j)), mat3('gravel_stone', 'dirt'), -.52, 'prato');
 if (T >= 'B') { const m = mat3V('sand', 'dirt_sand'); m[2].color.set(0xf3dfae); lotto(erba.filter(([i, j]) => rivaPond(i, j) || rivaFiume(i, j) || sabbiaIsola(i, j)), m, -.52, 'prato'); }
 // il deserto dei cowboy: sabbia calda, un po' più arancione della spiaggia
 { const m = mat3V('sand', 'dirt_sand'); m[2].color.set(0xf0c27a); lotto(erba.filter(([i, j]) => deserto(i, j) && !sabbiaIsola(i, j)), m, -.52, 'prato', (i, j, c) => { const onda = Math.sin(i * .32 + j * .12 + rumore(i / 9, j / 9, 63) * 4.5);   // dune: strisce ondulate chiare e scure
-  if (onda > .25) c.setRGB(1.06, 1.03, .96); else if (onda < -.45) c.setRGB(.86, .78, .68); else c.setRGB(.97, .93, .86); }); }
+  if (onda > .25) c.setRGB(1.06, 1.03, .96); else if (onda < -.45) c.setRGB(.86, .78, .68); else c.setRGB(.97, .93, .86);
+  // la via di mezzo lungo il confine col prato: la sabbia prende il verde dell'erba secca e sfuma, bordo ondulato
+  let d = 14; for (let r = 1; r < 14 && d === 14; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (terraK(i + a, j + b) && !deserto(i + a, j + b) && !costa(i + a, j + b)) d = r;
+  d += (rumI(i / 7, j / 7, 397) - .5) * 9 + (hs(i, j, 398) - .5) * 2.5; if (d < 4) c.multiply(new THREE.Color(.74, 1, .56)); else if (d < 7.5) c.multiply(new THREE.Color(.85, 1.01, .68)); else if (d < 11) c.multiply(new THREE.Color(.94, 1.01, .84)); }); }
 // sotto il mare, attorno all'isola: un gradino di sabbia e la spuma bianca un po' più al largo
 { const gradino = [], spuma = [];
   for (let i = I0 - 3; i < I1 + 3; i++) for (let j = J0 - 3; j < J1 + 3; j++) { if (terraK(i, j)) continue; if (i < I0 || i >= I1) continue;
@@ -1423,7 +1435,7 @@ function aggCitta(dt) { for (const p of [muratore, ...cittadini]) if (p.mixer) p
   if (!CS.visitata && oi >= 33) arrivoInCitta();
   else if (oi >= 33 && !dentroCitta && !STR.aperta) { const c = CARTELLI.find(c => c.g && !CS.stelle[c.id]); if (c) { mettiAnello(...c.cart, 1.9); const v = 'Guarda il cartello! Cliccalo.'; parla(v); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 4000); } }
   dentroCitta = oi >= 33;
-  if (!CS.visitata && carroFatto && !suggerito && !STR.aperta && fumetto.style.display === 'none') { tSugg += dt; if (tSugg > 4) { suggerito = true; const v = 'Guarda! Oltre il ponte c\'è la città.'; parla(v); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; mettiAnello(29, 14); setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 5000); } }
+  if (!CS.visitata && carroFatto && !suggerito && !STR.aperta && !(window.gioco && window.gioco.indiani && window.gioco.indiani.IC.va) && fumetto.style.display === 'none') { tSugg += dt; if (tSugg > 4) { suggerito = true; const v = 'Guarda! Oltre il ponte c\'è la città.'; parla(v); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; mettiAnello(29, 14); setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 5000); } }
   if (oi >= 33 && !STR.va && !STR.aperta) { tCasco -= dt; if (tCasco <= 0) { tCasco = 90; pulcinoLadro(); } } }
 
 // partenza: cartelli del muratore, cantiere al suo livello, fornaio se già aperto
@@ -1555,6 +1567,7 @@ function frecceDom() { const r = renderer.domElement.getBoundingClientRect();
     if (o.userData.obj && o.userData.obj.parent) { bFr.setFromObject(o.userData.obj); bFr.getCenter(vFr); vFr.y = bFr.max.y; pad = 14; } else vFr.copy(o.position);
     vFr.project(cam); if (vFr.z > 1) { e.style.display = 'none'; continue; } const fx = r.left + (vFr.x + 1) / 2 * r.width, fy = r.top + (1 - vFr.y) / 2 * r.height - pad;
     const zb = zainoEl.getBoundingClientRect(); if (zb.height > 0 && fx > zb.left - 10 && fx < zb.right + 10 && fy > zb.top - 20) { e.style.display = 'none'; continue; }   /* la cosa indicata sta dietro la barra: la freccia sopra le icone sembrava indicare un blocco dello zaino (revisore grafico 01/12/2026) */
+    if (fy < 155 && (fx > r.right - 250 || fx < r.left + 100)) { e.style.display = 'none'; continue; }   /* mai la freccia sopra i bottoni in alto: invitava a premere «Rifai» (revisore 02/12/2026) */
     e.style.display = 'block'; e.style.left = fx + 'px'; e.style.top = fy + 'px'; } }
 function aggFaro() { const pr = !STR.aperta && tut < 0 && !(guidaBanco >= 0) ? prossimoCartello() : null;
   if (ultimoFaro && ultimoFaro !== pr && ultimoFaro.g) ultimoFaro.g.scale.setScalar(1); ultimoFaro = pr; faro.visible = faroAn.visible = !!pr;
@@ -2154,7 +2167,7 @@ document.body.appendChild(freccia8);
 #pesci8{position:fixed;left:12px;top:252px;display:none;align-items:center;gap:6px;background:rgba(44,44,44,.85);border-radius:26px;padding:6px 14px 6px 8px;color:#fff;font:700 26px 'Segoe UI',Arial,sans-serif;z-index:6;cursor:grab;touch-action:none;user-select:none}#pesci8 img{width:38px;height:38px;image-rendering:pixelated;pointer-events:none}#pesci8.batte{animation:batte .3s}#pesci8.chiama{box-shadow:0 0 0 5px #FFC300;animation:luce 1s ease-in-out infinite}
 .pesce8vola{position:fixed;width:44px;height:44px;image-rendering:pixelated;pointer-events:none;z-index:12;transform:translate(-50%,-50%);transition:left .8s ease-in,top .8s ease-in,transform .8s}`; document.head.appendChild(st); }
 /* le frecce sul bordo non scendono mai sulla barra dei blocchi: lì sembravano indicare un blocco dello zaino (revisore grafico 01/12/2026) */
-function gSopra() { return Math.max(.4, Math.min(.82, 1 - 235 / innerHeight)); }
+function gSopra() { return Math.max(.4, Math.min(.82, 1 - 300 / innerHeight)); }
 function gSotto() { const z = zainoEl.getBoundingClientRect(); return z.height > 0 ? Math.max(.3, Math.min(.82, 1 - 2 * (z.top - 45) / innerHeight)) : .82; }
 function aggFreccia8() { const vis = carro8.g.visible && carro8.stato === 'arriva' && sceltaEl.style.display === 'none' && !STR.aperta && !(window.levaImpegnata && window.levaImpegnata()); if (!vis) { freccia8.style.display = 'none'; return; }
   const p = carro8.g.position.clone().setY(1.5).project(cam), dentro = p.z < 1 && Math.abs(p.x) < .92 && Math.abs(p.y) < .9;
@@ -6062,10 +6075,11 @@ Object.assign(window.gioco, { centrale: { N19, cApri, cChiudi, cScegli, cTempora
 
 // ---------- il villaggio indiano si popola (utente 02/12/2026: «mettici anche qualche indiano in più… bambini indiani che fanno cose, vanno a caccia… dei bisonti, delle antilopi»; cacce: «La A, la B e la C mi piacciono tutte quante») ----------
 // Tre cacce buffe a turno, e anche cliccando chi caccia: A frecce a ventosa sul bisonte, B lazo sull'antilope, C i bambini-cespuglio. Nessun animale si fa male: vincono gli animali. Frasi in strumenti/voci.py.
-const FRASI_INDC = { a1: 'Piano piano… tiro la ventosa!', a2: 'Pop! Preso in fronte!', a3: 'Aiuto! Il bisonte si vendica!', a4: 'Uff! Anche oggi ha vinto lui.', b1: 'Guarda che lazo! La prendo!', b2: 'Frena! Frena! Mi trascini!', b3: 'Puah! Quanta sabbia!', ciao: 'Benvenuto al nostro villaggio!' };
-const FRASI_INDB = { c1: 'Sono un cespuglio… zitto zitto!', c2: 'Bleah! Mi ha leccato!', c3: 'Ih ih! Scappa, scappa!', t: 'Senti il mio tamburo! Bum bum!', p: 'Metto le pannocchie al sole!', d: 'Dipingo la tenda tutta colorata!', r: 'Non mi prendi!', m: 'La mia penna è la più bella!' };
-const FRASI_INDN = { n1: 'Che profumo di pannocchie!', n2: 'Siediti vicino al fuoco!', n3: 'Attenti ai bisonti, bambini!' };
-for (const v of [...Object.values(FRASI_INDC), ...Object.values(FRASI_INDB), ...Object.values(FRASI_INDN)]) FRASI_G16_TUTTE.add(v);
+const FRASI_INDC = { a1: 'Piano piano… tiro la ventosa!', a2: 'Pop! Preso in fronte!', a3: 'Aiuto! Il bisonte si vendica!', a4: 'Uff! Anche oggi ha vinto lui.', b1: 'Guarda che lazo! La prendo!', b2: 'Frena! Frena! Mi trascini!', b3: 'Puah! Quanta sabbia!', ciao: 'Benvenuto al nostro villaggio!', pa: 'Andiamo a caccia di bisonti!', pb: 'Prendo il lazo e si parte!', arr: 'Eccoli là! Facciamo piano!', tor: 'Siamo tornati! Che avventura!' };
+const FRASI_INDB = { c1: 'Sono un cespuglio… zitto zitto!', c2: 'Bleah! Mi ha leccato!', c3: 'Ih ih! Scappa, scappa!', t: 'Senti il mio tamburo! Bum bum!', p: 'Metto le pannocchie al sole!', d: 'Dipingo la tenda tutta colorata!', r: 'Non mi prendi!', m: 'La mia penna è la più bella!', pc: 'Mettiamo le foglie e andiamo!', vedo: 'Guarda quanto sono grossi!', torna: 'Siamo a casa! Che corsa!' };
+const FRASI_INDN = { n1: 'Che profumo di pannocchie!', n2: 'Siediti vicino al fuoco!', n3: 'Attenti ai bisonti, bambini!', buona: 'Buona caccia, tornate presto!', ben: 'Bentornati! Sedetevi al fuoco!' };
+const FRASI_INDI = { segui: 'Segui i cacciatori' };
+for (const v of [...Object.values(FRASI_INDC), ...Object.values(FRASI_INDB), ...Object.values(FRASI_INDN), ...Object.values(FRASI_INDI)]) FRASI_G16_TUTTE.add(v);
 const indG = new THREE.Group(); scene.add(indG);
 const IW = (x, z) => new THREE.Vector3(CNX + x, 0, CNZ + z);   // posto contato dal fuoco dell'accampamento
 const IM = c => mt8(c), IV = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -6092,16 +6106,19 @@ function iAntilope(t) { const p = IM(0xb4561f), bi = IM(0xfffaf0), sc = IM(0x2e1
   box8(t, .66, .58, .6, 0, 2.08, .86, p); box8(t, .4, .28, .24, 0, 1.94, 1.24, bi); box8(t, .15, .12, .07, 0, 2.02, 1.37, sc);
   for (const e of [-1, 1]) { box8(t, .22, .22, .05, e * .19, 2.18, 1.17, IM(0xffffff)); box8(t, .11, .13, .05, e * .18, 2.16, 1.2, IM(0x2c2c2c)); box8(t, .3, .15, .09, e * .46, 2.3, .76, p).rotation.z = e * .5;
     box8(t, .11, .5, .11, e * .18, 2.58, .78, sc).rotation.z = -e * .22; box8(t, .1, .42, .1, e * .22, 2.98, .72, sc).rotation.z = e * .28; box8(t, .09, .2, .09, e * .15, 3.22, .78, sc).rotation.x = .8; } }
+const HX = -10, HZ = 105, IH = (x, z) => IW(x + HX, z + HZ);   // il terreno di caccia, lontano dal villaggio (utente 02/12/2026: «non li devi mettere a fianco al villaggio»)
 const iForme = {}, ANIM_I = [], iMatPresa = new THREE.MeshBasicMaterial({ visible: false });
 // zona di clic larga e invisibile: gambe e omini sottili non si prendevano (bambino ignaro 02/12/2026)
 function iPresa(g, w, h, d, z, dati) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), iMatPresa); m.position.set(0, h / 2, z); m.userData = dati; g.add(m); return m; }
 function iAnimale(tipo, x, z, giro, s) { const g = new THREE.Group(); g.position.copy(IW(x, z)); g.rotation.order = 'YXZ'; g.rotation.y = giro; g.scale.setScalar(s); scene.add(g);
   const f = iForme[tipo] ||= iFondi(tipo === 'bisonte' ? iBisonte : iAntilope, new THREE.Group()); const m = f.clone(); m.userData = { tipo, n: ANIM_I.length }; m.castShadow = true; g.add(m); iPresa(g, 1.9, 3, 3, .2, { tipo, n: ANIM_I.length });
   const a = { tipo, g, casa: g.position.clone(), s, meta: null, t: Math.random() * 9, attesa: 1 + Math.random() * 6, occ: false }; ANIM_I.push(a); PRATI.push(g); return a; }
-for (const [x, z, g, s] of [[12.5, 7, -.9, 1.2], [16.5, 3.5, -.5, 1.1], [19, 9, -1.6, 1], [22, 5, .3, 1.12], [24, 11.5, -.9, 1.05], [20, 13, 2.2, .66]]) iAnimale('bisonte', x, z, g, s);
-const bisA = iAnimale('bisonte', 5.7, 11.8, -1.05, 1.28), bisC = iAnimale('bisonte', 14.5, 17, -1.75, 1.22);
-for (const [x, z, g, s] of [[-19, 4.5, .3, 1], [-18.5, 12.5, 1.9, 1], [-23, 8.5, 1.2, 1], [-16, 16, 1.1, .7], [-16, -7, .9, 1]]) iAnimale('antilope', x, z, g, s);
-const antB = iAnimale('antilope', -13, 8.5, 1.45, 1.1);
+for (const [x, z, g, s] of [[9, 108, -.9, 1.2], [15, 104, -.5, 1.1], [18, 113, -1.6, 1], [23, 106, .3, 1.12], [26, 116, -.9, 1.05], [14, 126, 2.2, .66]]) iAnimale('bisonte', x, z, g, s);
+const bisA = iAnimale('bisonte', 5.7 + HX, 11.8 + HZ, -1.05, 1.28), bisC = iAnimale('bisonte', 14.5 + HX, 17 + HZ, -1.75, 1.22);
+const iVaga = (x, z, g, s) => { const a = iAnimale('antilope', x, z, g, s); a.vaga = true; return a; };   // le antilopi girano per tutto il deserto
+for (const [x, z, g, s] of [[-76, -24, .8, 1], [-72, -20, 1.9, 1], [-80, -17, .3, 1], [32, 52, -1.2, 1], [37, 56, -2, .7]]) iVaga(x, z, g, s);
+const antB = iAnimale('antilope', -13 + HX, 8.5 + HZ, 1.45, 1.1);
+for (const [x, z, g, s] of [[-66, 74, 1.1, 1], [-69, 71, .5, .9], [-62, 78, 2.4, .75], [-93, 6, -.6, 1], [-88, 12, 2.9, .85], [26, 48, .4, .95], [-44, 119, 1.7, 1]]) iVaga(x, z, g, s);
 // ----- gli indiani: gli omini del gioco con la fascia, le penne e la cintura -----
 const IND = [], IND_P = [];
 function iVesti(p, o) { p.pronto.then(() => { const s = o.s; p.o.scale.setScalar(s); p.o.updateMatrixWorld(true); const testa = p.o.getObjectByName('head'), torso = p.o.getObjectByName('torso'), v = new THREE.Vector3(), q = new THREE.Vector3();
@@ -6121,18 +6138,20 @@ iNuovo('male-e', -9.8, -.2, -2.4, { s: 1.45, fascia: 0xffc300, az: 'interact-rig
 iNuovo('female-a', 2.2, -1.6, -1, { az: 'sit', chi: 'indiana', f: ['n1', 'n2'] });
 iNuovo('female-e', 8.2, .5, .2, { fascia: 0x2f9e5b, az: 'holding-both', chi: 'indiana', f: ['n3', 'n2'] });
 iNuovo('male-a', -4.6, -.3, .5, { s: 2.2, capo: true, az: 'emote-yes', chi: 'cacciatore', f: ['ciao'] });
-const cacA = iNuovo('male-a', -2.4, 11.1, 1.55, { s: 2.1, capo: true, arco: true, az: 'holding-both-shoot', chi: 'cacciatore', caccia: 'A' });
-const aiuA = iNuovo('female-b', -1, 13.6, 1.2, { s: 1.5, arco: true, fascia: 0xffc300, az: 'holding-both-shoot', chi: 'indianino', caccia: 'A' });
-const cacB = iNuovo('male-c', -9, 10, -1.9, { s: 2.05, fascia: 0x8a3fd8, az: 'holding-right', chi: 'cacciatore', caccia: 'B' });
-const cesA = iNuovo('male-a', 6.5, 17.5, 1.57, { s: 2, capo: true, az: 'crouch', chi: 'indianino', caccia: 'C' });
-const cesB = iNuovo('female-b', 4, 18.6, 1.4, { s: 1.5, fascia: 0xffc300, az: 'crouch', chi: 'indianino', caccia: 'C' });
+const cacA = iNuovo('male-a', 3.6, 6, .2, { s: 2.1, capo: true, arco: true, az: 'holding-right', chi: 'cacciatore', caccia: 'A' });
+const aiuA = iNuovo('female-b', 5.4, 7.4, -.3, { s: 1.5, arco: true, fascia: 0xffc300, az: 'idle', chi: 'indianino', caccia: 'A' });
+const cacB = iNuovo('male-c', -9.6, 5.6, .5, { s: 2.05, fascia: 0x8a3fd8, az: 'holding-right', chi: 'cacciatore', caccia: 'B' });
+const cesA = iNuovo('male-a', 9.8, 5.8, -.5, { s: 2, capo: true, az: 'interact-right', chi: 'indianino', caccia: 'C' });
+const cesB = iNuovo('female-b', 11.4, 7.2, -.8, { s: 1.5, fascia: 0xffc300, az: 'emote-yes', chi: 'indianino', caccia: 'C' });
+// il posto di ognuno sul terreno di caccia (le tre scene di prima, spostate lontano)
+for (const [p, x, z, giro, az] of [[cacA, -2.4, 11.1, 1.55, 'holding-both-shoot'], [aiuA, -1, 13.6, 1.2, 'holding-both-shoot'], [cacB, -9, 10, -1.9, 'holding-right'], [cesA, 6.5, 17.5, 1.57, 'crouch'], [cesB, 4, 18.6, 1.4, 'crouch']]) p.posto = { v: IH(x, z), giro, az };
 // il lazo arrotolato accanto al cacciatore e le foglie addosso ai due bambini-cespuglio
 const iRotolo = (() => { const m = new THREE.Mesh(new THREE.TorusGeometry(.34, .1, 6, 16), IM(0xfff3d0)); m.position.set(-.55, .9, .25); m.rotation.set(.3, .7, 0); cacB.g.add(m); m.userData = { tipo: 'indiano', n: IND.indexOf(cacB) }; return m; })();
 function iFoglie(p, k) { const m = iFondi(t => { const verdi = [0x4c9a3c, 0x6dbb4a, 0x39803a, 0x86c957]; let n = 7; const q = () => (n = (n * 137 + 29) % 1000) / 1000;
     for (let i = 0; i < 56; i++) { const a = q() * Math.PI * 2, y = .22 + q() * .6, R = .36 + q() * .34 - Math.abs(y - .6) * .22, w = .2 + q() * .2; box8(t, w, w * .55, w, Math.cos(a) * R, y, Math.sin(a) * R, IM(verdi[i % 4])).rotation.set(q() - .5, q() * 3, q() - .5); }
     for (let i = 0; i < 6; i++) { const f = box8(t, .06, .55, .06, Math.cos(i) * .55, 1.02, Math.sin(i) * .55, IM(0x5a3a22)); f.rotation.set(Math.sin(i) * .6, 0, -Math.cos(i) * .6); box8(f, .26, .14, .26, 0, .3, 0, IM(verdi[(i + 1) % 4])); } }, p.g);
   m.scale.setScalar(k); m.userData = { tipo: 'indiano', n: IND.indexOf(p) }; p.foglie = m; return m; }
-iFoglie(cesA, 1.2); iFoglie(cesB, .85);
+iFoglie(cesA, 1.2); iFoglie(cesB, .85); cesA.foglie.visible = cesB.foglie.visible = false;   // le foglie si mettono quando si preparano
 // ----- muoversi -----
 const iGiro = (o, a) => { o.rotation.y = a; };
 const iVerso = (da, a) => Math.atan2(a.x - da.x, a.z - da.z);
@@ -6156,7 +6175,7 @@ async function iCacciaA() { const b = bisA; b.occ = true; IC.chi = cacA; IC.bimb
   plop(); iPuff(a, a.y, 8, 0xffffff); iDi('cacciatore', FRASI_INDC.a2, 1800); await pausa(1.5); b.g.attach(freccia);
   await anim(.8, u => { b.g.rotation.x = -.18 * Math.sin(u * Math.PI / 2); }); iStarnuto(); b.g.rotation.x = .12; scene.attach(freccia); const p0 = freccia.position.clone(), p1 = cacA.g.position.clone().add(IV(.4, .15, 1.2));
   anim(.8, u => { freccia.position.lerpVectors(p0, p1, u); freccia.position.y += Math.sin(u * Math.PI) * 2.2; freccia.rotation.x += .45; }); iPuff(a, 1.2, 14, 0xe8f4ff, 4); await pausa(.8); b.g.rotation.x = 0;
-  iMuggito(); iDi('cacciatore', FRASI_INDC.a3, 2800); const giro = [IW(-9, 12), IW(-9, 17), IW(-1, 18.5), cacA.casa.clone()];
+  iMuggito(); iDi('cacciatore', FRASI_INDC.a3, 2800); const giro = [IH(-9, 12), IH(-9, 17), IH(-1, 18.5), cacA.casa.clone()];
   for (const m of giro) { const verso = m.clone(); nuvolette(cacA.g.position.x, cacA.g.position.z, 4, 1.1); nuvolette(b.g.position.x, b.g.position.z, 5, 1.4); await Promise.all([iVai(cacA, verso, 1.5), iVai(aiuA, verso.clone().add(IV(.9, 0, -.8)), 1.5), pausa(.25).then(() => iAnda(b, cacA.g.position.clone().add(IV(3.8, 0, 0)), 1.25, 3))]); if (m === giro[1]) { IC.bimbo = aiuA; iDi('indianino', FRASI_INDB.c3, 2000); } }
   scene.remove(freccia); freccia.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); iDi('cacciatore', FRASI_INDC.a4, 2600);
   await Promise.all([iCasa(cacA), iCasa(aiuA), iAnda(b, b.casa.clone(), 2.2)]); b.g.position.y = 0; b.g.rotation.y = -1.05; b.occ = false; }
@@ -6170,7 +6189,7 @@ async function iCacciaB() { const a = antB, p = cacB; a.occ = true; IC.chi = p; 
   await anim(1.8, u => { const m = mano(); tira(m, m.clone().add(IV(Math.cos(u * 18) * .9, 1.4 + Math.sin(u * 18) * .2, Math.sin(u * 18) * .9))); });
   tono(400, 1100, .25, 'triangle', .15); const c0 = mano(); await anim(.6, u => { const c = c0.clone().lerp(corna(), u); c.y += Math.sin(u * Math.PI) * 1.5; tira(mano(), c); });
   iBelato(); await pausa(.5); p.o.rotation.order = 'YXZ'; p.anima('holding-both'); iDi('cacciatore', FRASI_INDC.b2, 3200);
-  const centro = IW(-11.5, 13), q0 = a.g.position.clone(); const posto = t => IV(centro.x + Math.sin(t) * 6, 0, centro.z - Math.cos(t) * 4.2); const t0 = .2; let ult = 0;
+  const centro = IH(-11.5, 13), q0 = a.g.position.clone(); const posto = t => IV(centro.x + Math.sin(t) * 6, 0, centro.z - Math.cos(t) * 4.2); const t0 = .2; let ult = 0;
   await iAnda(a, posto(t0), .9, 2);
   await anim(7.5, u => { const t = t0 + u * Math.PI * 2, qa = posto(t), qp = posto(t - .85); a.g.position.copy(qa); a.g.rotation.y = iVerso(qa, posto(t + .15)); a.g.position.y = Math.abs(Math.sin(u * 42)) * .75; a.g.rotation.x = Math.sin(u * 42) * .16;
     p.g.position.copy(qp); p.o.rotation.y = iVerso(qp, qa); p.o.rotation.x = 1.42; p.o.position.y = .42 + Math.abs(Math.sin(u * 60)) * .1; tira(mano(), corna()); if (u - ult > .025) { ult = u; nuvolette(qp.x, qp.z, 1, .9); if (Math.random() < .4) clop(); } });
@@ -6180,7 +6199,7 @@ async function iCacciaB() { const a = antB, p = cacB; a.occ = true; IC.chi = p; 
   await iCasa(p); iRotolo.visible = true; }
 // C: i bambini-cespuglio si avvicinano piano, il bisonte li scopre e li lecca, le foglie volano via
 async function iCacciaC() { const b = bisC, p = cesA, q = cesB; b.occ = true; IC.bimbo = p; b.g.rotation.y = -1.75;
-  iDi('indianino', FRASI_INDB.c1, 2800); const arrivo = IW(10.3, 17.2), arrivo2 = IW(7.8, 18.4), d0 = p.g.position.clone(), e0 = q.g.position.clone();
+  iDi('indianino', FRASI_INDB.c1, 2800); const arrivo = IH(10.3, 17.2), arrivo2 = IH(7.8, 18.4), d0 = p.g.position.clone(), e0 = q.g.position.clone();
   for (let k = 1; k <= 3; k++) { const m = d0.clone().lerp(arrivo, k / 3), n = e0.clone().lerp(arrivo2, k / 3); tono(160 + k * 30, 150, .1, 'triangle', .12); await Promise.all([iVai(p, m, 1, 'crouch'), iVai(q, n, 1.1, 'crouch')]); await pausa(.7); }
   p.o.rotation.y = iVerso(p.g.position, b.g.position); b.g.rotation.y = iVerso(b.g.position, p.g.position); iMuggito(); await pausa(1);
   for (let k = 0; k < 2; k++) { b.g.updateMatrixWorld(true); const m = b.g.localToWorld(IV(0, .93, 1.95)), f = p.g.position.clone().setY(1.75); const c = new THREE.QuadraticBezierCurve3(m, m.clone().lerp(f, .5).setY(.8), f);
@@ -6188,11 +6207,58 @@ async function iCacciaC() { const b = bisC, p = cesA, q = cesB; b.occ = true; IC
   iAnda(b, b.g.position.clone(), 1.6, 4).then(() => { b.g.position.y = 0; });
   for (const x of [p, q]) { x.foglie.visible = false; for (let k = 0; k < 4; k++) iPuff(x.g.position, .5 + k * .25, 8, k % 2 ? 0x6dbb4a : 0x39803a, 3.5); } boing(); p.anima('jump', true); q.anima('jump', true); iDi('indianino', FRASI_INDB.c2, 2200); await anim(.6, u => { p.g.position.y = q.g.position.y = Math.sin(u * Math.PI) * 1.2; });
   await pausa(1.2); iDi('indianino', FRASI_INDB.c3, 2200); tadaa(); await Promise.all([iVai(p, p.casa.clone(), 2.4), iVai(q, q.casa.clone(), 2.2)]);
-  for (const x of [p, q]) { x.o.rotation.set(0, x.giro0, 0); x.anima(x.az0); x.foglie.visible = true; iPuff(x.g.position, .6, 8, 0x6dbb4a, 2); } b.g.rotation.y = -1.75; b.occ = false; }
+  for (const x of [p, q]) { x.o.rotation.set(0, x.giro0, 0); x.anima('idle'); }   /* le foglie restano per terra */ b.g.rotation.y = -1.75; b.occ = false; }
 function iBava(p) { for (let k = 0; k < 7; k++) { const sp = sbuffo(.9, 0xbfeaff); sp.scale.setScalar(.28); const v = IV((Math.random() - .5) * 2.4, 1 + Math.random() * 1.4, (Math.random() - .5) * 2.4); sp.position.copy(p); scene.add(sp); let t = 0; effetti.push(dt => { t += dt; v.y -= 6 * dt; sp.position.addScaledVector(v, dt); if (t > .8) { scene.remove(sp); sp.material.dispose(); return false; } return true; }); } }
 const iCacce = { A: iCacciaA, B: iCacciaB, C: iCacciaC };
-async function iCaccia(quale) { if (IC.va || !iPronti() || (typeof VOLO !== 'undefined' && VOLO.on) || { A: bisA, B: antB, C: bisC }[quale].occ) return false; IC.va = quale; window.gioco.registro.push('caccia-' + quale);
-  try { await iCacce[quale](); } finally { IC.va = null; IC.chi = null; IC.bimbo = null; IC.t = 0; IC.prossima = 'ABC'[('ABC'.indexOf(quale) + 1) % 3]; IC.fatte.push(quale); window.gioco.registro.push('caccia-fine-' + quale); } return true; }
+// la caccia intera (utente 02/12/2026: «Gli indiani ogni tanto vanno a cacciarli, si preparano e succedono queste cose»): si preparano al villaggio, partono in fila, cacciano lontano, tornano stanchi
+const SQUADRA = { A: [cacA, aiuA], B: [cacB, aiuA], C: [cesA, cesB] }, B_AIUTO = { v: IH(-5.5, 14.5), giro: -1.9, az: 'emote-yes' };
+async function iMarcia(team, mete, vel, az) {   // in fila lungo i punti, con la polvere dietro
+  await Promise.all(team.map(async (p, k) => { await pausa(k * .45); p.anima(az); for (let n = 0; n < mete.length; n++) { const m = mete[n][k] || mete[n][0]; const d = p.g.position.distanceTo(m); if (d < .05) continue; if (n && k === 0) nuvolette(p.g.position.x, p.g.position.z, 3, .8); await iVai(p, m.clone(), d / vel, az); } })); }
+const iFila = (team, x, z) => team.map((p, k) => IW(x - k * .9, z - k * 1.8));
+async function iViaggio(quale) {
+  const team = SQUADRA[quale], posti = team.map(p => quale === 'B' && p === aiuA ? B_AIUTO : p.posto), capo = team[0];
+  IC.team = team; IC.fase = 'prepara'; if (quale === 'C') IC.bimbo = capo; else IC.chi = capo; if (quale !== 'C') IC.bimbo = aiuA;
+  const casa = team.map(p => ({ v: p.casa.clone(), giro: p.giro0, az: p.az0 })); team.forEach(p => p.occ = true);
+  // 1. si preparano davanti alle tende, il tamburo chiama
+  await Promise.all(team.map((p, k) => { const m = IW(-1.4 + k * 2.8, 11.5); return iVai(p, m, p.g.position.distanceTo(m) / 3.6, 'walk').then(() => { if (p.o) p.o.rotation.set(0, 0, 0); p.anima('emote-yes'); }); }));
+  for (let k = 0; k < 8; k++) tono(k % 2 ? 130 : 100, 60, .16, 'sine', .5, k * .2);
+  if (quale === 'C') { for (const p of team) { p.foglie.visible = true; iPuff(p.g.position, .7, 10, 0x6dbb4a, 2.5); plop(); await pausa(.35); } iDi('indianino', FRASI_INDB.pc, 2600); }
+  else iDi('cacciatore', quale === 'A' ? FRASI_INDC.pa : FRASI_INDC.pb, 2600);
+  await pausa(2.8); IC.chiD = IND[5]; iDi('indiana', FRASI_INDN.buona, 2600); await pausa(2.2);
+  // 2. partono in fila verso il terreno di caccia
+  IC.fase = 'andata'; window.gioco.registro.push('caccia-parte-' + quale);
+  await iMarcia(team, [iFila(team, -3, 24), iFila(team, -9, 62), posti.map(q => q.v.clone().add(IV(0, 0, -9))), posti.map(q => q.v)], 6.5, 'sprint');
+  team.forEach((p, k) => { const q = posti[k]; p.casa = q.v.clone(); p.giro0 = q.giro; p.az0 = q.az; if (p.o) p.o.rotation.set(0, q.giro, 0); p.anima(q.az); });
+  iDi(quale === 'C' ? 'indianino' : 'cacciatore', quale === 'C' ? FRASI_INDB.vedo : FRASI_INDC.arr, 2400); await pausa(2.6);
+  // 3. la caccia
+  IC.fase = 'caccia';
+  try { await iCacce[quale](); await pausa(1.2); }
+  finally {
+    // 4. tornano a casa
+    IC.fase = 'ritorno'; IC.chi = capo; IC.bimbo = quale === 'C' ? capo : aiuA; team.forEach((p, k) => { p.casa = casa[k].v; p.giro0 = casa[k].giro; p.az0 = casa[k].az; if (p.o) { p.o.rotation.set(0, 0, 0); p.o.position.y = 0; } if (p.foglie) p.foglie.visible = false; });   // le foglie le ha leccate via il bisonte
+    window.gioco.registro.push('caccia-torna-' + quale);
+    await iMarcia(team, [posti.map(q => q.v.clone().add(IV(0, 0, -9))), iFila(team, -9, 62), iFila(team, -3, 24), iFila(team, -1, 12)], 6.5, 'walk');
+    iDi(quale === 'C' ? 'indianino' : 'cacciatore', quale === 'C' ? FRASI_INDB.torna : FRASI_INDC.tor, 2600); await pausa(2.6); iDi('indiana', FRASI_INDN.ben, 2600);
+    await Promise.all(team.map((p, k) => iCasa(p))); team.forEach(p => { p.occ = false; if (p.foglie) p.foglie.visible = false; }); IC.team = null; IC.fase = null; } }
+async function iCaccia(quale) { if (IC.va || !iPronti() || (typeof VOLO !== 'undefined' && VOLO.on) || { A: bisA, B: antB, C: bisC }[quale].occ || SQUADRA[quale].some(p => p.occ)) return false; IC.va = quale; window.gioco.registro.push('caccia-' + quale);
+  try { await iViaggio(quale); } finally { IC.va = null; IC.chi = null; IC.bimbo = null; IC.t = 0; IC.prossima = 'ABC'[('ABC'.indexOf(quale) + 1) % 3]; IC.fatte.push(quale); window.gioco.registro.push('caccia-fine-' + quale); } return true; }
+// il bottone giallo «Segui i cacciatori»: la vista li accompagna (la rotellina avvicina e allontana; frecce o bottone del personaggio per smettere)
+let iSegue = false;
+const seguiEl = document.createElement('button'); seguiEl.id = 'segui'; seguiEl.setAttribute('aria-label', FRASI_INDI.segui);
+seguiEl.innerHTML = '<svg viewBox="0 0 48 24" width="64" height="32"><path d="M3 4l11 8-11 8z" fill="#2C2C2C"/><circle cx="31" cy="4.5" r="3.4" fill="#2C2C2C"/><path d="M28 9h6l4 5-2 2-4-4v4l5 7h-4l-4-6-4 6h-4l5-8v-4l-3 3-2-2z" fill="#2C2C2C"/><path d="M41 3q7 9 0 18" stroke="#2C2C2C" stroke-width="2" fill="none"/></svg>';
+{ const st = document.createElement('style'); st.textContent = '#segui{position:fixed;right:44px;bottom:104px;width:96px;height:68px;border-radius:34px;background:#FFC300;border:4px solid #2C2C2C;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:7;animation:tornaLuce 1.6s ease-in-out infinite}#segui svg{pointer-events:none}body.gel #segui,body.lab #segui{display:none!important}'; document.head.appendChild(st); }
+document.body.appendChild(seguiEl);
+seguiEl.addEventListener('pointerdown', e => e.stopPropagation());
+seguiEl.addEventListener('pointerover', () => mostraEtichetta(seguiEl, FRASI_INDI.segui)); seguiEl.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
+function iSegui() { if (!IC.va || !IC.team) return; audio(); etEl.style.display = 'none'; iSegue = true; camVolo = null; riallinea = 0; if (!camLibera) { camLibera = true; iconaTorna(); tornaEl.style.display = 'flex'; }
+  const q = IC.team[0].g.position; controls.target.set(q.x, 1.2, q.z); cam.position.set(q.x, 10, q.z + 15); window.gioco.registro.push('segui-cacciatori'); }
+seguiEl.addEventListener('click', e => { e.stopPropagation(); iSegui(); });
+effetti.push(dt => { const mostra = !!IC.va && !!IC.team && !iSegue && !!omino.o && !N18.aperta && !MU.aperta && !MNL.aperta && tut < 0 && sceltaEl.style.display === 'none' && Math.hypot(ascolto().x - iCentro.x, ascolto().z - iCentro.z) < 190;
+  if ((seguiEl.style.display === 'flex') !== mostra) { seguiEl.style.display = mostra ? 'flex' : 'none'; if (!mostra) etEl.style.display = 'none'; }
+  if (!iSegue) return true;
+  if (!camLibera || frecceGiu.size) { iSegue = false; return true; }
+  if (!IC.va || !IC.team) { iSegue = false; tornaAlPersonaggio(); return true; }
+  const q = IC.team[0].g.position, k = Math.min(1, dt * 3.5), dx = (q.x - controls.target.x) * k, dz = (q.z - controls.target.z) * k; controls.target.x += dx; controls.target.z += dz; cam.position.x += dx; cam.position.z += dz; return true; });
 // ----- clic: chi caccia fa partire la sua caccia, gli altri dicono una cosa e fanno un gesto -----
 function clicIndiano(n) { const p = IND[n]; audio(); window.gioco.registro.push('indiano:' + n); if (!p || !p.o) return 'indiano'; if (p.caccia) { if (!IC.va) iCaccia(p.caccia); else blabla(); return 'indiano'; }
   if (p.occ) return 'indiano'; p.occ = true; IC.bimbo = p.chi === 'indianino' ? p : IC.bimbo; if (p.chi === 'cacciatore' && !IC.va) IC.chi = p; p.k = ((p.k ?? -1) + 1) % p.f.length; const F = p.chi === 'cacciatore' ? FRASI_INDC : p.chi === 'indiana' ? FRASI_INDN : FRASI_INDB; iDi(p.chi, F[p.f[p.k]]);
@@ -6206,19 +6272,24 @@ const clicVecchioI = clic;
 clic = function (x, y) { if (N18.aperta || MU.aperta || MU.inCorso || MNL.aperta || LR.dentro || GR.dentro || STR.aperta || tut >= 0 || piazzando || strumento !== 'cammina') return clicVecchioI(x, y);
   const h = colpo(x, y), o = h && h.object, t = o && o.userData.tipo; if (t === 'indiano') return clicIndiano(o.userData.n); if (t === 'bisonte' || t === 'antilope') return clicBestia(o.userData.n); return clicVecchioI(x, y); };
 window.gioco.clic = clic;
+// un'antilope va solo dove la strada è tutta sabbia libera: niente cactus attraversati, mai al villaggio
+function iStrada(da, a) { const n = Math.ceil(da.distanceTo(a) * 1.5); for (let k = 1; k <= n; k++) { const x = da.x + (a.x - da.x) * k / n, z = da.z + (a.z - da.z) * k / n, i = cella(x), j = cella(z);
+    if (!deserto(i, j) || occupata(i, j, 0) || Math.hypot(x - CNX, z - CNZ - 8) < 30) return false; for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (occupata(i + u, j + w, 0)) return false; } return true; }
 // ----- vita di tutti i giorni -----
 const iCentro = IW(0, 8); let iT = 0;
 effetti.push(dt => { const dc = cam.position.distanceTo(iCentro), volo = typeof VOLO !== 'undefined' && VOLO.on; if (dc < 90 || IC.va) for (const p of IND) if (p.mixer) p.mixer.update(dt); if (volo) return true; iT += dt;
   if (dc < 90 || IC.va) iCorre.forEach((p, k) => { if (!p.o || p.occ) return; const a = iT * 1.5 + k * 1.25, R = 2.1; p.g.position.set(CNX - 5.2 + Math.cos(a) * R, 0, CNZ + 7 + Math.sin(a) * R); p.o.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)); });
-  if (dc < 90) for (const a of ANIM_I) { if (a.occ) continue; a.t += dt;   // brucano e si spostano piano vicino al loro posto
+  for (const a of ANIM_I) { if (a.occ || cam.position.distanceTo(a.g.position) > 130) continue; a.t += dt;   // brucano e si spostano piano vicino al loro posto
+    if (a.vaga) { if (a.meta) { const d = a.meta.clone().sub(a.g.position).setY(0), l = d.length(), v = 2.1 * dt; if (l <= v) { a.meta = null; a.attesa = 1.5 + Math.random() * 5; a.g.position.y = 0; a.g.rotation.x = 0; } else { a.g.position.addScaledVector(d, v / l); a.g.position.y = Math.abs(Math.sin(a.t * 9)) * .22; a.g.rotation.y = Math.atan2(d.x, d.z); a.g.rotation.x = 0; } }
+      else { a.attesa -= dt; a.g.rotation.x = Math.max(0, Math.sin(a.t * .8)) * .09; if (a.attesa <= 0) { a.attesa = 1; const m = a.casa.clone().add(IV((Math.random() - .5) * 28, 0, (Math.random() - .5) * 28)); if (iStrada(a.g.position, m)) a.meta = m; } } continue; }
     if (a === bisA || a === bisC || a === antB) { a.g.rotation.x = Math.max(0, Math.sin(a.t * .7)) * .07; continue; }
     if (a.meta) { const d = a.meta.clone().sub(a.g.position).setY(0), l = d.length(), v = .8 * dt; if (l <= v) { a.meta = null; a.attesa = 4 + Math.random() * 7; a.g.position.y = 0; } else { a.g.position.addScaledVector(d, v / l); a.g.position.y = Math.abs(Math.sin(a.t * 7)) * .08; a.g.rotation.y = Math.atan2(d.x, d.z); } a.g.rotation.x = 0; }
-    else { a.attesa -= dt; a.g.rotation.x = Math.max(0, Math.sin(a.t * .8)) * .09; if (a.attesa <= 0) a.meta = a.casa.clone().add(IV((Math.random() - .5) * 3.4, 0, (Math.random() - .5) * 3.4)); } }
+    else { a.attesa -= dt; a.g.rotation.x = Math.max(0, Math.sin(a.t * .8)) * .09; if (a.attesa <= 0) { const m = a.casa.clone().add(IV((Math.random() - .5) * 3.4, 0, (Math.random() - .5) * 3.4)); if (ANIM_I.every(b => b === a || b.g.position.distanceTo(m) > 5)) a.meta = m; else a.attesa = 2; } } }
   const vicino = !!omino.o && Math.hypot(omino.pos.x - iCentro.x, omino.pos.z - iCentro.z) < 24 && !N18.aperta && !MU.aperta && !MU.inCorso && tut < 0 && sceltaEl.style.display === 'none';
-  if (vicino && !IC.va) { IC.t += dt; if (IC.t > 38) iCaccia(IC.prossima); } return true; });
+  if (vicino && !IC.va) { IC.t += dt; if (IC.t > 45) iCaccia(IC.prossima); } return true; });
 /* durante una caccia o una scena della centrale il narratore non interrompe (revisore 02/12/2026) */
 { const dv = dilloVoce; dilloVoce = function (v, dur, chi) { if (!chi && (IC.va || document.body.classList.contains('c19')) && v !== FRASI_G16N.aiuto) return; return dv(v, dur, chi); }; }
-Object.assign(window.gioco, { indiani: { IND, ANIM_I, IC, iCaccia, clicIndiano, clicBestia, indG, iCentro, FRASI_INDC, FRASI_INDB, FRASI_INDN } });
+Object.assign(window.gioco, { indiani: { IND, ANIM_I, IC, iSegui, iStrada, HX, HZ, iCaccia, clicIndiano, clicBestia, indG, iCentro, FRASI_INDC, FRASI_INDB, FRASI_INDN } });
 
 // ---------- dall'alto si vede tutto, uguale a vicino (utente 02/12/2026: «uno quando vede dall'alto le cose deve poterle vedere tutte»; «dall'alto vede il castello e poi appare la catapulta»; senza appesantire) ----------
 // Da lontano ogni zona è disegnata con una copia fusa degli stessi pezzi (stesse forme e stessi colori, un disegno per ogni immagine di superficie); gli originali passano sul livello 1: non si disegnano ma si cliccano.
@@ -6260,7 +6331,7 @@ effetti.push(() => { const giro = vistaT++; VISTE.forEach((v, k) => {
       if (f !== v.firma || !v.copia) { vistaOriginali(v, false); for (const p of PERSONE) if (p.mixer && v.radici().includes(p.g)) p.mixer.update(0); v.firma = f; v.pezzi = L; vistaCopia(v, L); }
       vistaOriginali(v, true); v.lontano = true; v.copia.visible = true; } }); return true; });
 vistaDallAlto('campo', () => [nG, nScout.g], () => nG.position, 90);
-vistaDallAlto('prateria', () => [indG, ...ANIM_I.map(a => a.g), ...IND.map(p => p.g)], () => iCentro, 90, () => !IC.va);
+vistaDallAlto('prateria', () => [indG, ...IND.map(p => p.g)], () => iCentro, 90, () => !IC.va);   // gli animali sono già un pezzo solo e stanno sparsi: si disegnano sempre
 vistaDallAlto('castello', () => [muG, ...muCats.map(c => c.g), ...muTutti.map(p => p.g)], () => muG.position, 90);
 vistaDallAlto('bigfoot', () => [bfG, ...ESP.map(p => p.g)], () => bfG.position, 90);
 vistaDallAlto('fiera', () => [fieraG, GIU.g, ...P15.maiali.map(m => m.o)], () => fieraG.position, 90);
