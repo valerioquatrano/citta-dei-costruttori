@@ -670,7 +670,7 @@ controls.enablePan = false; controls.enableDamping = true; controls.dampingFacto
 controls.minDistance = 6; controls.maxDistance = 170;   // ci si allontana con la rotellina fino a vedere il mondo (utente 27/11/2026: "Dovrei potermi allontanare e vedere un pochettino il mondo") controls.minPolarAngle = .45; controls.maxPolarAngle = 1.3; controls.rotateSpeed = .7;
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z + 19); controls.update();
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let giu = null;
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let giu = null; ray.layers.enable(1);
 renderer.domElement.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY, t: performance.now() }; audio(); });
 renderer.domElement.addEventListener('pointerup', e => { if (!giu) return; const mosso = Math.hypot(e.clientX - giu.x, e.clientY - giu.y); if (mosso < 7 && performance.now() - giu.t < 700) { const r = clic(e.clientX, e.clientY); window.gioco.registro.push(r); tutEvento(r); } giu = null; });
 function colpo(x, y) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, cam);
@@ -1576,7 +1576,7 @@ strEl.addEventListener('pointerleave', () => etEl.style.display = 'none');
 strEl.addEventListener('pointerdown', () => etEl.style.display = 'none', true);
 strEl.addEventListener('contextmenu', e => { e.preventDefault(); const n = nomeDi(e.target); if (n) { mostraEtichetta(...n); parla(n[1]); } });
 // per i controlli automatici: quanto è alta la cosa più alta sopra una casella (tetti che nascondono la stella)
-function coperta(i, j) { const rc = new THREE.Raycaster(new THREE.Vector3(wx(i), 30, wx(j)), new THREE.Vector3(0, -1, 0)); rc.camera = cam;
+function coperta(i, j) { const rc = new THREE.Raycaster(new THREE.Vector3(wx(i), 30, wx(j)), new THREE.Vector3(0, -1, 0)); rc.camera = cam; rc.layers.enable(1);
   const h = rc.intersectObjects(scene.children, true).find(h => { let o = h.object; if (!o.visible || o.isSprite || o.isLine || o === griglia) return false; while (o) { const t = o.userData && o.userData.tipo; if (t === 'macchina' || t === 'cartello' || t === 'carro' || t === 'omino' || t === 'animale' || t === 'cittadino') return false; o = o.parent; } return true; });
   return h ? +h.point.y.toFixed(2) : 0; }
 
@@ -3755,8 +3755,7 @@ effetti.push(() => { const vis = levaG.visible && !LV.annunciata && !STR.aperta 
   frecciaLv.style.display = 'block'; frecciaLv.style.left = ((x + 1) / 2 * innerWidth) + 'px'; frecciaLv.style.top = ((1 - y) / 2 * innerHeight) + 'px'; frecciaLv.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(-y, x)}rad)`; return true; });
 effetti.push(() => { if (!levaG.visible && levaAperta()) { mostraLeva(LV.annunciata); }
   if (levaG.visible && !LV.annunciata && !STR.aperta && !MNL.aperta && Math.hypot(omino.pos.x - wx(LVI), omino.pos.z - wx(LVJ)) < 12) {   /* fuori città: si annuncia quando ci si arriva davanti (il bambino parte a 16 caselle) */ LV.annunciata = true; salvaLV(); mostraLeva(true); dilloVoce(FRASI_LEVA.nuovo, 4000); frecciaLucchetto(); inquadraLeva(4); }   /* la freccia sul lucchetto: è lì che si tocca */
-  /* da lontano le cose piccole non si disegnano */
-  if (levaG.visible) { const d = Math.hypot(cam.position.x - levaG.position.x, cam.position.z - levaG.position.z); palloneLeva.visible = gazza.g.visible = d < 130; }
+  if (levaG.visible) palloneLeva.visible = gazza.g.visible = true;   // dall'alto si vede tutto (vistaDallAlto)
   return true; });
 
 // ----- il quesito: la gazza nasconde la chiave, il carretto del tutorial ci deve arrivare -----
@@ -4549,8 +4548,7 @@ effetti.push(dt => { if (!POSTI14.g) return false;
   /* il mulino gira solo col vento: una folata ogni tanto, e nella lezione del mulino quando arriva il vento del blocco Quando */
   tVento += dt; const folata = (tVento % 26) < 7 && !(MNL.aperta && MNL.lez === 17); const voluto = POSTI14.ventoL ? 6 : folata ? 3.2 : 0; POSTI14.vento = (POSTI14.vento || 0) + (voluto - (POSTI14.vento || 0)) * Math.min(1, dt * 1.5);
   /* da lontano (oltre 120 passi) mucche e pulcini della Valle sono puntini: non si disegnano (39 disegni in meno nella città vista dall'alto) */
-  const lon14 = cam.position.distanceTo(v14(0, -8)) > 120; if (lon14 !== POSTI14.lon) { POSTI14.lon = lon14;
-    for (const an of POSTI14.vacche || []) an.o.visible = !lon14 && !(MNL.lez === 19 && MNL.aperta); for (const an of POSTI14.pulcini || []) an.o.visible = !lon14; }
+  for (const an of POSTI14.vacche || []) an.o.visible = !(MNL.lez === 19 && MNL.aperta);
   const vede = cam.position.distanceTo(v14(0, -8)) < 140, soffia = POSTI14.vento > 1.2 && vede; foglie14.visible = soffia;
   if (soffia) { ventoA += dt; const c = v14(4, -10); foglieD.forEach((f, k) => { const u = (f[0] + ventoA * (.12 + f[2] * .1)) % 1; p14.set(c.x - 22 + u * 44, .4 + f[1] * 3 + Math.sin(ventoA * 4 + k) * .4, c.z - 12 + f[2] * 24); e14.set(ventoA * 5 + k, ventoA * 3, k); q14.setFromEuler(e14); m4P.compose(p14, q14, s14); foglie14.setMatrixAt(k, m4P); }); foglie14.instanceMatrix.needsUpdate = true; }
   if (pioggiaC) { const { c, w, d } = pioggiaC; q14.identity(); gocce14.forEach((g, k) => { g[2] -= dt * 14; if (g[2] < 0) g[2] += 9; p14.set(c.x + (g[0] - .5) * w, g[2], c.z + (g[1] - .5) * d); m4P.compose(p14, q14, s14); pioggia14.setMatrixAt(k, m4P); }); pioggia14.instanceMatrix.needsUpdate = true; }
@@ -4809,10 +4807,10 @@ Object.assign(window.gioco, { s14: { V14, W14, CAV, CONT, ATT14, LIV14, ST14, D1
 // il campo nel prato a ovest della miniera (tenda, fuoco, treppiede), due esploratori; la missione delle orme: una fila che si ripete, si sceglie l'orma che manca
 // (Bigfoot-capra → Bigfoot-Bigfoot-capra → Bigfoot-capra-Yeti). Giusta: salgono verso il Bigfoot. Sbagliata: seguono la capra, che li prende a testate.
 // Alla terza: il Bigfoot entra di nascosto nella foto e fa le corna; la foto resta appesa alla tenda. Si apre dopo la Valle. Frasi: FRASI_BF0, FRASI_BF1, FRASI_BFN (strumenti/voci.py).
-const FRASI_BF0 = { invito: 'Ssst! Aiutaci a fotografare il Bigfoot!', primo: 'Ssst! Aiutaci a fotografare il Bigfoot! Guarda le orme: quale viene dopo?', domanda: 'Guarda le orme! Quale viene dopo?', ancora: 'Altre orme! Quale viene dopo?', ultima: 'Le ultime orme! Quale viene dopo?',
-  giusta: 'Sì! Sono le sue! Andiamo su!', presto: 'Ssst! Stiamo cercando il Bigfoot!',
+const FRASI_BF0 = { invito: 'Shh! Aiutaci a fotografare il Bigfoot!', primo: 'Shh! Aiutaci a fotografare il Bigfoot! Guarda le orme: quale viene dopo?', domanda: 'Guarda le orme! Quale viene dopo?', ancora: 'Altre orme! Quale viene dopo?', ultima: 'Le ultime orme! Quale viene dopo?',
+  giusta: 'Sì! Sono le sue! Andiamo su!', presto: 'Shh! Stiamo cercando il Bigfoot!',
   n_bf: 'Orma del Bigfoot', n_capra: 'Orma della capra', n_yeti: 'Orma dello Yeti', n_chiudi: 'Chiudi' };
-const FRASI_BF1 = { ahia: 'Ahia! Era una capra!', testata: 'Che testata! Riproviamo!', foto: 'Ssst! Eccolo! Uno, due, tre!' };
+const FRASI_BF1 = { ahia: 'Ahia! Era una capra!', testata: 'Che testata! Riproviamo!', foto: 'Shh! Eccolo! Uno, due, tre!' };
 const FRASI_BFN = { apre: 'Due esploratori cercano il Bigfoot! Segui la freccia gialla.', selfie: 'Che foto! Il Bigfoot ha fatto le corna!', aiuto: 'Tocca quella che brilla!' };
 const BF = Object.assign({ annuncio: false, aperta: false, liv: 1, fatte: 0, foto: null }, (() => { try { return JSON.parse(localStorage.getItem('citta-bigfoot')) || {}; } catch (e) { return {}; } })());
 BF.aperta = false; const salvaBF = () => { try { const { aperta, ...s } = BF; localStorage.setItem('citta-bigfoot', JSON.stringify(s)); } catch (e) {} };
@@ -4852,8 +4850,8 @@ ESP[0].g.scale.setScalar(1.12); ESP[1].g.scale.setScalar(.9);
   const c1 = new THREE.Group(); boxG(c1, .6, .07, .7, 0, 0, .06, kaki); boxG(c1, .54, .2, .54, 0, .12, 0, kaki); c1.position.y = 1.18;
   const mac = new THREE.Group(); boxG(mac, .34, .22, .14, 0, 0, 0, nero); boxG(mac, .14, .14, .14, 0, 0, .12, mt8(0x8a8f98)); mac.position.set(0, .7, .3);
   [[c0, bin], [c1, mac]].forEach((pz, n) => { pz.forEach(o => { o.traverse(m => { m.userData = { tipo: 'esploratore', n }; }); o.visible = false; ESP[n].g.add(o); }); ESP[n].pronto.then(() => pz.forEach(o => { o.visible = true; })); }); }
-effetti.push(dt => { if (BF.aperta) { invito.visible = manina.visible = false; viola13.style.opacity = '0'; } const vic = cam.position.distanceTo(bfG.position) < 120; bfG.visible = vic; ESP.forEach(p => { p.g.visible = vic; if (vic && p.mixer) p.mixer.update(dt); });
-  bfFiamme.forEach((f, k) => { f.visible = vic; if (vic) { f.scale.setScalar(.6 + Math.sin(tempo * 9 + k * 2) * .12); f.position.y = .35 + Math.abs(Math.sin(tempo * 6 + k)) * .12; } }); return true; });
+effetti.push(dt => { if (BF.aperta) { invito.visible = manina.visible = false; viola13.style.opacity = '0'; } const vic = cam.position.distanceTo(bfG.position) < 120; bfG.visible = true; ESP.forEach(p => { p.g.visible = true; if (vic && p.mixer) p.mixer.update(dt); });
+  bfFiamme.forEach((f, k) => { f.visible = true; if (vic) { f.scale.setScalar(.6 + Math.sin(tempo * 9 + k * 2) * .12); f.position.y = .35 + Math.abs(Math.sin(tempo * 6 + k)) * .12; } }); return true; });
 const posChiVecchioBF = posChi; posChi = function (chi) { if (chi === 'esploratore0' && !window.__posVoce) return ESP[0].g.position; if (chi === 'esploratore1' && !window.__posVoce) return ESP[1].g.position; return posChiVecchioBF(chi); };
 // il Bigfoot della montagna: durante la missione sta fermo sulla pendice, sopra gli esploratori
 const bfMont = () => MONTANARI.find(m => m.nome === 'bigfoot');
@@ -5089,7 +5087,7 @@ for (let i = FIERA[0] - 6; i <= FIERA[0] + 6; i++) for (let j = FIERA[1] - 4; j 
 const GIU = personaggio('male-f', cella(FIERA[0] - 7), cella(FIERA[1] + 2), 0, { tipo: 'giudice15' });
 { const nero = mt8(0x1e1e24), c = new THREE.Group(); boxG(c, .8, .07, .8, 0, 0, 0, nero); boxG(c, .52, .55, .52, 0, .3, 0, nero); boxG(c, .54, .1, .54, 0, .1, 0, mt8(0xd8382f)); c.position.y = 1.18;
   c.traverse(o => { o.userData = { tipo: 'giudice15' }; }); c.visible = false; GIU.g.add(c); GIU.pronto.then(() => { c.visible = true; }); }
-effetti.push(dt => { const vic = cam.position.distanceTo(fieraG.position) < 130; fieraG.visible = GIU.g.visible = vic; if (vic && GIU.mixer) GIU.mixer.update(dt); return true; });
+effetti.push(dt => { const vic = cam.position.distanceTo(fieraG.position) < 130; fieraG.visible = GIU.g.visible = true; if (vic && GIU.mixer) GIU.mixer.update(dt); return true; });
 const posChiVecchio15 = posChi; posChi = function (chi) { if (chi === 'giudice' && !window.__posVoce) return GIU.g.position; return posChiVecchio15(chi); };
 // i maiali della fiera: girano nei recinti, veloci quanto dice il blocco 🐇
 effetti.push(dt => { const vis = !(MS.aperta && MS.l === 22) && fieraG.visible; P15.maiali.forEach((m, k) => { m.o.visible = vis; if (!vis) return; const R = recinti15[[0, 4, 2][k]], base = new THREE.Vector3(); R.g.getWorldPosition(base);
@@ -5364,7 +5362,7 @@ function scendiT15() { if (!TRT.su) return; TRT.su = false; omino.cavallo = 0; o
   let [a, b] = [ci, cj]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (cammina(ci + di, cj + dj)) { a = ci + di; b = cj + dj; break; }
   omino.saltone = { da: omino.pos.clone(), a: pc14(a, b), t: 0, dur: .6, alt: 1.6 }; animaV14('jump', true); const si = cella(TRT.g.position.x), sj = cella(TRT.g.position.z), p = trova(si, sj, TRT.casa[0], TRT.casa[1]);
   TRT.torna = { pts: (p || [TRT.casa]).map(([i, j]) => pc14(i, j)).concat([TRT.home.clone()]), k: 0 }; window.gioco.registro.push('trattore:giu'); }
-effetti.push(dt => { TRT.t += dt; TRT.g.visible = TRT.su || MS.aperta || cam.position.distanceTo(TRT.g.position) < 140;   /* da lontano non si disegna (misura-peso.py) */
+effetti.push(dt => { TRT.t += dt; TRT.g.visible = true;
   if (TRT.su && omino.o) { omino.velC = 2 * VEL15(); TRT.g.position.set(omino.pos.x, 0, omino.pos.z); TRT.g.rotation.y = omino.giro;
     if (omino.percorso.length) { TRT.ruote.forEach(w => { w.rotation.x += dt * 8 * VEL15(); }); TRT.b.position.y = Math.abs(Math.sin(TRT.t * 14)) * .05; if (TRT.t - TRT.uP > .15) { TRT.uP = TRT.t; fumoT15(); } if (TRT.t - TRT.uC > .5) { TRT.uC = TRT.t; tono(85, 100, .4, 'sawtooth', .04); } }
     if (omino.az.drive && omino.ora !== omino.az.drive && !omino.saltone) animaV14('drive'); }
@@ -5482,9 +5480,7 @@ GOB.forEach(p => { muTinta(p, 1.0, false); p.g.visible = false; p.sacco = muSacc
 const muTutti = [muGuardia, ...muArcieri, ...GOB, RE];
 for (let i = CI - 21; i <= CI + 21; i++) for (let j = CJ - 18; j <= CJ + 18; j++) if (((i - CI) / 19.5) ** 2 + ((j - CJ) / 16.5) ** 2 < 1) occCitta.add(`${i},${j},0`);   // la collina non si cammina
 aggiornaLibero();
-// il castello si vede sempre, anche da lontano (utente 02/12/2026: «continua ad apparire dal nulla»): da lontano restano solo i blocchi grandi (collina, mura, torri, fossato), i dettagli piccoli compaiono da vicino
-let muGnascosti = false; function muGLontano(vic) { muG.visible = true; if (muGnascosti === !vic) return; muGnascosti = !vic; for (const c of muG.children) { if (c.isInstancedMesh) continue; if (!vic) { c.userData.v0 = c.visible; c.visible = false; } else if ('v0' in c.userData) { c.visible = c.userData.v0; delete c.userData.v0; } } }
-effetti.push(dt => { const vic = cam.position.distanceTo(muG.position) < 130; for (const p of muTutti) if (vic && p.g.visible && p.mixer) p.mixer.update(dt); muGLontano(vic); muCats.forEach(c => { c.g.visible = vic; }); if (!vic) return true;
+effetti.push(dt => { const vic = cam.position.distanceTo(muG.position) < 130; for (const p of muTutti) if (vic && p.g.visible && p.mixer) p.mixer.update(dt); if (!vic) return true;
   muArcieri.forEach((p, k) => { p.g.position.y = 12.02; p.g.rotation.y = Math.sin(tempo * 1.3 + k) * .3; }); return true; });
 const posChiVecchio16 = posChi; posChi = function (chi) { if (chi === 'guardiano' && !window.__posVoce) return muGuardia.g.position; return posChiVecchio16(chi); };
 // ----- figure della missione (disegnate, niente scritte) -----
@@ -5783,7 +5779,7 @@ function nFondi(da, dentro) { da.updateMatrixWorld(true); const pezzi8 = []; da.
   const u = new THREE.Mesh(mergeGeometries(pezzi8), new THREE.MeshLambertMaterial({ vertexColors: true })); u.name = 'accampamento'; u.castShadow = true; dentro.add(u); }
 const nTende = [[-5, -2, 0xd8382f], [-1.5, -6, 0x3b8fe0], [3.5, -5, 0xffc300]], nLampade = [], nFiamme = new THREE.Group();
 function nGlowTex() { if (nGlowTex.t) return nGlowTex.t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return nGlowTex.t = new THREE.CanvasTexture(c); }
-{ const sabbia = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, .1, 24), mt8(0xc9a96a)); sabbia.position.y = .05; sabbia.receiveShadow = true; sabbia.raycast = () => {}; nG.add(sabbia);
+{
   const pietra = mt8(0x8a8f95); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box8(nG, .5, .4, .5, Math.cos(a) * 1.2, .25, Math.sin(a) * 1.2, pietra); }
   const legno = mt8(0x5a3a22); box8(nG, 1.9, .3, .3, 0, .3, 0, legno).rotation.y = .5; box8(nG, 1.9, .3, .3, 0, .3, 0, legno).rotation.y = -.7;
   nG.add(nFiamme); nFiamme.position.y = .45; [[.9, 1.1, 0xff7a1a], [.6, 1.5, 0xffb020], [.35, 1.9, 0xffe27a]].forEach(([w, h, c], k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ color: c })); m.position.y = h / 2; m.rotation.y = k * .6; m.raycast = () => {}; nFiamme.add(m); });
@@ -5809,7 +5805,7 @@ nLucciole.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new
 const nGiorno = new THREE.Color(CIELO), nNotte = new THREE.Color(0x0b1640); let nT = 0, nUlt = -1;
 const nSmooth = x => x * x * (3 - 2 * x);
 effetti.push(() => { const d = Math.hypot(omino.pos.x - CNX, omino.pos.z - CNZ), sb = nSbloccata(), t = sb ? nSmooth(Math.max(0, Math.min(1, (46 - d) / 24))) : 0, vic = cam.position.distanceTo(nG.position) < 130;   // il campo c'è sempre (utente 02/12/2026: «non vedo gli accampamenti nel deserto»); si apre e fa notte solo dopo il ponte
-  nG.visible = vic; nScout.g.visible = vic;
+  nG.visible = true; nScout.g.visible = true;
   if (t > 0 || nUlt > 0) { scene.background.copy(nGiorno).lerp(nNotte, t); scene.fog.color.copy(scene.background); luce.intensity = 2.4 - 1.8 * t; cieloLuce.intensity = 1.5 - .8 * t; sole.visible = false; { const sb2 = scene.getObjectByName('soleBlocchi'); if (sb2) sb2.visible = t < .4; } nuvole.forEach(n => { n.visible = t < .35; }); nCielo.visible = t > .02; nCielo.position.copy(cam.position); nCielo.children[0].material.opacity = Math.min(1, t * 1.4); }
   else if (nUlt !== 0) { scene.background.copy(nGiorno); scene.fog.color.copy(nGiorno); luce.intensity = 2.4; cieloLuce.intensity = 1.5; { const sb2 = scene.getObjectByName('soleBlocchi'); if (sb2) sb2.visible = true; } nuvole.forEach(n => { n.visible = true; }); nCielo.visible = false; }
   nUlt = t; nT = t;
@@ -5892,6 +5888,56 @@ effetti.push(dt => { if (!nSbloccata() || nTutte() || MU.aperta || MU.inCorso ||
 { const lvV = window.levaImpegnata; window.levaImpegnata = () => (lvV && lvV()) || N18.aperta || (nSbloccata() && !nTutte() && !!omino.o && Math.hypot(omino.pos.x - nScout.g.position.x, omino.pos.z - nScout.g.position.z) < 25); }
 Object.assign(window.gioco, { notte: { N18, nApri, nChiudi, nScegli, nPerSempre, nAccendi, nSbloccata, nTutte, LV29, LV30, LV31, CNI, CNJ, CNX, CNZ, nG, nScout, nT: () => nT } });
 
+// ---------- dall'alto si vede tutto, uguale a vicino (utente 02/12/2026: «uno quando vede dall'alto le cose deve poterle vedere tutte»; «dall'alto vede il castello e poi appare la catapulta»; senza appesantire) ----------
+// Da lontano ogni zona è disegnata con una copia fusa degli stessi pezzi (stesse forme e stessi colori, un disegno per ogni immagine di superficie); gli originali passano sul livello 1: non si disegnano ma si cliccano.
+const VISTE = [];
+function vistaDallAlto(nome, radici, centro, soglia, ferma) { VISTE.push({ nome, radici, centro, soglia, ferma, copia: null, pezzi: [], firma: '', lontano: false }); }
+const vistaSi = o => { for (; o && o !== scene; o = o.parent) if (!o.visible) return false; return true; };
+function vistaPezzi(v) { const L = []; for (const r of v.radici()) r.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const mm = m.material; if (!Array.isArray(mm) && (mm.visible === false || mm.opacity === 0)) return; L.push(m); }); return L; }
+const vistaFirma = L => L.map(m => { if (!vistaSi(m)) return 0; const e = m.matrixWorld.elements, c = Array.isArray(m.material) ? 0 : m.material.color.getHex(); return c + ':' + Math.round(e[12] * 2) + ',' + Math.round(e[13] * 2) + ',' + Math.round(e[14] * 2); }).join(';');
+const vistaImm = new Map();   // le immagini dei modelli (tinte piatte) diventano colori sui vertici: così tutta la zona è un disegno solo
+function vistaTexel(t) { if (vistaImm.has(t)) return vistaImm.get(t); let r = null; const im = t.image; if (t.flipY === false && im && im.width) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); r = { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; } vistaImm.set(t, r); return r; }
+function vistaCopia(v, L) {
+  if (v.copia) { v.copia.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); scene.remove(v.copia); }
+  const gruppi = new Map(), q = new THREE.Vector3();
+  for (const m of L) { if (!vistaSi(m)) continue; m.updateWorldMatrix(true, false);
+    const mm = Array.isArray(m.material) ? m.material : [m.material], base = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = base.attributes.position;
+    if (m.isSkinnedMesh) { const src = m.geometry.index; for (let k = 0; k < P.count; k++) { const n = src ? src.getX(k) : k; q.fromBufferAttribute(m.geometry.attributes.position, n); m.applyBoneTransform(n, q); P.setXYZ(k, q.x, q.y, q.z); } base.computeVertexNormals(); }
+    const parti = Array.isArray(m.material) && base.groups.length ? base.groups.map(g => [g.start, g.count, mm[g.materialIndex]]) : [[0, P.count, mm[0]]];
+    for (const [da, quanti, mat] of parti) { const n = Math.min(quanti, P.count - da); if (!mat || mat.visible === false || n <= 0) continue; const g = new THREE.BufferGeometry();
+      for (const [nome, lung] of [['position', 3], ['normal', 3], ['uv', 2]]) { const A = new Float32Array(n * lung), s = base.attributes[nome]; if (s) for (let k = 0; k < n; k++) for (let d = 0; d < lung; d++) A[k * lung + d] = s.getComponent(da + k, d); g.setAttribute(nome, new THREE.BufferAttribute(A, lung)); }
+      g.applyMatrix4(m.matrixWorld);
+      const c = mat.color, vc = mat.vertexColors && base.attributes.color, C = new Float32Array(n * 3), tx = mat.map && vistaTexel(mat.map), uv = g.attributes.uv, tc = new THREE.Color();
+      for (let k = 0; k < n; k++) { let r = c.r, gg2 = c.g, bb = c.b; if (vc) { r *= vc.getX(da + k); gg2 *= vc.getY(da + k); bb *= vc.getZ(da + k); } if (tx) { const t0 = k - k % 3; let u = 0, w = 0; for (let e = 0; e < 3; e++) { u += uv.getX(Math.min(n - 1, t0 + e)) / 3; w += uv.getY(Math.min(n - 1, t0 + e)) / 3; }
+          const px = (Math.floor((u - Math.floor(u)) * tx.w) + Math.floor((w - Math.floor(w)) * tx.h) * tx.w) * 4; tc.setRGB(tx.d[px] / 255, tx.d[px + 1] / 255, tx.d[px + 2] / 255, THREE.SRGBColorSpace); r *= tc.r; gg2 *= tc.g; bb *= tc.b; } C.set([r, gg2, bb], k * 3); } g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+      const mappa = tx ? null : mat.map; const chiave = [mappa ? mappa.uuid : '', mat.isMeshBasicMaterial ? 'b' : 'l', mat.emissive ? mat.emissive.getHex() : 0, mat.transparent ? mat.opacity : 1, mat.side].join('|');
+      if (!gruppi.has(chiave)) gruppi.set(chiave, { mat, mappa, geo: [] }); gruppi.get(chiave).geo.push(g); }
+    base.dispose(); }
+  v.copia = new THREE.Group(); v.copia.userData.vistaProxy = v.nome;
+  for (const { mat, mappa, geo: gg } of gruppi.values()) { const o = { map: mappa || null, vertexColors: true, transparent: mat.transparent, opacity: mat.opacity, side: mat.side, alphaTest: mat.alphaTest };
+    const nm = mat.isMeshBasicMaterial ? new THREE.MeshBasicMaterial(o) : new THREE.MeshLambertMaterial({ ...o, emissive: mat.emissive ? mat.emissive.clone() : 0x000000 });
+    const u = new THREE.Mesh(mergeGeometries(gg), nm); u.castShadow = true; u.raycast = () => {}; u.name = 'vista-' + v.nome; v.copia.add(u); gg.forEach(g => g.dispose()); }
+  scene.add(v.copia); }
+const vistaOriginali = (v, nascosti) => { for (const m of v.pezzi) m.layers.set(nascosti ? 1 : 0); };
+let vistaT = 0;
+effetti.push(() => { const giro = vistaT++; VISTE.forEach((v, k) => {
+    const lontano = cam.position.distanceTo(v.centro()) > v.soglia && !(v.ferma && !v.ferma());
+    if (!lontano) { if (v.lontano) { v.lontano = false; vistaOriginali(v, false); if (v.copia) v.copia.visible = false; } return; }
+    if (!v.lontano || (giro + k * 7) % 45 === 0) { const L = vistaPezzi(v), f = vistaFirma(L);
+      if (f !== v.firma || !v.copia) { vistaOriginali(v, false); for (const p of PERSONE) if (p.mixer && v.radici().includes(p.g)) p.mixer.update(0); v.firma = f; v.pezzi = L; vistaCopia(v, L); }
+      vistaOriginali(v, true); v.lontano = true; v.copia.visible = true; } }); return true; });
+vistaDallAlto('campo', () => [nG, nScout.g], () => nG.position, 90);
+vistaDallAlto('castello', () => [muG, ...muCats.map(c => c.g), ...muTutti.map(p => p.g)], () => muG.position, 90);
+vistaDallAlto('bigfoot', () => [bfG, ...ESP.map(p => p.g)], () => bfG.position, 90);
+vistaDallAlto('fiera', () => [fieraG, GIU.g, ...P15.maiali.map(m => m.o)], () => fieraG.position, 90);
+vistaDallAlto('trattore', () => [TRT.g], () => TRT.g.position, 90, () => !TRT.su && !TRT.torna);
+vistaDallAlto('leva', () => [levaG], () => levaG.position, 90);
+vistaDallAlto('stalla', () => [...(POSTI14.vacche || []), ...(POSTI14.pulcini || [])].map(a => a.o), () => v14(0, -8), 90);
+// anche le case grandi e ferme da lontano sono una copia fusa: il gioco resta leggero con tutto in vista
+for (const tipo of ['casa13', 'laboratorio', 'vespasiano']) { let R = [], C = null;
+  const radici = () => { R = scene.children.filter(o => { if (!o.isGroup || o.userData.vistaProxy) return false; let t = o.userData.tipo; if (!t) o.traverse(x => { if (!t && x.userData.tipo) t = x.userData.tipo; }); return t === tipo; }); return R; };
+  vistaDallAlto(tipo, radici, () => { if (!C && tempo > 8) { const b = new THREE.Box3(); radici().forEach(r => b.expandByObject(r)); if (!b.isEmpty()) C = b.getCenter(new THREE.Vector3()); } return C || cam.position; }, 100); }
+Object.assign(window.gioco, { VISTE });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', lava: '#ffd8b8', fieno: '#fff1c4', staccionata: '#f0dcc0', orto: '#e6dccb', piccone: '#efe2d0' };
