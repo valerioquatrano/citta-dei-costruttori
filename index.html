@@ -235,7 +235,7 @@ for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) 
   const r = hsI(i, j, 71); if (deserto(i, j)) { if (r < .018 && !prateria(i, j)) CACTUS.push([i, j, 2 + Math.floor(hsI(i, j, 76) * 2)]); continue; }
   if (foresta(i, j)) { if (!radura(i, j) && ((i % 5) + 5) % 5 === 0 && ((j % 5) + 5) % 5 === (Math.floor(i / 5) % 2 ? 2 : 0) && r < .88) ALBERI_ISOLA.push([i + Math.floor(hsI(i, j, 72) * 3) - 1, j + Math.floor(hsI(i, j, 77) * 2), 4 + Math.floor(hsI(i, j, 73) * 2), 1]); continue; }   // fitti ma con i sentieri in mezzo; bassi, così la telecamera resta sopra le chiome   // fitti ma con i sentieri in mezzo
   const z = rumI(i / 11, j / 11, 75); if (z > .68 && r < .07 || r < .004) ALBERI_ISOLA.push([i, j, 3 + Math.floor(hsI(i, j, 74) * 2), 0]); }
-for (let n = ALBERI_ISOLA.length - 1; n >= 0; n--) { const [i, j] = ALBERI_ISOLA[n]; if (ALBERI_ISOLA.some(([a, b], m) => m < n && Math.abs(a - i) < 3 && Math.abs(b - j) < 3) || (i >= -164 && i <= -146 && j >= -7 && j <= 10) /* il campo del Bigfoot (T077) resta libero: gli alberi coprivano tenda ed esploratori */ || ((i - 226) / 24) ** 2 + ((j + 8) / 21) ** 2 < 1 /* la collina del castello (settimana 16) resta libera */ || !TERRA[KEY(i, j)] || fiumeC(i, j) || fiumeC(i - 1, j) || fiumeC(i + 1, j)) ALBERI_ISOLA.splice(n, 1); }
+for (let n = ALBERI_ISOLA.length - 1; n >= 0; n--) { const [i, j] = ALBERI_ISOLA[n]; if (ALBERI_ISOLA.some(([a, b], m) => m < n && Math.abs(a - i) < 3 && Math.abs(b - j) < 3) || (i >= -164 && i <= -146 && j >= -7 && j <= 10) /* il campo del Bigfoot (T077) resta libero: gli alberi coprivano tenda ed esploratori */ || ((i + 34) / 23) ** 2 + ((j - 24) / 28) ** 2 < 1 /* la radura del rifugio degli zombi (settimana 21): gli alberi coprivano la casa e le lezioni */ || ((i - 226) / 24) ** 2 + ((j + 8) / 21) ** 2 < 1 /* la collina del castello (settimana 16) resta libera */ || !TERRA[KEY(i, j)] || fiumeC(i, j) || fiumeC(i - 1, j) || fiumeC(i + 1, j)) ALBERI_ISOLA.splice(n, 1); }
 for (const [i, j, h] of ALBERI_ISOLA) { for (let y = 0; y < h; y++) occAlbero.add(`${i},${j},${y}`);
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let dy = 0; dy < 2; dy++) { if (dy && Math.abs(dx) + Math.abs(dz) === 2) continue; occAlbero.add(`${i + dx},${j + dz},${h + dy - 1}`); } }
 for (const [i, j, h] of CACTUS) for (let y = 0; y < h; y++) occAlbero.add(`${i},${j},${y}`);
@@ -4491,6 +4491,12 @@ const LIV14 = { 14: { da: [ST14[0] - 1, ST14[1] + 1], sol: ['d', 'su'] }, 15: { 
 for (const l in LIV14) { const L = LIV14[l]; let p = L.da.slice(); L.strada = L.sol.map(m => (p = [p[0] + DELTA14[m][0], p[1] + DELTA14[m][1]])); }
 const FD14 = c14(0, -3.0), MD14 = c14(13, -5.6), PD14 = c14(-22.5, -4.0);   // fuori dal portone, davanti alla porta del mulino, davanti alla porta del pollaio
 const IN14 = Math.sign(c14(0, -4.5)[1] - FD14[1]) || 1;   // il verso dal portone verso dentro la stalla
+/* la Valle è solida (utente 03/12/2026: «Il recinto e le vacche, pure il fieno, sono tutti senza collisione. Che razza di recinto è?»):
+   recinto chiuso tutto intorno (le mucche dentro non si attraversano più), balle di fieno, stalla, mulino, pollaio, abbeveratoio e palo */
+if (POSTI14.g) { const pieno = (x0, x1, z0, z1) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const [i, j] = c14(x, z); occCitta.add(`${i},${j},0`); } };
+  pieno(-18, -8, -12, -12); pieno(-18, -8, 0, 0); pieno(-18, -18, -12, 0); pieno(-8, -8, -12, 0);
+  for (const [x, z] of [[-16, -10], [-15, -9], [-17, -9], [6, -3], [7, -2]]) pieno(x, x, z, z);
+  pieno(-4, 4, -9, -4); pieno(12, 14, -9, -7); pieno(-23, -22, -6, -6); aggiornaLibero(); }
 const QM14 = [c14(14, -5), c14(13, -5), c14(12, -5)];   // i 3 quadrati dei sacchi di farina
 const REC14 = v14(-13, -6);   // il centro del recinto
 const DOVE14 = { 14: pc14(ST14[0], ST14[1], 1), 15: pc14(ST14[0], ST14[1], 1), 16: pc14(ST14[0], ST14[1], 1), 17: pc14(MD14[0], MD14[1], 1), 18: pc14(FD14[0], FD14[1], 1), 19: REC14.clone().setY(1) };
@@ -5004,7 +5010,7 @@ window.gioco.clic = clic;
 // l'annuncio dopo la Valle e la freccia gialla a bordo schermo verso il campo, finché non si apre la prima missione
 let tBF = 0, invBF = false;
 effetti.push(dt => { if (!bfApre() || BF.aperta || MNL.aperta || !omino.o || tut >= 0 || sceltaEl.style.display !== 'none' || LR.dentro || GR.dentro || STR.aperta) return true;
-  tBF += dt; if (!BF.annuncio && tBF > 20) { BF.annuncio = true; salvaBF(); dilloVoce(FRASI_BFN.apre, 5000); return true; }
+  tBF += dt; if (!BF.annuncio && tBF > 20 && !(zNotteHook && zNotteHook.dist() < 45)) { BF.annuncio = true; salvaBF(); dilloVoce(FRASI_BFN.apre, 5000); return true; }
   const dBF = Math.hypot(omino.pos.x - wx(BFC[0]), omino.pos.z - wx(BFC[1]));
   if (!invBF && !BF.fatte && dBF < 25) {   /* a foto fatta niente più freccia né invito: la missione è finita (revisore, 2° giro) */ invBF = true; if (!BF.annuncio) { BF.annuncio = true; salvaBF(); } dilloVoce(FRASI_BF0.invito, 3500, 'esploratore0'); { const e = ESP[0].g.position; mettiAnello(BFC[0] + 2, BFC[1] - 1); invito.position.set(e.x, .03, e.z); manina.position.x = e.x; manina.position.z = e.z; manina.userData.su = 2.05; } }   /* anello sotto l'esploratore alto, freccia sopra la testa (prima galleggiava a 2,6 sopra la roccia) */   /* revisore: senza segno il bambino non sapeva chi cliccare */
   if (invBF && dBF > 45) invBF = false;
@@ -6575,8 +6581,9 @@ soleB.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); dGior
 soleB.addEventListener('pointerenter', () => { parla(FRASI_N20N.n_sole, 'narratore'); });
 function dGiorno() { window.gioco.registro.push('sole'); dForzaGiorno = true; dForzaNotte = false; if (N20.aperta) dChiudi(); const era = DRA.g.visible && Math.hypot(DRA.g.position.x - DX, DRA.g.position.z - DZ) > 20; dFermaScena(); if (era) dTornaCastello(true); else dCasaD(); tono(520, 880, .35, 'triangle', .2); }
 const dVicino = () => Math.hypot(omino.pos.x - NX0, omino.pos.z - NZ0);
-effetti.push(dt => { const d = dVicino(); if (dForzaGiorno && d > 46) dForzaGiorno = false;
-  const voluta = N20.aperta || dForzaNotte ? 1 : !dSbloccata() || dForzaGiorno || MU.aperta || MU.inCorso ? 0 : nSmooth(Math.max(0, Math.min(1, (34 - d) / 14)));
+var zNotteHook = null;   // settimana 21: la notte arriva anche avvicinandosi al rifugio degli zombi
+effetti.push(dt => { const H = zNotteHook, d = Math.min(dSbloccata() ? dVicino() : 999, H ? H.dist() : 999); if (dForzaGiorno && d > 46) dForzaGiorno = false;
+  const voluta = H && H.alba() ? 0 : N20.aperta || dForzaNotte || H && H.notte() ? 1 : d > 900 || dForzaGiorno || MU.aperta || MU.inCorso ? 0 : nSmooth(Math.max(0, Math.min(1, (34 - d) / 14)));
   dT += Math.max(-dt * 1.6, Math.min(dt * 1.6, voluta - dT)); const t = dT;
   if (t > .001) { scene.background.copy(nGiorno).lerp(dNotteC, t); scene.fog.color.copy(scene.background); luce.intensity = 2.4 - 1.35 * t; luce.color.copy(dLuceC).lerp(new THREE.Color(0xb8c8ff), t); cieloLuce.intensity = 1.5 - .4 * t; sole.visible = false; const sb = scene.getObjectByName('soleBlocchi'); if (sb) sb.visible = t < .4; nuvole.forEach(n => { n.visible = t < .35; }); nCielo.visible = t > .02; nCielo.position.copy(cam.position); nCielo.children[0].material.opacity = Math.min(1, t * 1.4); }
   else if (dUlt > .001) { scene.background.copy(nGiorno); scene.fog.color.copy(nGiorno); luce.intensity = 2.4; luce.color.copy(dLuceC); cieloLuce.intensity = 1.5; const sb = scene.getObjectByName('soleBlocchi'); if (sb) sb.visible = true; nuvole.forEach(n => { n.visible = true; }); nCielo.visible = false; }
@@ -6611,7 +6618,7 @@ async function dScenaNotte(k) {
       else { await dTornaCastello(); await insegue; if (!ok()) return; dilloVoce(FRASI_N20V.scappato, 2600, 'vanhelsing'); VH.anima('emote-no', true); await pausa(1.5); }
       window.gioco.registro.push('vh-fine'); } }
   if (!ok()) return; await pausa(2); dNudo(false); dInScena = false; window.gioco.registro.push('dracula-notte-fine'); }
-{ let attesa = 3, giro = 0; effetti.push(dt => { const notte = dT > .6 && !N20.aperta && !dForzaNotte;
+{ let attesa = 3, giro = 0; effetti.push(dt => { const notte = dT > .6 && !N20.aperta && !dForzaNotte && dSbloccata() && dVicino() < 60;
   if (dT < .05 && dEraNotte) { dEraNotte = false; dMattino(); attesa = 3; } if (notte) dEraNotte = true;
   if (!notte || dInScena) { if (!notte) attesa = Math.max(attesa, 2); return true; } attesa -= dt; if (attesa <= 0) { attesa = 7; dScenaNotte(giro++ % 3); } return true; }); }
 // Van Helsing gira per tutta l'isola (di giorno e di notte, quando non sta rincorrendo)
@@ -6793,6 +6800,369 @@ clic = function (x, y) { if (N20.aperta || N20.premioAperto) return 'dracula-ape
 { let tD = 0; effetti.push(dt => { if (!dSbloccata() || N20.annuncio || MU.aperta || MU.inCorso || tut >= 0 || N20.aperta) return true; tD += dt; if (tD > (/[?&]dracula/.test(location.search) ? 4 : 30)) { N20.annuncio = true; salva20(); dilloVoce(FRASI_N20N.apre, 5000); dFrecciaContadino(); window.gioco.registro.push('dracula-annuncio'); } return true; }); }
 Object.assign(window.gioco, { dracula: { vedi: (t, c) => { camVolo = t ? { t: V3(...t), c: V3(...c) } : null; }, fermaVH: n => { dVHfermo = n; }, dSaette, N20, dApri, dChiudi, dScegli, dScenaNotte, dPremio, dProva, dBlocco, dContadino, dBuffo, dGiorno, clicLuna, L35, L36, L37, DRC, VHC, DRN, DX, DZ, VX0, VZ0, NX0, NZ0, DRA, VH, dCampo, dStallaL, notte: () => dT, cacce: () => N20.cacce, inScena: () => dInScena, sbloccata: dSbloccata } });
 // ---------- fine settimana 20 ----------
+// ---------- settimana 21: gli zombi buffi (utente 03/12/2026: «Ok, costruisci») ----------
+// Rifugio = casa B mezza crollata nel prato a ovest, lontano dal villaggio: NON è la casa degli zombi, ci scappa il bambino (cerchio verde: lì gli zombi non entrano).
+// Zombi con la pentola in testa, «Buaaa!», scappano dalle lucciole; chi viene preso torna al rifugio e riprova subito. Di giorno dormono.
+// Lezioni l38 la porta del rifugio, l39 quanto è vicino, l40 la notte più lunga, col blocco ❓ Altrimenti; premio: nel pannello 🐘 la grandezza degli zombi.
+// Si apre finite le lezioni di Dracula; ?zombi lo apre subito.
+const FRASI_N21 = { annuncio: 'Di notte arrivano gli zombi buffi! Segui la freccia gialla.', presto: 'Prima finisci le lezioni di Dracula!', rifugio: 'Questo è il tuo rifugio. Qui gli zombi non entrano!',
+  preso: 'Ti ha preso! Eccoti al rifugio. Riprova!', tocca: 'Se tocchi uno zombi, escono le lucciole!',
+  q38a: 'Chi bussa alla porta? Scegli cosa fa la porta.', q38b: 'Cosa hanno solo gli zombi? Scegli cosa guarda la porta.', q38c: 'Adesso scegli tutto: cosa guarda e cosa fa la porta.',
+  q39a: 'Lo zombi è vicino: cosa fai? E se non è vicino?', q39b: 'Quanto è vicino? Conta i quadrati.', q39c: 'Poche lucciole! Scegli tutto.',
+  q40a: 'La notte più lunga! Cosa fai se arriva uno zombi?', q40b: 'Arrivano anche gli amici! Cosa fai?', q40c: 'Adesso la notte lunghissima: scegli tutto!',
+  entrato: 'Ops! Lo zombi è entrato in casa!', fuori: 'Ops! Hai lasciato fuori un amico!', balla: 'Ops! La porta balla e basta!', acchiappato: 'Oh no! Quello zombi ti ha acchiappato!',
+  sprecate: 'Ops! Hai sprecato le lucciole!', finite: 'Ops! Le lucciole sono finite!', strada: 'Ops! Ti sei addormentato per strada!', nessuno: 'Ops! Non c’era nessuno!',
+  alba: 'Chicchirichì! È mattina! Hai superato la notte più lunga!', premio: 'Un premio! Nel pannello puoi cambiare la grandezza degli zombi.', chiuso: 'Il pannello si apre dopo le tre lezioni della luna.', grandezza: 'Quanto sono grandi gli zombi? Scegli i pallini.',
+  n_se: 'Se è vero', n_altrimenti: 'Altrimenti: se non è vero', n_tu: 'Sei tu', n_zombi: 'C’è uno zombi', n_amico: 'C’è un amico', n_pentola: 'Ha la pentola in testa', n_cappello: 'Ha il cappello', n_lanterna: 'Ha la lanterna', n_fiore: 'Ha un fiore',
+  n_apri: 'Apri la porta', n_chiudi: 'Chiudi la porta', n_balla: 'Fai ballare la porta', n_lucc: 'Libera le lucciole', n_corri: 'Corri al rifugio', n_dormi: 'Dormi', n_vuota: 'Metti qui un blocco', n_vicino: 'Quanto è vicino', n_prova: 'Prova', n_x: 'Chiudi',
+  c_rifugio: 'Il tuo rifugio', c_barattolo: 'Il barattolo delle lucciole', c_pannello: 'La grandezza degli zombi', c_zombi: 'Questo è uno zombi buffo', c_albero: 'Un albero bello duro', n_luna21: 'La luna: i giochi di notte' };
+const FRASI_Z21 = { arrivo: 'Arrivo, arrivo! Aspettami!', lucc: 'Aiuto, le lucciole! Scappo!', buio: 'Ehi, non vedo più niente!', albero: 'Ahi! Chi ha messo qui un albero?', etciu: 'Uh, che starnutone enorme!', preso: 'Preso! Giochiamo ancora?', pentola: 'Voglio una pentola più grande!', letto: 'Che bella casa! Dov’è il letto?', sonno: 'Aaah, che sonno. Torno a dormire.', piccolo: 'Sono piccolo piccolo!', grande: 'Sono un gigante!' };
+for (const v of [FRASI_N21, FRASI_Z21].flatMap(Object.values)) FRASI_G16_TUTTE.add(v);
+const Z21 = Object.assign({ annuncio: false, liv: { 38: 1, 39: 1, 40: 1 }, fatte: {}, taglia: 3, presi: 0 }, (() => { try { return JSON.parse(localStorage.getItem('citta-s21')) || {}; } catch (e) { return {}; } })());
+const salva21 = () => { try { const { aperta, va, l, err, giro, alba, pan, rigioca, ...s } = Z21; localStorage.setItem('citta-s21', JSON.stringify(s)); } catch (e) {} };
+Object.assign(Z21, { aperta: false, va: false, pan: false, l: 0, err: 0, giro: 0 });
+const zPROVA = /[?&]zombi/.test(location.search), zSbloccata = () => zPROVA || dTutte(), zTutte = () => !!(Z21.fatte[38] && Z21.fatte[39] && Z21.fatte[40]);
+const ZRF = [-34, 34], ZX = wx(ZRF[0]), ZZ = wx(ZRF[1]), ZK = 1.35;   // il rifugio: cella, posto nel mondo, grandezza
+const ZP = (sx, d, y = 0) => V3(ZX - sx, y, ZZ - 2.5 - d);   // posti contati dalla porta, guardando la casa da nord: sx a destra sullo schermo, d verso chi guarda
+const zDist = () => Math.hypot(omino.pos.x - ZX, omino.pos.z - ZZ);
+
+// ----- il rifugio: la casa B mezza crollata (scelta dell'utente 03/12: «No, aspetta, preferisco la B, mezza crollata.»), porta a nord verso la strada grande -----
+const rifG = new THREE.Group(); rifG.position.set(ZX, 0, ZZ); rifG.rotation.y = Math.PI; rifG.scale.setScalar(ZK); scene.add(rifG);
+{ const t = new THREE.Group(), UD = { tipo: 'rifugio21' };
+  const b = (x, y, z, w, h, d, c, rz = 0, rx = 0, ry = 0, par = t) => { const m = dBox(par, x, y, z, w, h, d, c); m.rotation.set(rx, ry, rz); return m; };
+  const legni = [0x9d8264, 0x8a6f52, 0xab9172, 0x7d654b], tegole = [0xa9503c, 0x903f31, 0xb86147, 0x7f372c];
+  const rott = (cx, cz) => { for (let k = 0; k < 9; k++) b(cx + Math.cos(k * 2.3) * (.3 + k % 4 * .28), .12 + (k % 3) * .07, cz + Math.sin(k * 1.7) * .55, .5 - (k % 3) * .1, .2, .32, k % 2 ? legni[k % 4] : tegole[k % 4], .3 * (k % 3 - 1), 0, k); };
+  for (let k = 0; k < 10; k++) { const px = -2.25 + k * .5, h = k < 6 ? 3 : [2.4, 1.7, 2, .9][k - 6]; b(px, h / 2, 0, .48, h, 3.6, legni[k % 4]); }
+  for (let k = 0; k < 4; k++) b(-2.4, 3.15 + k * .34, 0, .22, .34, 3.2 - k * .85, legni[k % 4]);
+  const T = new THREE.Group(); T.position.set(-1.05, 0, 0); t.add(T);
+  for (const lato of [1, -1]) { const G = new THREE.Group(); G.position.set(0, 4.5, 0); G.rotation.x = lato * .66; T.add(G); for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { if (c === 4 && r % 2) continue; b(-1.55 + c * .64, 0, lato * (.27 + r * .53), .6, .17, .56, tegole[(c + r * 3) % 4], 0, 0, 0, G); } }
+  for (const s of [1, -1]) { b(1.75, 2.45, s * .5, 2.9, .2, s > 0 ? 2.7 : 2.2, 0x903f31, -.62, s * .12); for (let k = 0; k < 4; k++) b(1.75, 2.6, s * (-.55 + k * .75), 3, .12, .16, 0x5a4430, -.62, s * .12); }
+  const finestra = (x, y, z, s) => { const f = dLume(t, x, y, z, .95, .85, .06, 0xffc95a); b(x, y, z + s * .08, 1.28, .17, .08, 0x8a6a45, .62); b(x, y, z + s * .13, 1.28, .17, .08, 0x75583a, -.5); };
+  finestra(-1.55, 1.75, 1.84, 1); finestra(-1.2, 1.7, -1.84, -1); finestra(.55, 1.5, -1.84, -1);
+  b(0, .98, 1.8, 1.3, 1.98, .04, 0x241810);   // il vano della porta
+  b(3.25, 1, 1.5, .24, 2.6, .24, 0x5a4430, .42); b(3.2, 1, -1.5, .24, 2.6, .24, 0x5a4430, .42); rott(2.9, 2.4); rott(3.4, .4); rott(3, -2.3);
+  b(-1.7, 4.8, -.5, .62, 1.7, .62, 0x9a9792, .2); b(-1.9, 5.75, -.5, .8, .2, .8, 0x7b7874, .34);
+  dFondi(t, rifG, UD); }
+const zPorta = new THREE.Group(); zPorta.position.set(-.6, 0, 1.9); rifG.add(zPorta);
+{ const t = new THREE.Group(); dBox(t, .6, .95, 0, 1.2, 1.9, .1, 0x7a5532); for (const y of [.45, 1.45]) dBox(t, .6, y, .07, 1.2, .16, .05, 0x54381f); dBox(t, .98, .98, .1, .14, .14, .08, 0xffc300); dFondi(t, zPorta, { tipo: 'rifugio21' }); }
+dAlone(rifG, -1.55, 1.75, 2.2, 2.4, 0xffb040, .4);
+// dietro il rifugio il bambino spariva (foto della prova 3/12/2026): la casa resta intera e compare un bollino giallo col suo personaggio, che si vede attraverso i muri
+{ const L = []; rifG.traverse(m => { if (m.isMesh) L.push(m); }); const c = document.createElement('canvas'); c.width = c.height = 128; const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; let fatto = '';
+  const bollo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); bollo.scale.setScalar(2.3); bollo.renderOrder = 9; bollo.raycast = () => {}; bollo.visible = false; scene.add(bollo);
+  const disegna = () => { const im = zainoEl.children[0] && zainoEl.children[0].querySelector('img'), k = im && im.complete && im.naturalWidth ? im.src : '-'; if (k === fatto) return; fatto = k; const x = c.getContext('2d'); x.clearRect(0, 0, 128, 128); x.beginPath(); x.arc(64, 64, 57, 0, Math.PI * 2); x.fillStyle = '#fff4cf'; x.fill(); x.lineWidth = 11; x.strokeStyle = '#FFC300'; x.stroke(); x.lineWidth = 3; x.strokeStyle = '#2C2C2C'; x.beginPath(); x.arc(64, 64, 62, 0, Math.PI * 2); x.stroke(); if (k !== '-') x.drawImage(im, 20, 20, 88, 88); tx.needsUpdate = true; };
+  effetti.push(() => { let dietro = false; if (omino.o && omino.o.visible && !MU.aperta && Math.hypot(omino.pos.x - ZX, omino.pos.z - ZZ) < 40) { dietro = [.5, 1.6].some(h => { const dir = omino.pos.clone().setY(h).sub(cam.position), l = dir.length(); ray.set(cam.position, dir.normalize()); ray.far = l - .3; return ray.intersectObjects(L, false).length > 0; }); ray.far = Infinity; }
+    if (dietro) { disegna(); bollo.position.set(omino.pos.x, 1.4 + Math.abs(Math.sin(tempo * 3)) * .15, omino.pos.z); } bollo.visible = dietro; if (dietro !== !!window.gioco.zDietro) window.gioco.zDietro = dietro; return true; }); }
+// l'insegna del rifugio: uno scudo verde con la casetta (si capisce che è il posto sicuro, non la casa degli zombi)
+function zTex(disegna) { const c = document.createElement('canvas'); c.width = c.height = 128; disegna(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const zScudoTex = zTex(x => { x.fillStyle = '#2f9e4b'; x.strokeStyle = '#fff'; x.lineWidth = 8; x.beginPath(); x.moveTo(64, 6); x.lineTo(116, 24); x.quadraticCurveTo(114, 94, 64, 122); x.quadraticCurveTo(14, 94, 12, 24); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(34, 62); x.lineTo(64, 34); x.lineTo(94, 62); x.lineTo(84, 62); x.lineTo(84, 90); x.lineTo(44, 90); x.lineTo(44, 62); x.closePath(); x.fill(); x.fillStyle = '#2f9e4b'; x.fillRect(57, 70, 15, 20); });
+function zCartello(x, z, tex, ud, s = 1.5) { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); const t = new THREE.Group(); dBox(t, 0, .9, 0, .22, 1.8, .22, 0x6b4a2a); dFondi(t, g, ud); const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); p.position.y = 2.35; p.scale.setScalar(s); p.userData = { ...ud }; g.add(p); const pr = new THREE.Mesh(geo, matPresaC); pr.scale.set(1.6, 3.2, 1.2); pr.position.y = 1.6; pr.userData = { ...ud }; g.add(pr); return g; }
+const zInsegna = zCartello(ZX - 2.9, ZZ - 4.2, zScudoTex, { tipo: 'rifugio21' }, 1.5);
+const zInsegnaS = zCartello(ZX - 4.8, ZZ + 3.4, zScudoTex, { tipo: 'rifugio21' }, 1.4);   // anche sul lato da cui si arriva con la vista di sempre
+// il cerchio verde: dentro gli zombi non entrano
+const Z_SICURO = 6.5;
+const zCerchio = new THREE.Mesh(new THREE.RingGeometry(Z_SICURO - .3, Z_SICURO, 72), new THREE.MeshBasicMaterial({ color: 0x6dff8a, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide })); zCerchio.rotation.x = -Math.PI / 2; zCerchio.position.set(ZX, .07, ZZ); zCerchio.raycast = () => {}; scene.add(zCerchio);
+// il barattolo delle lucciole accanto alla porta
+const zBar = new THREE.Group(); zBar.position.set(ZX + 2.9, 0, ZZ - 4.1); scene.add(zBar);
+{ const t = new THREE.Group(); dBox(t, 0, .35, 0, 1, .7, 1, 0x7b6248); dBox(t, 0, 1.72, 0, .72, .16, .72, 0x6d737e); dFondi(t, zBar, { tipo: 'barattolo21' });
+  const v = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .95, 14), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: .55, depthWrite: false })); v.position.y = 1.17; v.userData = { tipo: 'barattolo21' }; zBar.add(v);
+  const L = [0, 1, 2, 3, 4].map(k => { const m = dLume(zBar, 0, 1, 0, .1, .1, .1, 0xfff27a); return m; }); effetti.push(() => { L.forEach((m, k) => m.position.set(Math.sin(tempo * (1.3 + k * .3) + k * 2) * .25, 1.15 + Math.sin(tempo * (1.7 + k * .2) + k) * .3, Math.cos(tempo * (1.1 + k * .4) + k) * .25)); return true; }); dAlone(zBar, 0, 1.15, 0, 2.4, 0xffe23a, .6); }
+// il cartello con la luna (le lezioni) e il pannello 🐘 della grandezza
+const zLunaTex = zTex(x => { x.fillStyle = '#1b2a5e'; x.strokeStyle = '#ffc300'; x.lineWidth = 9; x.fillRect(5, 5, 118, 118); x.strokeRect(5, 5, 118, 118); x.fillStyle = '#ffe45a'; x.beginPath(); x.arc(60, 64, 38, .8, Math.PI * 2 - .8); x.quadraticCurveTo(34, 64, 60 + Math.cos(.8) * 38, 64 + Math.sin(.8) * 38); x.fill(); x.fillStyle = '#fff'; for (const [a, b] of [[98, 34], [104, 90], [86, 62]]) x.fillRect(a, b, 8, 8); });
+const zEleTex = lucchetto => zTex(x => { x.fillStyle = '#e0409a'; x.strokeStyle = '#2C2C2C'; x.lineWidth = 8; x.beginPath(); x.arc(64, 64, 59, 0, Math.PI * 2); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 45, 0, Math.PI * 2); x.fill(); x.font = '70px "Segoe UI Emoji"'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🐘', 64, 66); if (lucchetto) { x.font = '46px "Segoe UI Emoji"'; x.fillText('🔒', 95, 96); } });
+const ZLUNA = [ZRF[0] + 7, ZRF[1] + 2], ZPAN = [ZRF[0] - 8, ZRF[1] + 2];
+const zLunaG = zCartello(wx(ZLUNA[0]), wx(ZLUNA[1]), zLunaTex, { tipo: 'luna21' }, 1.9);
+const zPanG = zCartello(wx(ZPAN[0]), wx(ZPAN[1]), zEleTex(!zTutte()), { tipo: 'pannello21' }, 1.7);
+const zPanAgg = () => { const s = zPanG.children.find(c => c.isSprite); s.material.map = zEleTex(!zTutte()); s.material.needsUpdate = true; };
+// l'albero duro contro cui sbattono
+const ZALB = [ZRF[0] + 13, ZRF[1] - 6];
+const zAlb = new THREE.Group(); zAlb.position.set(wx(ZALB[0]), 0, wx(ZALB[1])); scene.add(zAlb);
+{ const t = new THREE.Group(); dBox(t, 0, 1.4, 0, .9, 2.8, .9, 0xc08a50); for (const [x, y, z, s] of [[0, 3.6, 0, 2.6], [.9, 3.1, .3, 1.5], [-.95, 3.2, -.2, 1.6], [.1, 4.9, 0, 1.5]]) dBox(t, x, y, z, s, s * .8, s, 0x8fe04a); for (const [x, z] of [[.18, .46], [-.18, .46]]) dBox(t, x, 1.9, z, .14, .14, .03, 0x2c1c10); dBox(t, 0, 1.5, .46, .4, .1, .03, 0x2c1c10); dFondi(t, zAlb, { tipo: 'albero21' }); }
+for (let a = -5; a <= 4; a++) for (let b = -2; b <= 2; b++) occCitta.add(`${ZRF[0] + a},${ZRF[1] + b},0`);
+for (const [i, j] of [ZLUNA, ZPAN, ZALB, [ZRF[0] - 3, ZRF[1] - 4], [ZRF[0] - 5, ZRF[1] + 3], [ZRF[0] + 3, ZRF[1] - 4]]) occCitta.add(`${i},${j},0`); aggiornaLibero();
+
+dAlone(zAlb, 0, 2.2, 0, 6, 0xffd27a, .45);
+// lo scoppio a stella della botta: grande, bianco e giallo col bordo scuro
+const zBottaTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const stella = (r1, r2, col) => { x.beginPath(); for (let k = 0; k < 24; k++) { const r = k % 2 ? r2 : r1, a = k * Math.PI / 12; x.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } x.closePath(); x.fillStyle = col; x.fill(); x.lineWidth = 5; x.strokeStyle = '#5a1a00'; x.stroke(); };
+  stella(61, 34, '#ff8a00'); stella(42, 24, '#fff25a'); stella(20, 12, '#ffffff'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function zBotta(pos) { const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: zBottaTex, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); b.position.copy(pos); b.renderOrder = 8; b.raycast = () => {}; scene.add(b); let t = 0;
+  effetti.push(dt => { t += dt; b.scale.setScalar(2.4 * Math.min(1, t / .12) * (1 + Math.sin(t * 20) * .06)); b.material.opacity = t < 1.5 ? 1 : Math.max(0, 1 - (t - 1.5) * 3); if (t > 1.85) { scene.remove(b); b.material.dispose(); return false; } return true; }); }
+
+// ----- le lucciole -----
+const zSciame = [];
+const zLucTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineWidth = 4; x.strokeStyle = '#4a2c00'; x.fillStyle = '#ffffff';
+  for (const s of [-1, 1]) { x.beginPath(); x.ellipse(32 + s * 17, 19, 13, 8, s * -.6, 0, Math.PI * 2); x.fill(); x.stroke(); } x.fillStyle = '#ffe600'; x.beginPath(); x.arc(32, 39, 18, 0, Math.PI * 2); x.fill(); x.lineWidth = 6; x.stroke(); x.fillStyle = '#fffbd0'; x.beginPath(); x.arc(26, 33, 6, 0, Math.PI * 2); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function zLucciole(da, a, n = 22, dur = 2.6, par = scene, largo = .35) { const g = new THREE.Group(); par.add(g); const L = []; for (let k = 0; k < n; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: zLucTex, transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.scale.setScalar(k % 3 ? .46 : .6); m.raycast = () => {}; g.add(m); if (k % 4 === 0) dAlone(m, 0, 0, -.01, 2.2, 0xffe23a, .55); L.push(m); }
+  let t = 0; effetti.push(dt => { t += dt; const u = Math.min(1, t / (dur * .45)), s = u * u * (3 - 2 * u); L.forEach((m, k) => { const q = k * 2.4, r = .35 + (largo - .35) * s + (k % 5) * .22 + Math.max(0, t - dur * .7) * 1.5; m.position.lerpVectors(da, a, s); m.position.x += Math.cos(q + tempo * (2 + k % 3)) * r; m.position.z += Math.sin(q + tempo * (1.6 + k % 4 * .4)) * r; m.position.y += Math.sin(tempo * 3 + q) * .45 + (k % 4) * .2; m.scale.setScalar(t > dur * .8 ? Math.max(0, (dur - t) / (dur * .2)) : 1); });
+    if (t >= dur) { par.remove(g); return false; } return true; }); tono(1500, 2200, .3, 'sine', .1); tono(1800, 2600, .3, 'sine', .08, .15); }
+
+// ----- gli zombi: omini verdi con la pentola in testa, braccia avanti -----
+function zOmino(nome, k = 1) { const p = { g: new THREE.Group(), az: {}, ora: null, mixer: null, k }; scene.add(p.g); p.g.rotation.order = 'YXZ';
+  p.anima = n => { const a = p.az[n]; if (!a || p.ora === a) return; if (p.ora) p.ora.fadeOut(.15); a.reset().fadeIn(.15).play(); p.ora = a; };
+  p.pronto = glc.loadAsync(A + 'omini/character-' + nome + '.glb').then(gl => { const o = gl.scene; o.scale.setScalar(2.2); o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0x55d83a), .62); if (m.material.emissive) m.material.emissive.setHex(0x12380a); m.castShadow = true; m.frustumCulled = false; } });
+    p.mixer = new THREE.AnimationMixer(o); for (const c of gl.animations) { const q = c.clone(); q.tracks = q.tracks.filter(t => !/^arm-(left|right)\./.test(t.name)); p.az[c.name] = p.mixer.clipAction(q); }
+    for (const n of ['arm-left', 'arm-right']) { const a = o.getObjectByName(n); if (a) a.rotation.set(-1.5, 0, 0); }
+    const pos = p.g.position.clone(), r = p.g.rotation.clone(), sc = p.g.scale.clone(); p.g.position.set(0, 0, 0); p.g.rotation.set(0, 0, 0); p.g.scale.setScalar(1); p.g.add(o); p.o = o; p.g.updateMatrixWorld(true);
+    const h = new THREE.Box3().setFromObject(o.getObjectByName('head-mesh')), s = h.getSize(V3()), c = h.getCenter(V3());
+    const P = new THREE.Group(); P.position.set(c.x, c.y + s.y * .42, c.z); p.g.add(P); const dentro = new THREE.Group(); dentro.rotation.z = .16; P.add(dentro); p.pentola = dentro; const ra = Math.max(s.x, s.z) * .56;
+    const metallo = new THREE.MeshLambertMaterial({ color: 0xbfc7d6 }), vaso = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra * 1.05, s.y * .55, 16), metallo); vaso.position.y = s.y * .2; dentro.add(vaso);
+    const bordo = new THREE.Mesh(new THREE.TorusGeometry(ra * 1.07, ra * .1, 8, 20), metallo); bordo.rotation.x = Math.PI / 2; bordo.position.y = -s.y * .07; dentro.add(bordo);
+    const man = new THREE.Mesh(new THREE.BoxGeometry(ra * .6, ra * .22, ra * .22), mt8(0x3a3f4a)); man.position.set(ra * 1.28, s.y * .05, 0); dentro.add(man);
+    p.calo = s.y * .55; o.getObjectByName('head').attach(P);
+    p.g.position.copy(pos); p.g.rotation.copy(r); p.g.scale.copy(sc); p.g.traverse(m => { if (m.isMesh) m.userData = { tipo: 'zombi21', z: p.n }; });
+    const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(1.5, 2.6, 1.5); presa.position.y = 1.2; presa.userData = { tipo: 'zombi21', z: p.n }; p.g.add(presa); p.anima('idle'); });
+  effetti.push(dt => { if (p.mixer && p.g.visible) p.mixer.update(dt); return p.vivo !== false; }); return p; }
+const zCapello = (p, giu) => { if (p.pentola) p.pentola.position.y = giu ? -p.calo * .8 : 0; };
+const ZCASE = [[-6, -9], [8, -10], [-12, 3], [12, 9]];   // dove dormono di giorno (posti dal rifugio)
+const ZOMBI = ['male-e', 'female-b', 'male-c'].map((n, k) => { const z = zOmino(n, [1, 1.08, .92][k]); z.n = k; z.casa = V3(ZX + ZCASE[k][0], 0, ZZ + ZCASE[k][1]); z.g.position.copy(z.casa); z.stato = 'dorme'; z.meta = null; z.t = 0; return z; });
+const zzzTex = zTex(x => { x.font = '900 64px Arial'; x.fillStyle = '#fff'; x.strokeStyle = '#1b2a5e'; x.lineWidth = 9; for (const [t, a, b, s] of [['Z', 14, 104, 56], ['z', 56, 74, 44], ['z', 90, 46, 32]]) { x.font = `900 ${s}px Arial`; x.strokeText(t, a, b); x.fillText(t, a, b); } });
+const zZzz = par => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: zzzTex, transparent: true, depthWrite: false })); s.scale.setScalar(1.5); s.raycast = () => {}; par.add(s); return s; };
+ZOMBI.forEach(z => { z.zzz = zZzz(scene); effetti.push(() => { z.zzz.visible = z.g.visible && z.stato === 'dorme'; z.zzz.position.copy(z.g.position).add(V3(.6, 1.8 + Math.sin(tempo * 1.5 + z.n) * .15, 0)); return true; }); });
+const zTaglia = () => [.55, .75, 1, 1.35, 1.8][Z21.taglia - 1];
+const zVel = () => [2.3, 1.8, 1.4, 1.15, .95][Z21.taglia - 1];
+function zScala() { const s = zTaglia(); ZOMBI.forEach(z => z.g.scale.setScalar(z.k * s)); }
+zScala();
+function zDormi(z) { z.stato = 'dorme'; z.meta = null; z.g.visible = true; z.g.position.copy(z.casa).setY(.45 * zTaglia()); z.g.rotation.set(-Math.PI / 2, Math.PI / 2 + (z.n - 1) * .35, 0); z.anima('idle'); zCapello(z, false); }
+function zSveglia(z) { z.stato = 'gira'; z.meta = null; z.t = 1 + z.n; z.g.position.y = 0; z.g.rotation.set(0, z.n * 2, 0); z.anima('walk'); zCapello(z, false); }
+ZOMBI.forEach(z => z.pronto.then(() => zDormi(z)));
+const zLibero = (x, z) => cammina(cella(x), cella(z));
+const zFuori = (x, z) => Math.hypot(x - ZX, z - ZZ) > Z_SICURO + .6;
+// un passo verso la meta, girando intorno agli ostacoli; mai dentro il cerchio del rifugio
+function zPasso(z, m, v, dt) { const p = z.g.position, dx = m.x - p.x, dz = m.z - p.z, l = Math.hypot(dx, dz); if (l < .15) return true; const a = Math.atan2(dx, dz);
+  for (const g of [0, .7, -.7, 1.4, -1.4, 2.2, -2.2]) { const nx = p.x + Math.sin(a + g) * Math.min(l, v * dt), nz = p.z + Math.cos(a + g) * Math.min(l, v * dt); if (zLibero(nx, nz) && zFuori(nx, nz)) { p.x = nx; p.z = nz; z.g.rotation.y = a + g; return false; } }
+  return true; }
+const zMeta = z => { for (let k = 0; k < 12; k++) { const x = ZX + (Math.random() - .5) * 30, w = ZZ + (Math.random() - .55) * 28; if (zLibero(x, w) && zFuori(x, w)) return V3(x, 0, w); } return z.casa.clone(); };
+const zNotte = () => dT > .6;
+// «BWAAAH!» è un verso: un ruggito buffo suonato, poi la frase a voce (i versi non si leggono lettera per lettera)
+function zUrla(dur = 2000) { tono(150, 430, .22, 'sawtooth', .16); tono(430, 130, .55, 'sawtooth', .16, .22); fumetto.textContent = '🧟 BWAAAH!'; fumetto.style.display = 'block'; clearTimeout(tFumC); tFumC = setTimeout(() => { fumetto.style.display = 'none'; }, dur); setTimeout(() => { dilloVoce(FRASI_Z21.arrivo, dur, 'zombi'); if (fumetto.textContent.includes('Arrivo')) fumetto.textContent = '🧟 BWAAAH! ' + FRASI_Z21.arrivo; }, 550); }
+let zGrazia = 0, zEvento = 12, zDetto = false;
+function zScappa(z) { if (z.stato === 'scappa') return; z.stato = 'scappa'; z.t = 3.2; zCapello(z, false); const p = z.g.position, a = Math.atan2(p.x - omino.pos.x, p.z - omino.pos.z); z.meta = V3(p.x + Math.sin(a) * 18, 0, p.z + Math.cos(a) * 18); if (!zFuori(z.meta.x, z.meta.z)) z.meta = V3(p.x + (p.x - ZX) * 2, 0, p.z + (p.z - ZZ) * 2); z.anima('sprint'); fiuu(); }
+function zToccato(z) { audio(); window.gioco.registro.push('zombi-tocco');
+  if (!zNotte()) { z.zzz.scale.setScalar(2.4); setTimeout(() => z.zzz.scale.setScalar(1.5), 900); tono(180, 90, 1, 'sawtooth', .08); dilloVoce(FRASI_Z21.sonno, 3000, 'zombi'); return; }
+  const da = Math.hypot(omino.pos.x - ZX, omino.pos.z - ZZ) < 14 ? zBar.position.clone().setY(1.4) : omino.pos.clone().setY(1.6); zLucciole(da, z.g.position.clone().setY(1.4 * zTaglia()), 24, 2.8); window.gioco.registro.push('zombi-lucciole'); dilloVoce(FRASI_Z21.lucc, 2600, 'zombi'); z.stato = 'etciu'; z.t = 4; z.anima('emote-no'); setTimeout(() => zScappa(z), 1600); }
+async function zPreso(z) { zGrazia = 9; Z21.presi++; salva21(); z.stato = 'ride'; z.t = 2.4; z.anima('emote-yes'); boing(); dSbuffi(omino.pos.clone().setY(.8), 0x9be23a, 14, .9); dilloVoce(FRASI_Z21.preso, 1800, 'zombi'); window.gioco.registro.push('zombi-preso');
+  await pausa(.9); const p = ZP(0, 1.6); omino.percorso = []; omino.dopo = null; dSbuffi(omino.pos.clone().setY(.8), 0xffffff, 10, .8); omino.pos.copy(p); omino.giroVoluto = Math.PI; anima('emote-no', true); setTimeout(() => anima('idle'), 1200); dSbuffi(p.clone().setY(.8), 0x6dff8a, 12, .9); tadaa(); dilloVoce(FRASI_N21.preso, 3200); window.gioco.registro.push('zombi-al-rifugio'); zGuardaPorta(); }
+function zGuardaPorta() { const p = omino.pos.clone(); camVolo = { t: ZP(0, 1, 1), c: ZP(0, 15, 10) }; const qui = camVolo;   /* la porta guarda la strada: la camera ci va, se no il bambino resta nascosto dietro il rifugio */
+  const lascia = e => { if (camVolo === qui && (e.type === 'wheel' || e.touches.length > 1)) { camVolo = null; riallinea = 0; } }; for (const t of ['wheel', 'touchstart']) renderer.domElement.addEventListener(t, lascia, { capture: true, passive: true });
+  effetti.push(() => { if (camVolo !== qui) return false; if (Math.hypot(omino.pos.x - p.x, omino.pos.z - p.z) < 4) return true; camVolo = null; riallinea = camLibera ? 0 : .8; return false; }); }
+const zInVista = p => { const v = p.clone().setY(1.5).project(cam); return v.z < 1 && Math.abs(v.x) < .9 && v.y > -.7 && v.y < .8; };
+async function zEventoBuffo(daSola) { const L = ZOMBI.filter(z => z.stato === 'gira' && z.o && (!daSola || zInVista(z.g.position))); if (!L.length) return; if (daSola && Z21.giro % 3 === 0 && !zInVista(zAlb.position)) Z21.giro++; const z = L[Z21.giro % L.length], k = Z21.giro++ % 3;
+  if (k === 0) { z.stato = 'cieco'; z.t = 14; zCapello(z, true); const a = V3(zAlb.position.x, 0, zAlb.position.z + 6.5); if (z.g.position.distanceTo(zAlb.position) > 9) { dSbuffi(z.g.position.clone().setY(.6), 0x9be23a, 8, .6); z.g.position.copy(a); dSbuffi(a.clone().setY(.6), 0x9be23a, 8, .6); } z.meta = V3(zAlb.position.x, 0, zAlb.position.z + .9 * zTaglia() + .3); suona('sfx_bump', .4); dilloVoce(FRASI_Z21.buio, 2600, 'zombi'); window.gioco.registro.push('zombi-pentola-occhi'); }
+  else if (Z21.taglia >= 4 || k === 1) { z.stato = 'etciu'; z.t = 3.8; z.anima('idle'); const am = ZOMBI.filter(o => o !== z && o.stato === 'gira').sort((a, b) => a.g.position.distanceTo(z.g.position) - b.g.position.distanceTo(z.g.position))[0]; if (am) z.g.rotation.y = Math.atan2(am.g.position.x - z.g.position.x, am.g.position.z - z.g.position.z); const y = z.g.position.y; await anim(1, u => { z.g.rotation.x = -u * .35; }); if (z.stato !== 'etciu') return; z.g.rotation.x = .5; pernacchia(); dilloVoce(FRASI_Z21.etciu, 2400, 'zombi'); window.gioco.registro.push('zombi-starnuto'); const f = V3(Math.sin(z.g.rotation.y), 0, Math.cos(z.g.rotation.y)); for (let q = 1; q < 4; q++) dSbuffi(z.g.position.clone().addScaledVector(f, q * .55).setY(1.5 * zTaglia()), 0xe8ffe0, 3, .22 + q * .07, .7, .3);
+    for (const o of ZOMBI) if (o !== z && o.stato === 'gira' && o.g.position.distanceTo(z.g.position) < 9) { const da = o.g.position.clone(), via = da.clone().sub(z.g.position).setY(0).normalize().multiplyScalar(4.5); o.stato = 'etciu'; o.t = 2.6; dSbuffi(da.clone().setY(.2), 0xd9c9a0, 5, .5, .8, .2); anim(1.6, u => { o.g.position.copy(da).addScaledVector(via, u); o.g.position.y = Math.sin(u * Math.PI) * 3.4; o.g.rotation.x = -u * Math.PI * 2; }).then(() => { o.g.rotation.x = 0; o.g.position.y = 0; boing(); }); }
+    zCapello(z, true); await pausa(1.4); z.g.rotation.x = 0; zCapello(z, false); }
+  else { z.stato = 'etciu'; z.t = 2.4; z.anima('emote-yes'); dilloVoce(FRASI_Z21.pentola, 2400, 'zombi'); } }
+effetti.push(dt => { if (Z21.aperta || Z21.pan || !ZOMBI[0].o) return true; const notte = zNotte() && zSbloccata();   // nel pannello gli zombi stanno in posa: prima se ne andavano via
+  zGrazia = Math.max(0, zGrazia - dt); zCerchio.visible = dT > .15 && !Z21.aperta;
+  if (!notte) { if (dT < .25) ZOMBI.forEach(z => { if (z.stato !== 'dorme') { dSbuffi(z.g.position.clone().setY(.6), 0x9be23a, 8, .6); zDormi(z); } }); return true; }
+  const vicinoQui = zDist() < 45;
+  if (vicinoQui && !zDetto) { zDetto = true; dilloVoce(FRASI_N21.tocca, 3600); }
+  const libero = !MU.aperta && !MU.inCorso && !Z21.pan && tut < 0 && !LR.dentro && !GR.dentro;
+  zEvento -= dt; if (zEvento <= 0) { zEvento = 13 + Math.random() * 7; if (vicinoQui && libero) zEventoBuffo(true); }
+  for (const z of ZOMBI) { if (z.stato === 'dorme') { zSveglia(z); dSbuffi(z.g.position.clone().setY(.6), 0x9be23a, 8, .6); }
+    const p = z.g.position, d = Math.hypot(p.x - omino.pos.x, p.z - omino.pos.z), puo = libero && zGrazia <= 0 && zFuori(omino.pos.x, omino.pos.z);
+    z.t -= dt;
+    if (z.stato === 'gira') { if (puo && d < 6.5) { z.stato = 'insegue'; z.anima('walk'); zUrla(2200); window.gioco.registro.push('zombi-insegue'); continue; }
+      if (!z.meta || z.t <= -9) { z.meta = zMeta(z); z.t = 0; } z.anima('walk'); if (zPasso(z, z.meta, .75, dt)) z.meta = null; }
+    else if (z.stato === 'insegue') { if (!puo || d > 10) { z.stato = 'gira'; z.meta = null; z.t = 0; continue; } zPasso(z, omino.pos, zVel(), dt); if (d < .8 + .5 * zTaglia()) zPreso(z); }
+    else if (z.stato === 'scappa') { zPasso(z, z.meta, 6, dt); z.g.position.y = Math.abs(Math.sin(tempo * 14)) * .45; if (z.t <= 0) { z.g.position.y = 0; z.stato = 'gira'; z.meta = null; z.t = 0; } }
+    else if (z.stato === 'cieco') { if (zPasso(z, z.meta, 2.4, dt) || z.t <= 0) { z.stato = 'etciu'; z.t = 3.5; z.anima('idle'); bonk(); dSbuffi(z.g.position.clone().setY(2 * zTaglia()), 0xffe45a, 8, .5); pezzi(p.x, 2.2 * zTaglia(), p.z, 10, 0xffe45a, 3.5); zBotta(V3((p.x + zAlb.position.x) / 2, 1.9 * zTaglia() + .5, (p.z + zAlb.position.z) / 2)); anim(.35, u => z.g.rotation.x = -u * .55).then(() => setTimeout(() => z.g.rotation.x = 0, 1500)); zAlb.rotation.z = .08; anim(.8, u => zAlb.rotation.z = Math.sin(u * 22) * .08 * (1 - u)); dilloVoce(FRASI_Z21.albero, 3000, 'zombi'); window.gioco.registro.push('zombi-albero'); const q = z.g.position.clone(); anim(.7, u => z.g.position.z = q.z + u * 1.2).then(() => setTimeout(() => zCapello(z, false), 900)); } }
+    else if (z.t <= 0) { z.stato = 'gira'; z.meta = null; z.t = 0; z.g.rotation.x = 0; zCapello(z, false); } }
+  return true; });
+const posChiVecchio21 = posChi; posChi = function (chi) { if (chi === 'zombi' && !window.__posVoce) { let b = null, bd = 1e9; for (const z of ZOMBI) { const d = z.g.position.distanceTo(omino.pos); if (d < bd) { bd = d; b = z.g.position; } } return b; } return posChiVecchio21(chi); };
+
+// ----- il pannello delle lezioni -----
+const zP = document.createElement('div'); zP.id = 'z21P'; document.body.appendChild(zP);
+{ const vecchio = [...document.querySelectorAll('style')].find(s => s.textContent.includes('#muP{position')); const st = document.createElement('style'); st.textContent = (vecchio ? vecchio.textContent : '').replace(/#muP/g, '#z21P') +
+  '#z21P{gap:9px;bottom:12px}#z21P.lato{left:12px;transform:none;width:max-content;padding:12px 56px 12px 14px}#z21P.lato .sc{flex-wrap:wrap;justify-content:center;width:322px}body.z21 #stelle{display:none!important}#z21P.lato .notte{gap:3px;padding:4px 6px}#z21P.lato .notte span{width:31px;height:34px}#z21P .sl.aiuto{animation:luce .8s ease-in-out infinite;border:6px solid #FFC300;box-shadow:0 0 0 5px #FFC300}#z21P .r21{display:flex;gap:10px;align-items:center;font:900 20px "Segoe UI",Arial;color:#2C2C2C;border:4px solid transparent;border-radius:16px;padding:2px 8px}#z21P .r21.att{border-color:#2f9e4b;background:#d8f5d0}#z21P .p21{min-width:118px;text-align:center;background:#ffd84d;border:3px solid #2C2C2C;border-radius:10px;padding:6px 8px}' +
+  '#z21P .sl{width:70px;height:62px;border-radius:14px;border:4px solid #2C2C2C;background:#a9e08c;display:flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer;padding:0}#z21P .sl.fisso{background:#e4e4da;cursor:default}#z21P .sl.vuoto{border-style:dashed;background:#fff3c4}#z21P .sl.cnd{background:#bfe0ff}#z21P .sl.fisso.cnd{background:#dce8f2}' +
+  '#z21P .sc{display:flex;gap:10px;align-items:center;border-top:3px dashed #2C2C2C;padding-top:9px}#z21P .s{width:70px;height:62px;box-sizing:border-box;border-radius:14px;border:4px solid #2C2C2C;background:#a9e08c;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}#z21P .s.cnd{background:#bfe0ff}#z21P .s.aiuto{animation:aiuto21 .8s ease-in-out infinite;border:6px solid #FFC300;position:relative;z-index:3}#z21P .s.aiuto::after{content:"";position:absolute;left:50%;top:-36px;margin-left:-17px;border:17px solid transparent;border-top:26px solid #CC1BA8;border-bottom:0;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 2px #fff)}@keyframes aiuto21{0%,100%{transform:scale(1.15);box-shadow:0 0 0 4px #2C2C2C,0 0 0 9px #FFC300}50%{transform:scale(1.3);box-shadow:0 0 0 4px #2C2C2C,0 0 18px 16px #FFC300}}' +
+  '#z21P .pr21{height:62px;border-radius:16px;border:4px solid #2C2C2C;background:#FFC300;color:#2C2C2C;font:900 24px "Segoe UI",Arial;padding:0 18px;white-space:nowrap;cursor:pointer;animation:luce 1.4s ease-in-out infinite}#z21P .pr21.spento{animation:none;opacity:.45}#z21P .pr21.no{background:#e53935;color:#fff;animation:none}#z21P .pr21.ok{background:#2f9e4b;color:#fff;animation:none}#z21P .jar{display:flex;gap:6px;align-items:center}#z21P .jar b{width:18px;height:18px;border-radius:50%;background:#ffe23a;border:3px solid #2C2C2C}#z21P .jar b.v{background:#fff;opacity:.45}' +
+  '#z21P .notte{display:flex;gap:6px;align-items:center;background:#1b2a5e;border-radius:12px;padding:5px 10px}#z21P .notte span{width:40px;height:40px;border-radius:10px;background:#34457f;display:flex;align-items:center;justify-content:center}#z21P .notte span.ora{outline:4px solid #FFC300}#z21P .notte span.fatto{background:#2f9e4b}#z21P .notte span.male{background:#e53935}#z21P .tg{display:flex;gap:10px}#z21P .tg button{width:60px;height:60px;border-radius:50%;border:4px solid #2C2C2C;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}#z21P .tg button b{display:block;border-radius:50%;background:#2C2C2C}#z21P .tg button.on{border-color:#FFC300;background:#fffbe0}body.d20 #etichetta{z-index:60}'; document.head.appendChild(st); }
+const zSvg = (k, s = 44) => { const v = {
+  tu: '<circle cx="20" cy="13" r="8" fill="#f2c29a" stroke="#2C2C2C" stroke-width="2.4"/><path d="M7 37c0-11 6-15 13-15s13 4 13 15z" fill="#3a8fe0" stroke="#2C2C2C" stroke-width="2.4"/><path d="M33 2l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#ffc300" stroke="#2C2C2C"/>',
+  zombi: '<rect x="9" y="15" width="22" height="22" rx="4" fill="#6fd84a" stroke="#2C2C2C" stroke-width="2.4"/><circle cx="15.5" cy="24" r="3" fill="#fff" stroke="#2C2C2C"/><circle cx="25.5" cy="25" r="2.4" fill="#fff" stroke="#2C2C2C"/><path d="M14 32h12" stroke="#2C2C2C" stroke-width="2.4"/><path d="M7 16h26l-3-12H10z" fill="#bfc7d6" stroke="#2C2C2C" stroke-width="2.4"/>',
+  amico: '<circle cx="20" cy="22" r="13" fill="#f2c29a" stroke="#2C2C2C" stroke-width="2.4"/><circle cx="15" cy="20" r="2" fill="#2C2C2C"/><circle cx="25" cy="20" r="2" fill="#2C2C2C"/><path d="M13 26q7 7 14 0" fill="none" stroke="#2C2C2C" stroke-width="2.4"/><path d="M9 14q11-14 22 0" fill="#8a5a32" stroke="#2C2C2C" stroke-width="2.4"/>',
+  pentola: '<path d="M8 32h24l-3-22H11z" fill="#bfc7d6" stroke="#2C2C2C" stroke-width="2.6"/><rect x="5" y="30" width="30" height="5" rx="2" fill="#8f98aa" stroke="#2C2C2C" stroke-width="2"/><path d="M31 16h6" stroke="#2C2C2C" stroke-width="4"/>',
+  cappello: '<ellipse cx="20" cy="29" rx="18" ry="6" fill="#e8b94a" stroke="#2C2C2C" stroke-width="2.4"/><path d="M10 28q0-19 10-19t10 19z" fill="#e8b94a" stroke="#2C2C2C" stroke-width="2.4"/><path d="M11 24h18" stroke="#d64545" stroke-width="4"/>',
+  lanterna: '<path d="M20 3a5 5 0 0 1 0 10" fill="none" stroke="#2C2C2C" stroke-width="2.4"/><rect x="9" y="11" width="22" height="5" fill="#2C2C2C"/><rect x="11" y="16" width="18" height="16" fill="#ffd23a" stroke="#2C2C2C" stroke-width="2.4"/><rect x="8" y="32" width="24" height="5" fill="#2C2C2C"/>',
+  fiore: '<path d="M20 20v18" stroke="#2f8f3a" stroke-width="4"/>' + [[20, 7], [30, 14], [26, 25], [14, 25], [10, 14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6.5" fill="#ff6fae" stroke="#2C2C2C" stroke-width="2"/>`).join('') + '<circle cx="20" cy="17" r="6" fill="#ffd23a" stroke="#2C2C2C" stroke-width="2"/>',
+  apri: '<rect x="8" y="3" width="24" height="34" fill="#241810" stroke="#2C2C2C" stroke-width="2.4"/><path d="M8 3l14 6v32l-14-4z" fill="#c8874a" stroke="#2C2C2C" stroke-width="2.4"/><circle cx="18" cy="23" r="2.2" fill="#ffc300"/><path d="M24 20h13m-5-5 5 5-5 5" fill="none" stroke="#fff" stroke-width="3"/>',
+  chiudi: '<rect x="8" y="3" width="24" height="34" fill="#c8874a" stroke="#2C2C2C" stroke-width="2.4"/><circle cx="27" cy="21" r="2.4" fill="#ffc300" stroke="#2C2C2C"/><rect x="12" y="18" width="14" height="11" rx="2" fill="#ffd23a" stroke="#2C2C2C" stroke-width="2"/><path d="M15 18v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#2C2C2C" stroke-width="2.4"/>',
+  balla: '<g transform="rotate(14 20 20)"><rect x="12" y="6" width="17" height="27" fill="#c8874a" stroke="#2C2C2C" stroke-width="2.4"/></g><path d="M6 28q-4-6 0-12M35 12q4 6 0 12M13 38h5M24 38h6" fill="none" stroke="#2C2C2C" stroke-width="2.4"/>',
+  lucc: '<rect x="11" y="14" width="18" height="23" rx="5" fill="#dff4ff" stroke="#2C2C2C" stroke-width="2.4"/><path d="M13 10h-4M31 10l4-3" stroke="#2C2C2C" stroke-width="2"/>' + [[16, 24], [24, 30], [22, 20], [9, 6], [22, 5], [34, 15]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#ffe23a" stroke="#c98a00" stroke-width="1.4"/>`).join(''),
+  corri: '<path d="M21 20l9-9 9 9h-3v12H24V20z" fill="#2f9e4b" stroke="#2C2C2C" stroke-width="2"/><circle cx="12" cy="10" r="4.4" fill="#2C2C2C"/><path d="M11 15l-1 11-7 8M10 26l8 4 0 8M4 21l7-5 7 6" fill="none" stroke="#2C2C2C" stroke-width="3.4" stroke-linecap="round"/>',
+  dormi: '<rect x="3" y="23" width="34" height="10" rx="3" fill="#7fb2ee" stroke="#2C2C2C" stroke-width="2.4"/><circle cx="11" cy="20" r="6" fill="#f2c29a" stroke="#2C2C2C" stroke-width="2.4"/><path d="M5 33v5M35 33v5" stroke="#2C2C2C" stroke-width="3"/><path d="M21 5h8l-8 9h8M32 13h5l-5 6h5" fill="none" stroke="#2C2C2C" stroke-width="2.4"/>',
+  nessuno: '<path d="M25 7a13 13 0 1 0 8 22a11 11 0 0 1-8-22Z" fill="#ffe45a"/>',
+  se: '<circle cx="20" cy="20" r="17" fill="#fff" stroke="#2C2C2C" stroke-width="2.4"/><text x="20" y="29" font-size="26" font-weight="900" text-anchor="middle" fill="#2C2C2C">?</text>' }[k];
+  return `<svg viewBox="0 0 40 40" style="width:${s}px;height:${s}px;display:block;pointer-events:none">${v}</svg>`; };
+const zVicinoSvg = n => `<svg viewBox="0 0 58 26" style="width:60px;height:28px;display:block;pointer-events:none">${[0, 1, 2, 3].map(k => `<rect x="${2 + k * 14}" y="7" width="12" height="12" rx="2" fill="${k < n ? '#ffd23a' : '#fff'}" stroke="#2C2C2C" stroke-width="2"/>`).join('')}</svg>`;
+const ZCOND = ['tu', 'zombi', 'amico', 'pentola', 'cappello', 'lanterna', 'fiore', 'v1', 'v2', 'v3', 'v4'];
+const zTu = () => { const im = zainoEl.children[0] && zainoEl.children[0].querySelector('img'); return im && im.src ? `<img src="${im.src}" style="width:54px;height:52px;object-fit:contain;display:block;pointer-events:none">` : zSvg('tu'); };   /* sei tu = il personaggio scelto (bambino ignaro 3/12: l'omino con la stella non si capiva) */
+const zIco = k => k && k[0] === 'v' && k.length === 2 ? zVicinoSvg(+k[1]) : k === 'tu' ? zTu() : zSvg(k);
+const zNome = k => k && k[0] === 'v' && k.length === 2 ? 'n_vicino' : 'n_' + k;
+
+// ----- le tre lezioni: ogni riga è [chiave, fisso o null]; si riempiono i buchi e si preme Prova -----
+const ZL38 = { 1: { q: 'q38a', fissi: { c: 'tu' }, sc: ['balla', 'apri', 'chiudi'], ok: { a: 'apri', b: 'chiudi' }, fila: ['zombi', 'tu', 'zombi'] },
+  2: { q: 'q38b', fissi: { a: 'chiudi', b: 'apri' }, sc: ['cappello', 'lanterna', 'pentola'], ok: { c: 'pentola' }, fila: ['zombiL', 'contadino', 'amica', 'zombi', 'tu'] },
+  3: { q: 'q38c', fissi: {}, sc: ['cappello', 'pentola', 'fiore', 'apri', 'balla', 'chiudi'], ok: { c: 'pentola', a: 'chiudi', b: 'apri' }, fila: ['signora', 'zombiF', 'contadino', 'zombiL', 'tu'] } };
+const ZCHI = { tu: ['tu'], zombi: ['zombi', 'pentola'], zombiL: ['zombi', 'pentola', 'lanterna'], zombiF: ['zombi', 'pentola', 'fiore'], contadino: ['amico', 'cappello'], amica: ['amico', 'lanterna'], signora: ['amico', 'fiore'] };
+// l39: sulla strada verso il rifugio, quadrato per quadrato: [profondità, quadrati di distanza (+ destra, - sinistra), sveglio]
+const ZL39 = { 1: { q: 'q39a', fissi: { c: 'v2' }, sc: ['dormi', 'lucc', 'corri'], ok: { a: 'lucc', b: 'corri' }, jar: 1, z: [[9.5, -3, 0], [5.2, 2, 1]] },
+  2: { q: 'q39b', fissi: { a: 'lucc', b: 'corri' }, sc: ['v1', 'v2', 'v3'], ok: { c: 'v2' }, jar: 2, z: [[11.5, 3, 0], [7.8, -1, 1], [4.2, 2, 1]] },
+  3: { q: 'q39c', fissi: {}, sc: ['v2', 'v3', 'v4', 'corri', 'dormi', 'lucc'], ok: { c: 'v3', a: 'lucc', b: 'corri' }, jar: 2, z: [[11.5, -4, 0], [7.8, 1, 1], [4.2, 3, 1]] } };
+// l40: la notte più lunga: le cose che succedono una dopo l'altra (z zombi, a amico, n nessuno); a = se zombi, d = altrimenti se amico, b = altrimenti
+const ZL40 = { 1: { q: 'q40a', fissi: { c: 'zombi' }, sc: ['dormi', 'lucc'], ok: { a: 'lucc', b: 'dormi' }, jar: 3, due: false, notte: 'znznz' },
+  2: { q: 'q40b', fissi: { c: 'zombi', a: 'lucc', e: 'amico' }, sc: ['dormi', 'lucc', 'apri'], ok: { d: 'apri', b: 'dormi' }, jar: 2, due: true, notte: 'nzanza' },
+  3: { q: 'q40c', fissi: { c: 'zombi', e: 'amico' }, sc: ['apri', 'dormi', 'lucc'], ok: { a: 'lucc', d: 'apri', b: 'dormi' }, jar: 4, due: true, notte: 'anzzanzz' } };
+const ZLZ = { 38: ZL38, 39: ZL39, 40: ZL40 };
+const zL = () => ZLZ[Z21.l][Z21.liv[Z21.l]];
+let zMet = {}, zS = null;   // blocchi messi dal bambino; la scena aperta
+const zVal = k => zL().fissi[k] || zMet[k] || null;
+const zBuchi = () => (Z21.l === 40 ? (zL().due ? ['c', 'a', 'e', 'd', 'b'] : ['c', 'a', 'b']) : ['c', 'a', 'b']);
+const zPieno = () => zBuchi().every(k => zVal(k));
+const zPuntini = () => `<div class="pun">${[0, 1, 2].map(k => `<b class="${k < Z21.liv[Z21.l] - 1 ? 'v' : k === Z21.liv[Z21.l] - 1 ? 'f' : ''}"></b>`).join('')}</div>`;
+function zSlot(k) { const v = zVal(k), fisso = !!zL().fissi[k], c = k === 'c' || k === 'e';
+  return `<div class="sl${c ? ' cnd' : ''}${fisso ? ' fisso' : ''}${v ? '' : ' vuoto'}${zS.aiuto === k && !v ? ' aiuto' : ''}" data-sl="${k}" data-n="${v ? zNome(v) : 'n_vuota'}">${v ? zIco(v) : ''}</div>`; }
+function zPannello(stato) { const L = zL(), l = Z21.l; const riga = (id, h) => `<div class="r21" data-r="${id}">${h}</div>`;
+  const segno = h => `<div class="p21" style="display:flex;gap:7px;align-items:center;justify-content:center" data-n="${h[0]}">${h[1]}<span style="pointer-events:none">${h[2]}</span></div>`, si = '<svg viewBox="0 0 40 40" style="width:28px;height:28px;pointer-events:none"><circle cx="20" cy="20" r="17" fill="#2f9e4b" stroke="#2C2C2C" stroke-width="2.4"/><path d="M11 21l6 7 12-15" fill="none" stroke="#fff" stroke-width="5"/></svg>', se = segno(['n_se', si, 'Se']), alt = t => segno(['n_altrimenti', zSvg('se', 28), t || 'Altrimenti']), fr = '<b style="font-size:28px">→</b>';
+  let h = zPuntini();
+  if (l === 39) h += `<div class="jar" data-n="c_barattolo">${zSvg('lucc', 34)}${Array.from({ length: L.jar }, (_, k) => `<b class="${k >= zS.jar ? 'v' : ''}"></b>`).join('')}</div>`;
+  if (l === 40) h += `<div class="notte">${[...L.notte].map((c, k) => `<span class="${zS.esiti[k] || (zS.ora === k ? 'ora' : '')}" data-n="n_${c === 'z' ? 'zombi' : c === 'a' ? 'amico' : 'dormi'}">${zSvg(c === 'z' ? 'zombi' : c === 'a' ? 'amico' : 'nessuno', 32)}</span>`).join('')}</div><div class="jar" data-n="c_barattolo">${zSvg('lucc', 30)}${Array.from({ length: L.jar }, (_, k) => `<b class="${k >= zS.jar ? 'v' : ''}"></b>`).join('')}</div>`;
+  if (l === 40 && L.due) h += riga('a', se + zSlot('c') + fr + zSlot('a')) + riga('d', alt('Altrimenti se') + zSlot('e') + fr + zSlot('d')) + riga('b', alt() + fr + zSlot('b'));
+  else h += riga('a', se + zSlot('c') + fr + zSlot('a')) + riga('b', alt() + fr + zSlot('b'));
+  h += `<div class="sc">${L.sc.map(k => `<div class="s${ZCOND.includes(k) ? ' cnd' : ''}${zS.aiuto && !zMet[zS.aiuto] && L.ok[zS.aiuto] === k ? ' aiuto' : ''}" data-s="${k}" data-n="${zNome(k)}">${zIco(k)}</div>`).join('')}<button class="pr21${stato ? ' ' + stato : zPieno() ? '' : ' spento'}" data-prova="1" data-n="n_prova">▶ Prova</button></div><button class="x" data-n="n_x">${muSv}</button>`;
+  zP.innerHTML = h; zP.classList.add('lato'); zP.style.display = 'flex'; etEl.style.display = 'none'; zSposta(); }
+// con il pannello a sinistra la scena si disegna spostata a destra: il pannello non copre mai chi si deve guardare
+const zSposta = () => { cam.setViewOffset(innerWidth, innerHeight, -Math.round((zP.offsetWidth + 12) / 2), 0, innerWidth, innerHeight); };
+const zAttiva = r => { for (const d of zP.querySelectorAll('.r21')) d.classList.toggle('att', d.dataset.r === r); };
+function zMetti(k) { if (Z21.va) return; const L = zL(); const cond = ZCOND.includes(k); const posti = zBuchi().filter(s => !L.fissi[s] && ((s === 'c' || s === 'e') === cond)); if (!posti.length) return; const s = zS.aiuto && !zMet[zS.aiuto] && L.ok[zS.aiuto] === k ? zS.aiuto : posti.find(s => !zMet[s]) || posti[posti.length - 1]; zMet[s] = k; tono(600, 800, .08, 'square', .12); zPannello(); zAnteprima(); }
+function zTogli(k) { if (Z21.va || zL().fissi[k] || !zMet[k]) return; delete zMet[k]; tono(500, 350, .08, 'square', .12); zPannello(); zAnteprima(); }
+
+// ----- le scene delle lezioni, davanti alla porta del rifugio -----
+const zPal = new THREE.Group(); scene.add(zPal);
+function zPulisci() { if (!zS) return; zS.via.forEach(o => { o.vivo = false; if (o.g) { o.g.removeFromParent(); o.g.visible = false; } else o.removeFromParent(); }); zS = null; zPorta.rotation.y = 0; omino.pos.y = 0; if (omino.o) omino.o.rotation.x = 0; }
+const zMetteG = o => { zS.via.push(o); return o; };
+// il cappello di paglia si misura sulla testa e si attacca all'osso: segue i movimenti
+function zPaglia(p) { const pos = p.g.position.clone(), r = p.g.rotation.clone(), sc = p.g.scale.clone(); p.g.position.set(0, 0, 0); p.g.rotation.set(0, 0, 0); p.g.scale.setScalar(1); p.g.updateMatrixWorld(true);
+  const h = new THREE.Box3().setFromObject(p.o.getObjectByName('head-mesh')), s = h.getSize(V3()), c = h.getCenter(V3()), a = h.max.y - s.y * .08, t = new THREE.Group(), H = new THREE.Group(); t.position.set(c.x, a, c.z);
+  dBox(t, 0, 0, 0, s.x * 1.3, s.y * .09, s.z * 1.3, 0xe8b94a); dBox(t, 0, s.y * .2, 0, s.x * .95, s.y * .34, s.z * .95, 0xe8b94a); dBox(t, 0, s.y * .1, 0, s.x * .99, s.y * .1, s.z * .99, 0xd64545); p.g.add(H); dFondi(t, H, { tipo: 'figura21' }); p.g.updateMatrixWorld(true); p.o.getObjectByName('head').attach(H);
+  p.g.position.copy(pos); p.g.rotation.copy(r); p.g.scale.copy(sc); }
+function zFigura(chi, pos) { let p; const tipo = chi.startsWith('zombi') ? 'z' : 'a';
+  if (chi === 'tu') { p = { tu: true, g: { position: omino.pos }, anima: n => anima(n === 'sprint' ? 'sprint' : n) }; omino.pos.copy(pos); if (omino.o) omino.o.visible = true; omino.giroVoluto = Math.PI; return p; }
+  if (tipo === 'z') { p = zOmino(chi === 'zombiF' ? 'female-b' : chi === 'zombiL' ? 'male-c' : 'male-e'); p.n = 0; }
+  else p = dOmino(chi === 'contadino' ? 'male-a' : chi === 'amica' ? 'female-f' : 'female-c', 2.2, null, (q, o) => { q.g.traverse(m => { if (m.isMesh) m.userData = { tipo: 'figura21' }; }); });
+  p.g.position.copy(pos); p.g.rotation.set(0, Math.PI, 0); zMetteG(p);
+  const acc = new THREE.Group(); p.g.add(acc);
+  if (ZCHI[chi].includes('lanterna')) dLanterna(acc, -.62, .45, .35, .5);
+  if (ZCHI[chi].includes('fiore')) { const t = new THREE.Group(); t.position.x = -.2; dBox(t, .8, 1, .35, .09, .9, .09, 0x2f8f3a); for (let k = 0; k < 5; k++) { const a = k * 1.256; dBox(t, .8 + Math.cos(a) * .22, 1.55 + Math.sin(a) * .22, .38, .26, .26, .12, 0xff6fae); } dBox(t, .8, 1.55, .44, .2, .2, .12, 0xffd23a); dFondi(t, acc); }
+  if (ZCHI[chi].includes('cappello')) p.pronto.then(() => zPaglia(p));
+  return p; }
+async function zVa(p, a, vel = 4, an = 'walk') { if (p.pronto) await p.pronto; const da = p.g.position.clone(), l = Math.hypot(a.x - da.x, a.z - da.z); if (l < .05) return; p.anima(an); const ry = Math.atan2(a.x - da.x, a.z - da.z); if (p.tu) omino.giroVoluto = ry; else p.g.rotation.y = ry; await anim(l / vel, u => { if (zS) p.g.position.lerpVectors(da, a, u); }); p.anima('idle'); }
+const zApriPorta = (si, d = .4) => { const da = zPorta.rotation.y, a = si ? -1.9 : 0; tono(si ? 300 : 200, si ? 420 : 120, .2, 'square', .15); return anim(d, u => zPorta.rotation.y = da + (a - da) * u); };
+// un quadrato di terra colorato per contare
+function zQuadro(x, d, c, op) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 1.22), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.copy(ZP(x, d, .09)); m.raycast = () => {}; zPal.add(m); return m; }
+const ZQ = 1.35;
+function zAnteprima() { if (!zS || Z21.l !== 39) return; zS.fascia.forEach(m => m.removeFromParent()); zS.fascia = []; const v = zVal('c'); if (!v) return; const n = +v[1]; for (const [d] of zL().z) for (let k = 1; k <= n; k++) for (const s of [-1, 1]) { const m = zQuadro(s * k * ZQ, d, 0xffd23a, .55); zS.fascia.push(zMetteG(m)); } }
+function zLetto(q) { const G = new THREE.Group(); G.position.set(q.x, 0, q.z); zPal.add(G); const t = new THREE.Group(); dBox(t, 0, .16, -1.25, 2.3, .32, 3.7, 0x8a5a32); dBox(t, 0, .38, -1.25, 2.05, .16, 3.45, 0xffffff); dBox(t, 0, 1.5, -3.12, 2.3, 1.1, .22, 0x8a5a32);
+  dBox(t, 0, .75, -.05, 2.15, .75, 1.1, 0x3a63e0); dBox(t, 0, 1.15, -.55, 2.19, .12, .24, 0xffffff); dBox(t, 0, .58, -2.7, 1.5, .26, .6, 0xfff3c4); dFondi(t, G); G.traverse(m => { m.raycast = () => {}; }); return G; }
+async function zAllestisci(tieni) { const l = Z21.l, L = zL(); zPulisci(); if (!tieni) zMet = {};   // dopo un errore i blocchi restano, da correggere
+  zS = { via: [], fascia: [], jar: L.jar || 0, esiti: [], ora: -1 };
+  if (omino.o) omino.o.visible = false; omino.pos.copy(ZP(0, .8)); zBar.visible = true;
+  if (l === 38) { zS.fila = L.fila.map((chi, k) => zFigura(chi, ZP(2.4 + k * 1.8, 4.4 + (k % 2) * 1.5))); dCamera21([3, 1, 3], [3, 8.6, 18.4]); }
+  if (l === 39) { zS.zz = L.z.map(([d, q, sveglio]) => { const p = zFigura('zombi', ZP(q * ZQ, d)); p.sveglio = sveglio; p.q = q; p.d = d; p.pronto.then(() => { p.g.rotation.set(0, q > 0 ? Math.PI / 2 : -Math.PI / 2, 0); if (!sveglio) { p.g.rotation.set(-Math.PI / 2, 0, 0); p.g.position.y = .8; p.g.scale.setScalar(1.25); const z = zZzz(zPal); z.scale.setScalar(2.1); z.position.copy(p.g.position).add(V3(.4, 2.3, -.8)); p.zzz = z; zMetteG(z); zMetteG(zLetto(p.g.position)); } }); return p; });
+    for (let d = 1.2; d <= 14.6; d += 1.3) zMetteG(zQuadro(0, d, 0xd9b27a, .95));
+    for (const [d, q] of L.z) for (let k = 1; k <= Math.abs(q); k++) zMetteG(zQuadro(Math.sign(q) * k * ZQ, d, 0xffffff, .28));
+    omino.pos.copy(ZP(0, 14.2)); omino.giroVoluto = 0; if (omino.o) omino.o.visible = true; { const a = new THREE.Mesh(new THREE.RingGeometry(.72, .98, 36), new THREE.MeshBasicMaterial({ color: 0xffd23a, side: THREE.DoubleSide, depthTest: false, transparent: true })); a.rotation.x = -Math.PI / 2; a.raycast = () => {}; a.renderOrder = 5; zPal.add(a); const qui = zS; effetti.push(() => { a.visible = !!omino.o && omino.o.visible; a.position.set(omino.pos.x, .14, omino.pos.z); return zS === qui && !!a.parent; }); zMetteG(a); } dCamera21([0, 0, 6.6], [0, 17.5, 20]); }
+  if (l === 40) { zS.attesa = (L.due ? ['zombi', 'amica', 'contadino'] : ['zombi']).map((chi, k) => zFigura(chi, ZP(2.6 + k * 1.7, 4 + (k % 2) * 1.9))); dCamera21([2.4, .8, 3.5], [2.4, 8.6, 16.8]); }
+  zPannello(); zAnteprima(); }
+function dCamera21(t, c) { camVolo = { t: ZP(t[0], t[2], t[1]), c: ZP(c[0], c[2], c[1]) }; }
+function zApri(l) { if (Z21.aperta || MU.aperta || MU.inCorso || N20.aperta || N19.aperta || N18.aperta || B17.aperta || B17.va || STR.aperta) return; Z21.aperta = true; MU.aperta = true; Z21.l = l; Z21.va = false; Z21.err = 0; dForzaGiorno = false; window.gioco.registro.push('zombi-apri:' + l); document.body.classList.add('d20', 'z21'); invito.visible = manina.visible = false; omino.percorso = []; anima('idle'); zGrazia = 9;
+  ZOMBI.forEach(z => { z.g.visible = false; z.stato = 'gira'; }); zCerchio.visible = false; zLunaG.visible = zPanG.visible = zInsegna.visible = false; zAllestisci().then(() => dilloVoce(FRASI_N21[zL().q], 5000)); }
+function zChiudi() { if (Z21.pan) return zChiudiPan(); if (!Z21.aperta) return; Z21.aperta = false; Z21.va = false; MU.aperta = false; zP.style.display = 'none'; etEl.style.display = 'none'; cam.clearViewOffset(); document.body.classList.remove('d20', 'z21'); zPulisci(); omino.pos.copy(ZP(4.5, 3.5)); if (omino.o) omino.o.visible = true; anima('idle'); ZOMBI.forEach(z => zDormi(z)); zLunaG.visible = zPanG.visible = zInsegna.visible = true; camVolo = null; riallinea = .8; zGrazia = 6; zGuardaPorta(); }
+const zViva = s => Z21.aperta && zS === s;
+function zAffaccia(p) { if (!zS) return; p.g.position.copy(ZP(0, 1)); p.g.rotation.set(0, Math.PI, 0); p.g.scale.setScalar(1.3); p.g.visible = true; p.anima('emote-yes'); dSbuffi(ZP(0, 1, .4), 0x9be23a, 8, .6); }
+async function zSbaglio(frase) { dilloVoce(FRASI_N21[frase], 3600); window.gioco.registro.push('zombi-scelta:' + Z21.l + ':sbagliata:' + frase); bonk(); zPannello('no'); const s = zS; await pausa(3); if (!zViva(s)) return; const e = Z21.err + 1; Z21.err = e; await zAllestisci(true); if (e >= 2) { const ok = zL().ok, k = Object.keys(ok).find(k => zMet[k] !== ok[k]); if (k) { delete zMet[k]; zS.aiuto = k; zPannello(); zAnteprima(); dilloVoce(FRASI_G16N.aiuto, 2500); } } Z21.va = false; }
+async function zProva() { if (!Z21.aperta || Z21.va) return; if (!zPieno()) { nono(); dilloVoce(FRASI_N21.n_vuota, 2500); return; } Z21.va = true; zPannello(); zP.querySelectorAll('.s').forEach(b => b.classList.remove('aiuto')); tono(500, 900, .15, 'square', .15);
+  const l = Z21.l, L = zL(), s = zS, A = zVal('a'), B = zVal('b'), C = zVal('c');
+  if (l === 38) { for (let k = 0; k < L.fila.length; k++) { const chi = L.fila[k], p = s.fila[k], vero = ZCHI[chi].includes(C), az = vero ? A : B, nemico = chi.startsWith('zombi');
+      await zVa(p, ZP(0, 1.9), 6); if (!zViva(s)) return; if (p.tu) omino.giroVoluto = 0; else p.g.rotation.y = 0; zAttiva(vero ? 'a' : 'b'); tono(vero ? 800 : 400, vero ? 1100 : 300, .15, 'square', .12); await pausa(.7); if (!zViva(s)) return;
+      if (az === 'balla') { await anim(1.2, u => zPorta.rotation.y = -Math.abs(Math.sin(u * 14)) * 1.2); zPorta.rotation.y = 0; tono(500, 900, .2, 'square', .15); return zViva(s) ? zSbaglio('balla') : 0; }
+      if (az === 'apri') { await zApriPorta(true); await zVa(p, ZP(0, -.3), 4); if (!zViva(s)) return; if (p.tu) { if (omino.o) omino.o.visible = false; } else p.g.visible = false;
+        if (nemico) { dilloVoce(FRASI_Z21.letto, 2600, 'zombi'); boing(); await anim(1.4, u => { rifG.rotation.z = Math.sin(u * 40) * .035 * (1 - u); }); rifG.rotation.z = 0; for (let q = 0; q < 4; q++) { const w = ZP((q - 1.5) * 1.6, -2, 4); pezzi(w.x, w.y, w.z, 6, 0xa9503c, 4); } if (!zViva(s)) return; zAffaccia(p); await pausa(1.4); return zViva(s) ? zSbaglio('entrato') : 0; }
+        suona('sfx_coin', .3, 1.3); await zApriPorta(false, .25); }
+      else { if (!nemico) { p.anima('emote-no'); suona('sfx_bump', .5); await anim(.8, u => zPorta.position.z = 1.9 + Math.sin(u * 30) * .04); await pausa(.6); return zViva(s) ? zSbaglio('fuori') : 0; }
+        boing(); dSbuffi(p.g.position.clone().setY(1.8), 0xffe45a, 8, .5); const q = p.g.position.clone(); await anim(.4, u => p.g.position.lerpVectors(q, ZP(0, 3.6), u)); await zVa(p, ZP(-13, 5), 14, 'sprint'); p.g.visible = false; }
+      if (!zViva(s)) return; zAttiva(null); } }
+  if (l === 39) { const t = +C[1]; const ordine = [...s.zz].sort((a, b) => b.d - a.d);
+    for (const z of ordine) { await zVa({ tu: true, g: { position: omino.pos }, anima: n => anima(n) }, ZP(0, z.d), 3.2); if (!zViva(s)) return; const vicino = Math.abs(z.q) <= t, az = vicino ? A : B; zAttiva(vicino ? 'a' : 'b'); tono(vicino ? 800 : 400, vicino ? 1100 : 300, .15, 'square', .12); await pausa(.7); if (!zViva(s)) return;
+      const arriva = async () => { if (z.zzz) z.zzz.visible = false; z.g.rotation.x = 0; z.g.position.y = 0; zUrla(1500); await zVa(z, ZP(Math.sign(z.q) * .8, z.d), 5); if (!zViva(s)) return; dSbuffi(omino.pos.clone().setY(.8), 0x9be23a, 14, .9); boing(); anima('emote-no', true); };
+      if (az === 'dormi') { if (omino.o) omino.o.rotation.x = -Math.PI / 2; omino.pos.y = .4; const zz = zMetteG(zZzz(zPal)); zz.position.copy(omino.pos).add(V3(0, 1.6, 0)); await pausa(1.2); if (!zViva(s)) return; if (z.sveglio) await arriva(); return zViva(s) ? zSbaglio('strada') : 0; }
+      if (az === 'lucc') { if (s.jar <= 0) { if (z.sveglio) await arriva(); await pausa(1); return zViva(s) ? zSbaglio('finite') : 0; } s.jar--; zPannello(); zAttiva(vicino ? 'a' : 'b'); zLucciole(omino.pos.clone().setY(1.6), z.g.position.clone().setY(1.4), 16, 3, scene, 1.35); if (z.sveglio) dilloVoce(FRASI_Z21.lucc, 2200, 'zombi'); window.gioco.registro.push('zombi-sciame'); await pausa(1.9); if (!zViva(s)) return;
+        if (!z.sveglio) { await pausa(.8); return zViva(s) ? zSbaglio('sprecate') : 0; } fiuu(); await zVa(z, ZP(z.q * ZQ + Math.sign(z.q) * 11, z.d), 13, 'sprint'); z.g.visible = false; }
+      else if (z.sveglio) { await arriva(); await pausa(1); return zViva(s) ? zSbaglio('acchiappato') : 0; }
+      if (!zViva(s)) return; zAttiva(null); }
+    await zVa({ tu: true, g: { position: omino.pos }, anima: n => anima(n) }, ZP(0, 1.6), 4, 'sprint'); if (!zViva(s)) return; await zApriPorta(true); await zVa({ tu: true, g: { position: omino.pos }, anima: n => anima(n) }, ZP(0, -.3), 4); if (omino.o) omino.o.visible = false; await zApriPorta(false, .25); }
+  if (l === 40) { let casa = null; (s.attesa || []).forEach(p => { p.vivo = false; p.g.visible = false; p.g.removeFromParent(); });
+    for (let k = 0; k < L.notte.length; k++) { const c = L.notte[k]; s.ora = k; const r = c === 'z' && C === 'zombi' ? 'a' : L.due && c === 'a' ? 'd' : 'b', az = zVal(r); zPannello(); let p = null;
+      if (c !== 'n') { p = zFigura(c === 'z' ? (k % 3 === 0 ? 'zombiL' : 'zombi') : (k % 2 ? 'contadino' : 'amica'), ZP(k % 2 ? 9 : -9, 5)); if (c === 'z' && k === L.notte.length - 1) p.pronto.then(() => p.g.scale.setScalar(1.55)); await zVa(p, ZP(0, c === 'z' ? 3.4 : 2.2), 8); if (!zViva(s)) return; p.g.rotation.y = 0; if (c === 'z') zUrla(1300); else tono(200, 160, .12, 'square', .3); }
+      else { tono(700, 500, .5, 'sine', .08); await pausa(.7); if (!zViva(s)) return; }
+      zAttiva(r); tono(800, 1000, .12, 'square', .1); await pausa(.6); if (!zViva(s)) return; let male = null;
+      if (az === 'lucc') { if (s.jar <= 0) male = c === 'z' ? 'finite' : 'sprecate'; else { s.jar--; zPannello(); zAttiva(r); zLucciole(zBar.position.clone().setY(1.4), p ? p.g.position.clone().setY(.75) : ZP(0, 5, .75), 13, 3, scene, 1.55); if (c === 'z') { p.anima('emote-no'); dilloVoce(FRASI_Z21.lucc, 2200, 'zombi'); window.gioco.registro.push('zombi-sciame'); } await pausa(1.9); if (!zViva(s)) return; if (c !== 'z') male = 'sprecate'; else { fiuu(); await zVa(p, ZP(k % 2 ? -12 : 12, 6), 15, 'sprint'); p.g.visible = false; } } }
+      else if (az === 'apri') { await zApriPorta(true); if (c === 'n') male = 'nessuno'; else { await zVa(p, ZP(0, -.3), 4); p.g.visible = false; if (c === 'z') { dilloVoce(FRASI_Z21.letto, 2400, 'zombi'); await anim(1.2, u => rifG.rotation.z = Math.sin(u * 40) * .035 * (1 - u)); male = 'entrato'; zAffaccia(p); } } if (male !== 'entrato') await zApriPorta(false, .2); }
+      else { const zz = zMetteG(zZzz(zPal)); zz.position.copy(ZP(1.8, -1, 6)); zz.scale.setScalar(2.4); await pausa(.9); if (!zViva(s)) return; zz.visible = false; if (c === 'z') { await zApriPorta(true, .2); await zVa(p, ZP(0, -.3), 5); p.g.visible = false; dilloVoce(FRASI_Z21.letto, 2400, 'zombi'); await anim(1.2, u => rifG.rotation.z = Math.sin(u * 40) * .035 * (1 - u)); zAffaccia(p); male = 'entrato'; } else if (c === 'a') { p.anima('emote-no'); await pausa(.7); male = 'fuori'; } }
+      if (!zViva(s)) return; rifG.rotation.z = 0; if (male) { s.esiti[k] = 'male'; await pausa(.5); return zViva(s) ? zSbaglio(male) : 0; } s.esiti[k] = 'fatto'; suona('sfx_coin', .2, 1 + k * .08); if (p && c === 'a') p.g.visible = false; zAttiva(null); }
+    s.ora = -1; zPannello('ok'); }
+  if (!zViva(s)) return; window.gioco.registro.push('zombi-scelta:' + l + ':giusta'); zPannello('ok'); tadaa(); const w = ZP(0, 4, 3); pezzi(w.x, w.y, w.z, 20, 0xffd23a, 4.5);
+  if (l === 40 && Z21.liv[40] === 3) { dForzaGiorno = false; tono(500, 900, .25, 'sawtooth', .12); tono(700, 1100, .25, 'sawtooth', .12, .28); tono(900, 600, .7, 'sawtooth', .12, .56); Z21.alba = true; dilloVoce(FRASI_N21.alba, 4500); window.gioco.registro.push('zombi-alba'); await pausa(4.2); Z21.alba = false; }
+  else { dilloVoce(FRASI_N20N.giusta, 2200); await pausa(2); }
+  if (!zViva(s)) return; Z21.va = false; zFineLivello(); }
+async function zFineLivello() { const l = Z21.l; Z21.liv[l]++;
+  if (Z21.liv[l] > 3) { Z21.liv[l] = 1; const primo = !zTutte(); Z21.fatte[l] = true; salva21(); window.gioco.registro.push('zombi-lezione:' + l); zChiudi(); zPanAgg(); if (zTutte() && primo) return zPremio(); dilloVoce(FRASI_N20N.ancora, 4000); zFreccia(zLunaG); return; }
+  salva21(); Z21.err = 0; await zAllestisci(); dilloVoce(FRASI_N21[zL().q], 4500); }
+
+// ----- il premio e il pannello 🐘 della grandezza -----
+function zPremio() { dilloVoce(FRASI_N21.premio, 4500); window.gioco.registro.push('zombi-premio'); const p = zPanG.position; pezzi(p.x, 2.4, p.z, 24, 0xffd23a, 4.5); zFreccia(zPanG); }
+function zPanDisegna() { zP.classList.remove('lato'); zP.innerHTML = `<div class="ind20" style="display:flex;gap:14px;align-items:center;font:900 42px 'Segoe UI Emoji'" data-n="c_pannello"><span style="display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;background:#fff;border:7px solid #e0409a;font-size:38px">🐘</span><div class="tg">${[1, 2, 3, 4, 5].map(v => `<button data-t="${v}" data-n="c_pannello" class="${v === Z21.taglia ? 'on' : ''}"><b style="width:${6 + v * 6}px;height:${6 + v * 6}px"></b></button>`).join('')}</div></div><button class="x" data-n="n_x">${muSv}</button>`; zP.style.display = 'flex'; etEl.style.display = 'none'; }
+function zApriPan() { audio(); if (!zTutte()) { nono(); dilloVoce(FRASI_N21.chiuso, 3500); window.gioco.registro.push('zombi-pannello-chiuso'); return; } if (MU.aperta || MU.inCorso) return; Z21.pan = true; MU.aperta = true; dForzaGiorno = false; dForzaNotte = true; document.body.classList.add('d20', 'z21'); invito.visible = manina.visible = false; omino.percorso = []; anima('idle'); if (omino.o) omino.o.visible = false;
+  ZOMBI.forEach((z, k) => { z.stato = 'posa'; z.g.visible = true; z.g.position.copy(ZP((k - 1) * 4.2, 8)); z.g.rotation.set(0, Math.PI, 0); z.anima('idle'); zCapello(z, false); }); dCamera21([0, 1.4, 6.8], [0, 5.6, 17.8]); zPanDisegna(); dilloVoce(FRASI_N21.grandezza, 4000); window.gioco.registro.push('zombi-pannello'); }
+function zChiudiPan() { Z21.pan = false; MU.aperta = false; dForzaNotte = false; zP.style.display = 'none'; etEl.style.display = 'none'; document.body.classList.remove('d20', 'z21'); if (omino.o) omino.o.visible = true; ZOMBI.forEach(z => zSveglia(z)); camVolo = null; riallinea = .8; zGrazia = 6; }
+function zCambiaTaglia(v) { Z21.taglia = v; salva21(); const da = ZOMBI[0].g.scale.x / ZOMBI[0].k, a = zTaglia(); zPanDisegna(); boing(); anim(.6, u => ZOMBI.forEach(z => z.g.scale.setScalar(z.k * (da + (a - da) * u + Math.sin(u * Math.PI) * .15)))).then(async () => { window.gioco.registro.push('zombi-taglia:' + v);
+    if (v <= 2) { dilloVoce(FRASI_Z21.piccolo, 2400, 'zombi'); ZOMBI.forEach(z => anim(1, u => z.g.position.y = Math.abs(Math.sin(u * Math.PI * 3)) * .8)); }
+    else if (v >= 4) { dilloVoce(FRASI_Z21.etciu, 2400, 'zombi'); pernacchia(); const z = ZOMBI[1]; await anim(.5, u => z.g.rotation.x = -u * .35); z.g.rotation.x = .5; for (let q = 1; q < 5; q++) dSbuffi(ZP(0, 8 + q * .9, 1.8 * a), 0xe8ffe0, 7, .5 + q * .15, 1.2, .3); for (const k of [0, 2]) { const o = ZOMBI[k], q = o.g.position.clone(); anim(1.1, u => { o.g.position.y = Math.sin(u * Math.PI) * 2; o.g.rotation.x = -u * Math.PI * 2; }).then(() => o.g.rotation.x = 0); } await pausa(.6); z.g.rotation.x = 0; } }); }
+zP.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); if (e.target.closest('.x')) return zChiudi(); const t = e.target.closest('[data-t]'); if (t) return zCambiaTaglia(+t.dataset.t); if (e.target.closest('[data-prova]')) return zProva(); const s = e.target.closest('[data-s]'); if (s) return zMetti(s.dataset.s); const sl = e.target.closest('[data-sl]'); if (sl) { if (zL().fissi[sl.dataset.sl]) return parla(FRASI_N21[sl.dataset.n], 'narratore'); return zTogli(sl.dataset.sl); } });
+zP.addEventListener('pointerover', e => { const b = e.target.closest('[data-n]'); if (b && !b.dataset.prova) mostraEtichetta(b, FRASI_N21[b.dataset.n] || ''); });   // sul bottone Prova niente etichetta: copriva i blocchi zP.addEventListener('pointerout', () => { etEl.style.display = 'none'; });
+zP.addEventListener('contextmenu', e => { const b = e.target.closest('[data-n]'); if (!b) return; e.preventDefault(); const t = FRASI_N21[b.dataset.n]; if (t) { mostraEtichetta(b, t); parla(t, 'narratore'); } });
+soleB.addEventListener('pointerdown', () => { if (Z21.aperta || Z21.pan) zChiudi(); ZOMBI.forEach(z => zDormi(z)); });
+
+// ----- la freccia, l'annuncio, i clic -----
+let zFrecciaSu = null;
+function zFreccia(g) { zFrecciaSu = g; invC = true; mettiAnello(cella(g.position.x), cella(g.position.z)); invito.position.set(g.position.x, .03, g.position.z); manina.userData.obj = null; manina.position.set(g.position.x, 4.3, g.position.z); manina.userData.su = 4.3; invito.visible = manina.visible = true; }
+const freccia21 = freccia8.cloneNode(true); freccia21.id = 'freccia21'; document.body.appendChild(freccia21);
+effetti.push(() => { let vis = !!zFrecciaSu && invito.visible && Math.hypot(invito.position.x - zFrecciaSu.position.x, invito.position.z - zFrecciaSu.position.z) < .1 && !MU.aperta && !MU.inCorso && !Z21.aperta && tut < 0 && sceltaEl.style.display === 'none' && !STR.aperta;
+  if (vis) { const v = manina.position.clone().project(cam); let x = v.x, y = v.y; if (v.z > 1) { x = -x; y = -y; } vis = v.z > 1 || Math.abs(x) > .95 || Math.abs(y) > .9; if (vis) { const k = Math.max(Math.abs(x) / (x < 0 ? .72 : .7), y > 0 ? y / .48 : -y / .62) || 1; x /= k; y /= k; freccia21.style.left = ((x + 1) / 2 * innerWidth) + 'px'; freccia21.style.top = ((1 - y) / 2 * innerHeight) + 'px'; freccia21.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(-y * innerHeight, x * innerWidth)}rad)`; } }
+  freccia21.style.display = vis ? 'block' : 'none'; return true; });
+{ let tZ = 0; effetti.push(dt => { if (!zSbloccata() || Z21.annuncio || sceltaEl.style.display !== 'none' || MU.aperta || MU.inCorso || tut >= 0 || Z21.aperta || N20.aperta) return true; tZ += dt; if (tZ > (zPROVA ? 4 : 30)) { Z21.annuncio = true; salva21(); dilloVoce(FRASI_N21.annuncio, 5000); zFreccia(zLunaG); window.gioco.registro.push('zombi-annuncio'); } return true; }); }
+const zProssima = () => [38, 39, 40].find(l => !Z21.fatte[l]) || [38, 39, 40][(Z21.rigioca = (Z21.rigioca || 0) + 1) % 3];
+function zLunaArriva() { girati(zLunaG.position.x, zLunaG.position.z); anima('idle'); dForzaGiorno = false; zFrecciaSu = null; zApri(zProssima()); }
+function clicLuna21() { audio(); window.gioco.registro.push('luna21'); if (!zSbloccata()) { dilloVoce(FRASI_N21.presto, 3000); return 'luna21'; } if (Math.hypot(omino.pos.x - zLunaG.position.x, omino.pos.z - zLunaG.position.z) < 12) { zLunaArriva(); return 'luna21'; } vai(ZLUNA[0] + 1, ZLUNA[1] + 1, { tipo: 'luna21' }); return 'luna21'; }
+AZIONI.luna21 = zLunaArriva;
+const ZCOSE = { rifugio21: 'c_rifugio', barattolo21: 'c_barattolo', pannello21: 'c_pannello', zombi21: 'c_zombi', albero21: 'c_albero', luna21: 'n_luna21' };
+const clicVecchio21 = clic;
+clic = function (x, y) { if (Z21.aperta || Z21.pan) return 'zombi-aperti'; if (MU.aperta || MU.inCorso || N20.aperta || N19.aperta || N18.aperta || LR.dentro || GR.dentro || MNL.aperta || STR.aperta || tut >= 0 || piazzando || zDist() > 45) return clicVecchio21(x, y);
+  const h = colpo(x, y), t = h && h.object && h.object.userData.tipo;
+  if (t === 'luna21') return clicLuna21();
+  if (t === 'pannello21') { zFrecciaSu = null; invito.visible = manina.visible = false; zApriPan(); return t; }
+  if (t === 'zombi21') { const z = ZOMBI[h.object.userData.z]; if (z) zToccato(z); return t; }
+  if (t === 'rifugio21') { audio(); window.gioco.registro.push('rifugio'); dilloVoce(FRASI_N21.rifugio, 3500); const p = ZP(0, 1, 2); pezzi(p.x, p.y, p.z, 10, 0x6dff8a, 3); return t; }
+  if (t === 'barattolo21') { audio(); window.gioco.registro.push('barattolo'); zLucciole(zBar.position.clone().setY(1.4), zBar.position.clone().add(V3(0, 2.6, -1)), 26, 3.2); parla(FRASI_N21.c_barattolo); return t; }
+  if (t === 'albero21') { audio(); suona('sfx_bump', .4); anim(.8, u => zAlb.rotation.z = Math.sin(u * 22) * .08 * (1 - u)); parla(FRASI_N21.c_albero); return t; }
+  return clicVecchio21(x, y); };
+{ let sopra = false; renderer.domElement.addEventListener('pointermove', e => { if (Z21.aperta || Z21.pan) { etEl.style.display = 'none'; return; }   /* col pannello aperto, fuori dai blocchi nessuna etichetta resta appesa */ if (MU.aperta || zDist() > 45) return; const h = colpo(e.clientX, e.clientY), n = h && ZCOSE[h.object.userData.tipo]; if (n) { etEl.textContent = FRASI_N21[n]; etEl.style.left = e.clientX + 'px'; etEl.style.top = (e.clientY - 16) + 'px'; etEl.style.display = 'block'; sopra = true; } else if (sopra) { sopra = false; etEl.style.display = 'none'; } });
+  renderer.domElement.addEventListener('contextmenu', e => { if (zDist() > 45) return; const h = colpo(e.clientX, e.clientY), n = h && ZCOSE[h.object.userData.tipo]; if (n) parla(FRASI_N21[n], 'narratore'); }); }
+zNotteHook = { dist: () => zSbloccata() ? zDist() : 999, notte: () => Z21.aperta && !Z21.alba, alba: () => !!Z21.alba };
+Object.assign(window.gioco, { zombi: { Z21, ZOMBI, ZRF, ZX, ZZ, ZP, ZLUNA, ZPAN, ZALB, ZL38, ZL39, ZL40, zApri, zChiudi, zMetti, zProva, zApriPan, zCambiaTaglia, zToccato, zEventoBuffo, zFineLivello, viaFreccia: () => { zFrecciaSu = null; invito.visible = manina.visible = false; }, clicLuna21, sbloccata: zSbloccata, notte: () => dT, vedi: (t, c) => { camVolo = t ? { t: V3(...t), c: V3(...c) } : null; }, zGrazia: v => { if (v != null) zGrazia = v; return zGrazia; } } });
+// ---------- fine settimana 21 ----------
 Object.assign(window.gioco, { VISTE, FERMI });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
