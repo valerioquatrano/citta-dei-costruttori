@@ -32,11 +32,12 @@
 #striscia button svg{width:30px;height:30px}#striscia .prova{background:#2ea84f;border-color:#9be3ae;padding:0 16px;text-shadow:0 2px 0 rgba(0,0,0,.35)}#striscia .rifai{background:#d9601a;width:62px}#striscia .via{background:#8fc3ee;width:72px;position:relative}#striscia .via img.a{filter:drop-shadow(1.5px 0 0 #1F3A5F) drop-shadow(-1.5px 0 0 #1F3A5F) drop-shadow(0 1.5px 0 #1F3A5F) drop-shadow(0 -1.5px 0 #1F3A5F)}#striscia .via img.b{display:none}
 #striscia button{box-shadow:inset 0 4px 0 rgba(255,255,255,.22),0 4px 0 rgba(0,0,0,.35)}
 #striscia .via img{width:40px;height:40px;image-rendering:pixelated}#striscia .via img.b{width:28px;height:28px;margin-left:-14px;margin-top:16px}
-#striscia .spento{opacity:.3;pointer-events:none}#striscia .grigio6{opacity:.3}.frecciaDom{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-100%);display:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}.frecciaDom svg{display:block;animation:frDom .8s ease-in-out infinite alternate}@keyframes frDom{from{transform:translateY(-14px)}to{transform:translateY(0)}}#striscia .acceso,#striscia .nuovo{border-color:#FFC300;animation:luce 1s ease-in-out infinite}
+#striscia .spento{opacity:.3;pointer-events:none}#striscia .grigio6{opacity:.3}.frecciaDom{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-100%);display:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}.frecciaDom svg{display:block;animation:frDom 1.3s ease-in-out infinite alternate}@keyframes frDom{from{transform:translateY(-14px)}to{transform:translateY(0)}}#striscia .acceso,#striscia .nuovo{border-color:#FFC300;animation:luce 1s ease-in-out infinite}
 #casetta{position:fixed;left:12px;top:74px;width:52px;height:52px;border-radius:50%;background:rgba(44,44,44,.85);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:6}#casetta svg{width:30px;height:30px}
 #stelle{position:fixed;left:12px;top:136px;display:none;align-items:center;gap:6px;background:rgba(44,44,44,.85);border-radius:26px;padding:6px 14px 6px 8px;color:#fff;font:700 26px 'Segoe UI',Arial,sans-serif;z-index:6}#stelle img{width:34px;height:34px;image-rendering:pixelated}
 #cartellone{position:fixed;left:50%;top:152px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#fff;border:3px solid #2C2C2C;border-radius:18px;padding:8px 14px;z-index:4;pointer-events:none}
 #cartellone img{width:64px;height:64px;object-fit:contain}#cartellone img.px{image-rendering:pixelated;width:52px;height:52px}#cartellone svg{width:34px;height:34px}#cartellone .st img{width:34px;height:34px;image-rendering:pixelated}#cartellone .st img.grigia{filter:grayscale(1);opacity:.35}
+#obiettivo{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);display:none;max-width:min(640px,94vw);background:#fff;border:3px solid #2C2C2C;border-radius:14px;padding:5px 14px;font-size:18px;font-weight:700;line-height:1.25;color:#2C2C2C;text-align:center;z-index:4;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 #cartellone .qq{display:flex;gap:4px;margin-left:6px;padding-left:10px;border-left:3px dashed #bbb}#cartellone .qq i{display:block;width:20px;height:20px;border-radius:5px;background:#2f7fd8;border:3px solid #1d5ea8}
 .volante{position:fixed;width:48px;height:48px;z-index:9;pointer-events:none;transform:translate(-50%,-50%);transition:left .8s ease-in,top .8s ease-in,transform .8s;image-rendering:pixelated}
 #striscia .bl.az:not(.ok):not(.err){background:#0b6e66;border-color:#5FD3C3}#striscia .bl.az svg{width:50px;height:50px}
@@ -163,6 +164,14 @@ const dgFiume = (i, j) => i > 205 && i < 262 && terraK(i, j) && !dgM(i, j) && (d
 const dgPonte = (i, j) => (j === DG.sj - 1 || j === DG.sj) && dgFiume(i, j);
 const dgPiazza = (i, j) => i >= 260 && i <= 264 && j >= DG.sj - 3 && j <= DG.sj + 2;   // la strada della città finisce in una piazzetta, non nel prato
 const dgStrada = (i, j) => dgPiazza(i, j) || ((j === DG.sj - 1 || j === DG.sj) && i >= DG.via && i <= 259) || ((i === DG.via || i === DG.via + 1) && j >= 16 && j < DG.sj - 1);
+// ---------- la piazzetta buffa (utente 05/12/2026: «allontanale dalla centrale e facciamo che illuminano una piazzetta… cose buffe, giocolieri»; «ci devi mettere
+// qualche casa… deve unirsi con la strada principale… stesso materiale, lo stesso colore»; posto A «va bene A»; sulla proposta «Sì, costruiscila») ----------
+const PIA = { i: 10, j: 32 }, PZ_K = 1.45;
+const PZ_CASE = [[-13.5, 23, 'balcone'], [13.5, 22, 'portico'], [-13.5, 35, 'terrazzo'], [13, 36, 'torretta']];   // [colonna rispetto al centro, riga, tipo]: porta a nord, verso la strada grande
+const PZ_MIS = { portico: [5.2, 3.3, 3.8], torretta: [4.4, 4.4, 3.8], terrazzo: [5, 4, 3.8], balcone: [4.3, 5.2, 3.8] };   // larga, alta, profonda (prima della scala PZ_K)
+const pzSuolo = (i, j) => { const a = Math.abs(i - PIA.i); return j >= 16 && ((j <= 40 && a <= (j < 28 ? 10 : j > 38 ? 8 : 10)) || PZ_CASE.some(([dx, cj]) => Math.abs(i - PIA.i - dx) <= 4 && j <= cj && j >= cj - 6)); };
+const pzZona = (i, j) => { if (j < 16 || j > 44 || Math.abs(i - PIA.i) > 25) return false; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (pzSuolo(i + a, j + b)) return true; return PZ_CASE.some(([dx, cj]) => Math.abs(i - PIA.i - dx) < 6.5 && Math.abs(j - cj) < 6); };
+const PZ_LAMPE = [[2, 17.5], [18, 17.5], [-.5, 33], [20.5, 33], [18.5, 39], [1.5, 39]];   // i lampioni: le lezioni 32-34 li accendono due alla volta
 // dove non nascono alberi, fiori e sassi: monti, lago, fiume, città e strade
 const dgZona = (i, j) => i > 190 && i < 310 && j > 14 && j < 182 && (dgM(i, j) !== 0 || ((i - DG.i) / 15) ** 2 + ((j - DG.j) / 15.5) ** 2 < 1 || (j > 62 && dgDist(i, j) < 3.6)
   || (Math.abs(i - DG.i) < 33 && j >= 59 && j < 96) || (Math.abs(i - 199) < 3.5 && j <= 82));
@@ -225,7 +234,7 @@ const fiume2C = (i, j) => loboF(i, j) && !isolaF(i, j) && ((i >= 102 && Math.abs
 const ponte = (i, j) => (fiumeC(i, j) && PONTI.some(p => j === p || j === p + 1)) || (fiume2C(i, j) && PONTE2.includes(i)) || dgPonte(i, j), fiume = (i, j) => (fiumeC(i, j) || fiume2C(i, j) || dgFiume(i, j) || fosAcqua(i, j)) && !ponte(i, j);
 const stagno = (i, j) => stagnoP(i, j) || fiume(i, j);
 const viaCitta = (i, j) => i >= 33 && i <= 61 && ((j === 14 || j === 15) || ((i === 47 || i === 48) && j >= 2 && j <= 32));
-const ALBERI = [[5, 6, 3], [4, 23, 4], [26, 24, 3], [8, 36, 4], [19, 43, 3], [3, 46, 3], [38, 37, 4], [51, 44, 3], [66, 2, 4], [71, 24, 3], [66, 40, 4], [76, 9, 3], [60, 46, 3], [26, 33, 3], [74, 33, 4]].map(([i, j, h]) => [...sp(i, j), h]);
+const ALBERI = [[5, 6, 3], [-8, 19, 4], [26, 24, 3], [7, 47, 4], [19, 43, 3], [3, 46, 3], [38, 37, 4], [51, 44, 3], [66, 2, 4], [71, 24, 3], [66, 40, 4], [76, 9, 3], [60, 46, 3], [25, 46, 3], [74, 33, 4]].map(([i, j, h]) => [...sp(i, j), h]);
 const libero = new Uint8Array(LX * LZ);   // 1 = si cammina, indice KEY(i, j)
 const occAlbero = new Set(); const occCitta = new Set(); // case e cose fisse della città: "i,j,y" // celle occupate da tronchi e foglie: "i,j,y"
 for (const [i, j, h] of ALBERI) { for (let y = 0; y < h; y++) occAlbero.add(`${i},${j},${y}`);
@@ -281,7 +290,7 @@ const CASA13 = (() => { if (!VULC) return null; const dx = 40 - VULC[0], dz = 14
 const ALBERI_ISOLA = [], CACTUS = [];
 const zonaCentrale = (i, j) => i >= 7 && i <= 25 && j >= -31 && j <= -9;   // il posto della centrale elettrica sul fiume a nord (settimana 19): niente alberi né piante
 const prateria = (i, j) => ((i + 70) / 20) ** 2 + ((j - 120) / 14) ** 2 < 1 || ((i + 72) / 36) ** 2 + ((j - 231) / 22) ** 2 < 1 || (j > 126 && j < 222 && Math.abs(i + 72 + (j - 126) * .12) < 5);   // villaggio, terreno di caccia lontano e la pista tra i due: senza cactus   // la zona di caccia degli indiani, intorno all'accampamento (utente 02/12/2026)
-for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || dgZona(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j) || zonaVH(i, j) || dracH(i, j) > 0 || (dracBox(i, j) && !loboF(i, j) && dracTerra(i, j))) continue;
+for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j) || zonaVH(i, j) || dracH(i, j) > 0 || (dracBox(i, j) && !loboF(i, j) && dracTerra(i, j))) continue;
   if (fiume2C(i, j) || fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i, j - 2) || fiume2C(i, j + 2) || (i >= PONTE2[0] - 3 && i <= PONTE2[1] + 3 && Math.abs(j - yF2(PONTE2[0])) < 7)) continue;
   if (i >= -4 && i <= NX + 3 && j >= -4 && j <= N + 3) continue;                       // attorno alla città di prima un giro di prato pulito
   if (PONTI.some(p => Math.abs(j - p - .5) < 4 && Math.abs(i - 31 - offF(j)) < 6)) continue;   // i ponti restano liberi
@@ -347,7 +356,7 @@ if (T >= 'B') { const m = mat3V('sand', 'dirt_sand'); m[2].color.set(0xf3dfae); 
   lotto(gradino, mS, -1.3, 'mare');   // la sabbia scende a gradini: l'acqua passa da chiara a scura piano piano
 }
 // decorazioni: fiori a cubetti, ciuffi in più, sassi
-const decoLibera = (i, j) => dentro(i, j) && campagna(i, j) && !stagno(i, j) && !sentiero(i, j) && !ghiaia(i, j) && !ALBERI.some(([a, b]) => Math.abs(a - i) <= 1 && Math.abs(b - j) <= 1) && Math.hypot(i - 14, j - 17) > 3.5 && Math.abs(j - 14.5) > 1.6 && !(i >= 23 && j >= 11 && j <= 17);
+const decoLibera = (i, j) => !pzZona(i, j) && dentro(i, j) && campagna(i, j) && !stagno(i, j) && !sentiero(i, j) && !ghiaia(i, j) && !ALBERI.some(([a, b]) => Math.abs(a - i) <= 1 && Math.abs(b - j) <= 1) && Math.hypot(i - 14, j - 17) > 3.5 && Math.abs(j - 14.5) > 1.6 && !(i >= 23 && j >= 11 && j <= 17);
 const COLFIORI = [0xe8423f, 0xffd23f, 0xffffff, 0xa86be0, 0xff8fc8];
 const cubetto = (g, x, y, z, s, col) => { const b = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col })); b.scale.set(s, s, s); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
 // fiori e ciuffi della città: tutti insieme "instanced", un disegno per tipo invece di 6 per fiore (peso del gioco, 27/11/2026)
@@ -396,7 +405,7 @@ const buco = mats => { for (const m of [].concat(mats)) m.onBeforeCompile = sh =
   // fiori, ciuffi e sassi sul prato; nel deserto cactus, cespugli secchi e sassi rossicci
   const funghi = [], stelo = [], petali = [], centri = [], ciuffiI = [], sassi = [], rossi = [], secchi = [], cac = [];
   const occ = new Set(ALBERI_ISOLA.flatMap(([i, j]) => [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => KEY(i + a, j + b)))));
-  for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { const k = KEY(i, j); if (vecchio(i, j) || zonaCentrale(i, j) || dgZona(i, j) || !TERRA[k] || stagno(i, j) || ponte(i, j) || Math.abs(j - 14.5) < 1.6 || occ.has(k) || occAlbero.has(`${i},${j},0`)) continue;
+  for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { const k = KEY(i, j); if (vecchio(i, j) || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || !TERRA[k] || stagno(i, j) || ponte(i, j) || Math.abs(j - 14.5) < 1.6 || occ.has(k) || occAlbero.has(`${i},${j},0`)) continue;
     const r = hs(i, j, 91), ox = wx(i) + (hs(i, j, 92) - .5) * .6, oz = wx(j) + (hs(j, i, 92) - .5) * .6;
     if (deserto(i, j)) { if (r < .012) for (const [a, h] of [[-.12, .3], [0, .42], [.12, .26]]) secchi.push([i, j, ox + a, h / 2, oz + a * .4, .06, h, .06, 0xc9a35a]);   // ciuffi secchi sottili, non quadrati
       else if (r < .0155 && !prateria(i, j) && rumore(i / 8, j / 8, 99) > .55) { const t = 0xe0a878; rossi.push([i, j, ox, .3, oz, 1.1, .6, .9, t, r * 80], [i, j, ox + .35, .7, oz - .1, .6, .4, .55, 0xeab98a, r * 80]); }   // poche rocce chiare a gruppi, color sabbia rossa
@@ -430,7 +439,7 @@ const alberi = ALBERI.map(([i, j, h], n) => { const g = new THREE.Group(); g.pos
   scene.add(g); return { g, i, j, h, colpi: 0, trema: 0, mat: [...mT, ...mF], op: 1 }; });
 
 // ciuffi d'erba e funghi: rimbalzano al clic
-const ciuffi = [[11, 18, 'grass1'], [9, 13, 'grass2'], [18, 21, 'grass3'], [13, 7, 'grass4'], [23, 17, 'mushroom_red'], [7, 26, 'mushroom_brown'], [20, 12, 'grass1'], [3, 15, 'grass3'], [27, 13, 'grass2'], [15, 26, 'mushroom_red'], [16, 3, 'mushroom_brown'], [2, 3, 'grass4']].map(([i, j, n]) => {
+const ciuffi = [[-11, 17, 'grass1'], [9, 13, 'grass2'], [3, 43, 'grass3'], [13, 7, 'grass4'], [27, 19, 'mushroom_red'], [8, 44, 'mushroom_brown'], [20, 12, 'grass1'], [3, 15, 'grass3'], [27, 13, 'grass2'], [17, 45, 'mushroom_red'], [16, 3, 'mushroom_brown'], [2, 3, 'grass4']].map(([i, j, n]) => {
   const g = new THREE.Group(); g.position.set(wx(i) + .2, 0, wx(j) - .2);
   const m = new THREE.MeshLambertMaterial({ map: tex(n), transparent: true, alphaTest: .5, side: THREE.DoubleSide });
   for (const r of [Math.PI / 4, -Math.PI / 4]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.8, .8), m); p.position.y = .4; p.rotation.y = r; p.userData = { tipo: 'ciuffo' }; g.add(p); }
@@ -881,7 +890,7 @@ function anelloPasso() { const p = PASSI[tut]; invito.visible = manina.visible =
 function allontanaAnimali() { const [oi, oj] = cellaOmino(); for (const an of animali) { if (an.morto || an.vita !== Infinity) continue; const ai = cella(an.pos.x), aj = cella(an.pos.z);
   if (Math.hypot(ai - oi, aj - oj) < 5) { const s = Math.sign(ai - oi) || 1, [ti, tj] = liberaVicina(Math.max(1, Math.min(NX - 2, oi + s * 8)), aj, 2); portaVia(an, ti, tj, 1.6); an.attesa = 6; } } }
 function mostraPasso() { allontanaAnimali(); const p = PASSI[tut]; conta = 0; silenzio = 0; fumetto.textContent = '🔊 ' + p.voce; fumetto.style.display = 'block'; parla(p.voce); aggiornaZaino(); if (p.inizio) p.inizio(); anelloPasso(); if (STR.aperta) aggiornaStriscia();
-  if (p.stella) { const [i, j] = postoStella(); stella = { i, j, sp: sprite('star', wx(i), 1, wx(j), 2.3), presa: new THREE.Mesh(geo, matPresa), t: 0 }; stella.sp.material.fog = true;
+  if (p.stella) { const [i, j] = postoStella(); stella = { i, j, sp: stellaGrande(wx(i), 1, wx(j), 2.3), presa: new THREE.Mesh(geo, matPresa), t: 0 }; stella.sp.material.fog = true;
     stella.presa.scale.set(1.4, 2, 1.4); stella.presa.position.set(wx(i), 1, wx(j)); stella.presa.userData = { tipo: 'stella' }; scene.add(stella.presa); suona('sfx_magic', .4); pezzi(wx(i), 1, wx(j), 14, 0xffd84a); } }
 function iniziaTutorial() { if (STR.aperta) chiudiStriscia(); if (stellaCarro) { scene.remove(stellaCarro.sp); stellaCarro = null; } if (stella) { scene.remove(stella.sp); scene.remove(stella.presa); stella = null; } scegli('cammina'); tut = 0; mostraPasso(); }
 let dopoTutorial = false; // dopo la stella: al primo blocco scelto il cerchio giallo dice dove cliccare
@@ -893,7 +902,23 @@ function prendiStella() { scene.remove(stella.sp); scene.remove(stella.presa); c
   omino.percorso = []; anello.visible = false; anima('emote-yes', true); setTimeout(() => anima('idle'), 1500); invito.visible = manina.visible = false; window.gioco.registro.push('stella');
   try { localStorage.setItem('citta-tutorial', 'fatto'); } catch (e) {}
   tut++; fumetto.textContent = '🔊 Bravissimo!'; parla('Bravissimo!'); setTimeout(() => { if (tut === 8) mostraPasso(); }, 1600); }
-function aggTutorial(dt) { if (stella) { stella.t += dt; stella.sp.position.y = 1 + Math.abs(Math.sin(stella.t * 3)) * .5; stella.sp.material.rotation = Math.sin(stella.t * 2) * .3;
+// sotto ogni stella che svolazza, il suo quadrato acceso e un filo che scende dalla stella (utente 05/12/2026: «quando la stella svolazza, devi anche sottolineare il quadrato dove la stella sta»)
+const quadriStella = [];
+// la stella da raggiungere è una stella vera, piena e dorata, mai un'immagine piatta mezza trasparente (utente 05/12/2026: «Questa stella qua è orrenda… si vede praticamente il terreno dietro, fa schifo»)
+let geoStella = null;
+function stellaGrande(x, y, z, s) { if (!geoStella) { const f = new THREE.Shape(); for (let k = 0; k < 10; k++) { const r = k % 2 ? .2 : .5, a = Math.PI / 2 + k * Math.PI / 5; k ? f.lineTo(Math.cos(a) * r, Math.sin(a) * r) : f.moveTo(Math.cos(a) * r, Math.sin(a) * r); } f.closePath();
+    geoStella = new THREE.ExtrudeGeometry(f, { depth: .14, bevelEnabled: true, bevelThickness: .05, bevelSize: .04, bevelSegments: 2 }); geoStella.center(); }
+  const m = new THREE.Mesh(geoStella, new THREE.MeshLambertMaterial({ color: 0xffc300, emissive: 0x8a5a00 })); m.scale.setScalar(s * .85); m.position.set(x, y, z); m.castShadow = true; m.raycast = () => {}; scene.add(m); return m; }
+function quadroStella() { const g = new THREE.Group(), giallo = new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, opacity: .5, depthWrite: false });
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(.96, .96), giallo); f.rotation.x = -Math.PI / 2; f.renderOrder = 3; g.add(f);
+  const bordo = new THREE.MeshBasicMaterial({ color: 0xffffff }); for (const [w, d, x, z] of [[1.06, .14, 0, -.46], [1.06, .14, 0, .46], [.14, 1.06, -.46, 0], [.14, 1.06, .46, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, .05, d), bordo); b.position.set(x, .02, z); b.renderOrder = 3; g.add(b); }
+  const filo = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1, 8), new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, opacity: .8 })); g.add(filo);
+  g.userData = { f, filo }; g.position.y = .07; g.traverse(o => { o.raycast = () => {}; }); scene.add(g); return g; }
+function aggQuadriStella() { const fonti = [stella && stella.sp, stellaCarro && stellaCarro.sp, metaSp].filter(Boolean);
+  while (quadriStella.length < fonti.length) quadriStella.push(quadroStella());
+  quadriStella.forEach((q, k) => { const sp = fonti[k]; q.visible = !!sp; if (!sp) return; q.position.x = sp.position.x; q.position.z = sp.position.z; if (sp.isMesh) { sp.quaternion.copy(cam.quaternion); sp.rotateZ(Math.sin(tempo * 2) * .18); }   // sempre di faccia, dondola appena
+    const h = Math.max(.1, sp.position.y - .5); q.userData.filo.scale.y = h; q.userData.filo.position.y = h / 2; q.userData.f.material.opacity = .6 + Math.abs(Math.sin(tempo * 2.5)) * .35; }); }
+function aggTutorial(dt) { aggQuadriStella(); if (stella) { stella.t += dt; stella.sp.position.y = 1 + Math.abs(Math.sin(stella.t * 3)) * .5; stella.sp.material.rotation = Math.sin(stella.t * 2) * .3;
     if (omino.o && Math.hypot(omino.pos.x - wx(stella.i), omino.pos.z - wx(stella.j)) < .7) prendiStella(); }
   if (tut >= 0) { silenzio += dt; if (silenzio > 12) { silenzio = 0; parla(PASSI[tut].voce); } } }
 
@@ -1047,7 +1072,7 @@ zainoEl.addEventListener('pointerdown', e => { const d = e.target.closest('.slot
 function apriStriscia(m = carro) { if (mac !== m || !STR.aperta) { mac = m; STR.prog = m.prog || (m.prog = []); } if (!cartelloAttivo && !griglia) mettiGriglia({ start: [m.i - 3, m.j - 3], meta: [m.i + 3, m.j + 3] }); STR.aperta = true; zainoEl.style.display = 'none'; strEl.style.display = 'flex'; anteprima.visible = false;   /* la vista resta libera: si gira e si zooma anche mentre si programma (utente 05/12/2026: «deve essere possibile spostare il mouse e girare attorno») */
   if (tut === 8) STR.prog = ['d']; STR.colori = []; viaEl.querySelector('.a').src = zainoEl.querySelector('[data-s="cammina"] img').src; viaEl.querySelector('.b').src = zainoEl.querySelector('[data-s="mattoni"] img').src;
   aggiornaStriscia(); suona('sfx_select', .4); }
-function chiudiStriscia() { if (!STR.aperta || STR.va) return; STR.aperta = false; cartelloAttivo = null; nuvEl.style.display = 'none'; togliGriglia(); togliSegnoPresa(); if (CS.prendi) muro(); lenteSopra(false); lenteEl.classList.remove('chiama'); if (carro.pane) { carro.pane.removeFromParent(); carro.pane = null; } if (metaSp) { scene.remove(metaSp); metaSp = null; } strEl.style.display = 'none'; zainoEl.style.display = ''; controls.enabled = true; riallinea = .8; viaEl.classList.remove('nuovo'); tono(900, 600, .08, 'sine', .15); }
+function chiudiStriscia() { if (!STR.aperta || STR.va) return; STR.aperta = false; cartelloAttivo = null; nuvEl.style.display = 'none'; obEl.style.display = 'none'; togliGriglia(); togliSegnoPresa(); if (CS.prendi) muro(); lenteSopra(false); lenteEl.classList.remove('chiama'); if (carro.pane) { carro.pane.removeFromParent(); carro.pane = null; } if (metaSp) { scene.remove(metaSp); metaSp = null; } strEl.style.display = 'none'; zainoEl.style.display = ''; controls.enabled = true; riallinea = .8; viaEl.classList.remove('nuovo'); tono(900, 600, .08, 'sine', .15); }
 
 // ---------- Prova: il carretto fa le frecce una alla volta ----------
 function esitoCella(i, j) { if (!dentro(i, j)) return 'mare'; if (stagno(i, j) && !blocchi.has(`${i},${j},-1`)) return 'stagno';
@@ -1095,7 +1120,7 @@ async function tornaAlPartenza(i, j, rot) { pezzi(mac.g.position.x, .5, mac.g.po
   await anim(.25, u => mac.g.scale.setScalar(.01 + u * .99)); mac.g.scale.setScalar(1); plop(); }
 async function prova(lenteOn = false) { if (STR.va || !STR.prog.length || !STR.aperta) return; STR.va = true; STR.colori = []; aggiornaStriscia(); suona('sfx_select', .4, 1.2);
   { const off = cam.position.clone().sub(controls.target); if (Math.abs(Math.atan2(off.x, off.z)) > .05) { riallinea = .9; await pausa(.7); } }   // vista girata: prima di partire torna dritta, così destra e sinistra delle frecce sono quelle dello schermo if (mac.anima) mac.anima('walk');
-  { const c = cartelloAttivo; if (c) c.posatoOra = false; togliCarico(mac); azzeraCarichi(mac); if (c && mac === MAC[c.m] && (mac.i !== c.start[0] || mac.j !== c.start[1])) { pezzi(mac.g.position.x, .8, mac.g.position.z, 12, 0xffffff, 3); puff(); mettiMac(mac, ...c.start); mac.g.rotation.set(0, 0, 0); if (!metaSp) { metaSp = sprite('star', wx(c.meta[0]), 2, wx(c.meta[1]), 1.7); metaSp.material.fog = true; } await pausa(.35); } }
+  { const c = cartelloAttivo; if (c) c.posatoOra = false; togliCarico(mac); azzeraCarichi(mac); if (c && mac === MAC[c.m] && (mac.i !== c.start[0] || mac.j !== c.start[1])) { pezzi(mac.g.position.x, .8, mac.g.position.z, 12, 0xffffff, 3); puff(); mettiMac(mac, ...c.start); mac.g.rotation.set(0, 0, 0); if (!metaSp) { metaSp = stellaGrande(wx(c.meta[0]), 2, wx(c.meta[1]), 1.7); metaSp.material.fog = true; } await pausa(.35); } }
   if (cartelloAttivo) invito.visible = manina.visible = false;
   const si = mac.i, sj = mac.j, sr = mac.g.rotation.y; let errore = null;
   lenteEl.classList.remove('chiama'); if (lenteOn) { rapido = 1.7; lenteSopra(true); const v = 'Guarda: va piano piano.'; parla(v); clearTimeout(tFumC); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; }
@@ -1161,7 +1186,7 @@ function preparaCarroTutorial() { if (STR.aperta) chiudiStriscia(); if (stellaCa
   const [oi, oj] = cellaOmino(), tre = (i, j) => [0, 1, 2].every(a => dentro(i + a, j) && cammina(i + a, j) && !stagno(i + a, j) && !(i + a === oi && j === oj) && !occupaPacco(i + a, j));
   let best = null, bd = 1e9; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (tre(i, j)) { const d = Math.hypot(i + 1 - oi, j - oj - 3); if (d < bd) { bd = d; best = [i, j]; } }
   if (best && (best[0] !== carro.i || best[1] !== carro.j)) { pezzi(carro.g.position.x, .5, carro.g.position.z, 12, 0xffffff, 3); mettiCarro(...best); pezzi(carro.g.position.x, .5, carro.g.position.z, 16, 0xffd84a, 3); plop(); }
-  carro.g.rotation.set(0, 0, 0); const i = carro.i + 2, j = carro.j; stellaCarro = { i, j, sp: sprite('star', wx(i), 1, wx(j), 1.8), t: 0 }; stellaCarro.sp.material.fog = true; STR.prog = []; salvaCarro(); }
+  carro.g.rotation.set(0, 0, 0); const i = carro.i + 2, j = carro.j; stellaCarro = { i, j, sp: stellaGrande(wx(i), 1, wx(j), 1.8), t: 0 }; stellaCarro.sp.material.fog = true; STR.prog = []; salvaCarro(); }
 function fineTutorial() { tut = -1; carroFatto = true; invito.visible = manina.visible = false; aggiornaZaino(); dopoTutorial = true;
   try { localStorage.setItem('citta-tutorial', 'fatto'); localStorage.setItem('citta-tutorial-carro', 'fatto'); } catch (e) {}
   carroFatto = false; const nuove = [...palEl.children].filter(b => b.dataset.d !== 'd');
@@ -1437,10 +1462,10 @@ function strada(si, sj, ti, tj) { const k = KEY, da = new Map([[k(si, sj), null]
   while (q.length) { const [i, j] = q.shift(); if (i === ti && j === tj) { const p = []; let c = k(i, j); while (c !== k(si, sj)) { p.unshift([KI(c), KJ(c)]); c = da.get(c); } return p; }
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + b; if (esitoCella(ni, nj) !== 'ok' || da.has(k(ni, nj))) continue; da.set(k(ni, nj), k(i, j)); q.push([ni, nj]); } } return null; }
 // la nuvoletta del cartello: macchina -> meta, le 3 stelle, i quadratini della fila più corta
-const nuvEl = document.getElementById('cartellone');
+const nuvEl = document.getElementById('cartellone'); const obEl = document.createElement('div'); obEl.id = 'obiettivo'; document.body.appendChild(obEl);
 function mostraNuvola(c, quadratini) { const s = CS.stelle[c.id] || 0, fm = fotoDi(c.m), fmeta = metaDi(c);
   nuvEl.innerHTML = `<img src="${fm}"><svg viewBox="0 0 24 24"><path d="M3 9.3h10V4l8.5 8-8.5 8v-5.3H3z" fill="#2C2C2C"/></svg><img src="${fmeta}" class="px"><span class="st">${[0, 1, 2].map(k => `<img src="${A}tiles/star.png" class="${k < s ? '' : 'grigia'}">`).join('')}</span>`
-    + (quadratini ? `<span class="qq">${'<i></i>'.repeat(quadratini)}</span>` : ''); nuvEl.style.display = 'flex'; }
+    + (quadratini ? `<span class="qq">${'<i></i>'.repeat(quadratini)}</span>` : '') ; nuvEl.style.display = 'flex'; obEl.textContent = '🎯 ' + c.voce; obEl.style.display = 'block'; }   /* l'obiettivo resta scritto finché il cartello è aperto (utente 05/12/2026: «Deve rimanere sempre l'obiettivo») */
 let griglia = null;   // i quadrati sul terreno: il bambino conta i passi
 function mettiGriglia(c) { togliGriglia(); const pp = [c.start, c.meta, ...(c.mucchio ? [c.mucchio] : [])], xs = pp.map(p => p[0]), zs = pp.map(p => p[1]), celle = [];
   for (let i = Math.min(...xs) - 2; i <= Math.max(...xs) + 2; i++) for (let j = Math.min(...zs) - 2; j <= Math.max(...zs) + 2; j++) if (dentro(i, j) && esitoCella(i, j) === 'ok') celle.push([i, j]);
@@ -1450,13 +1475,18 @@ function togliGriglia() { if (griglia) { scene.remove(griglia); griglia.geometry
 function clicCartello(n) { const c = CARTELLI[n]; if (!c) return 'cartello'; for (const k of CARTELLI) if (k.salta6 > 0) k.salta6 = .01;   /* il prossimo salta finché non lo clicca */ clearTimeout(tFumC); audio(); const m = MAC[c.m]; if (STR.va) return 'cartello';
   if (STR.aperta) chiudiStriscia(); cartelloAttivo = c; aiutoUsato = false; c.guida = false; erroriFila = 0; c.min = minCartello(c); c.lenteDetta = false;
   pezzi(m.g.position.x, .8, m.g.position.z, 12, 0xffffff, 3); puff(); mettiMac(m, ...c.start); m.g.rotation.set(0, 0, 0); pezzi(m.g.position.x, .8, m.g.position.z, 14, 0xffd84a, 3); plop();
-  if (metaSp) scene.remove(metaSp); metaSp = sprite('star', wx(c.meta[0]), 2, wx(c.meta[1]), 1.7); metaSp.material.fog = true;
+  if (metaSp) scene.remove(metaSp); metaSp = stellaGrande(wx(c.meta[0]), 2, wx(c.meta[1]), 1.7); metaSp.material.fog = true;
   mostraNuvola(c); parla(c.voce); fumetto.textContent = '🔊 ' + c.voce; fumetto.style.display = 'block'; setTimeout(() => { if (cartelloAttivo === c && tut < 0) fumetto.style.display = 'none'; }, 5000);
   c.g.children[1].scale.set(1.2, 1.2, 1.2); setTimeout(() => c.g && c.g.children[1].scale.set(1, 1, 1), 200);
   mettiAnello(...c.start); manina.userData.su = 2.3; if (m.anima) { m.anima('emote-yes', true); setTimeout(() => { if (!STR.va) m.anima('idle'); }, 1300); } setTimeout(blabla, 300);   // anello giallo e freccia sul muratore (o sul carro): il bambino vede chi deve portare
   if (c.pane && !carro.pane) { carro.pane = fornaio.pagnotte[0].clone(); carro.pane.position.set(0, .75, 0); carro.g.add(carro.pane); }
   if (c.tipo === 'posa') { mostraAzioni(); muro(); }
   mettiGriglia(c); apriStriscia(m); segnaPresa(c); STR.prog = c.preset ? c.preset.slice() : []; STR.colori = []; aggiornaStriscia(); if (!c.preset) setTimeout(() => maninaTrascina(c), c.tipo === 'posa' ? 4200 : 1800); if (c.preset && CS.lente) lenteEl.classList.add('chiama'); return 'cartello'; }
+// il prossimo cartello si apre da solo: la vista scivola fino a lui, poi parte come se lo avessi cliccato
+function prossimoDiFila(pr) { const n = CARTELLI.indexOf(pr); if (n < 0) return; const ps = [pr.start, pr.meta, ...(pr.mucchio ? [pr.mucchio] : [])], ci = ps.reduce((a, p) => a + p[0], 0) / ps.length, cj = ps.reduce((a, p) => a + p[1], 0) / ps.length;
+  const d = new THREE.Vector3(wx(ci), .8, wx(cj)).sub(controls.target); let fatto = 0;
+  if (d.length() > 1.5) anim(.9, u => { const k = u - fatto; fatto = u; controls.target.addScaledVector(d, k); cam.position.addScaledVector(d, k); });
+  setTimeout(() => clicCartello(n), d.length() > 1.5 ? 950 : 0); }
 function controllaCartello() { const c = cartelloAttivo; if (!c || mac !== MAC[c.m] || (c.tipo === 'posa' ? !c.posatoOra : (mac.i !== c.meta[0] || mac.j !== c.meta[1]))) return;
   const s = 1 + (aiutoUsato ? 0 : 1) + (STR.prog.length <= c.min ? 1 : 0), prima = CS.stelle[c.id] || 0, primaFatti = fattiM(); CS.stelle[c.id] = Math.max(prima, s); salvaCS(); stelleCartello(c); if (M.aperto) setTimeout(() => guadagna(prima ? 1 : 3, mac.g.position.clone()), 1400); if (c.merce) setTimeout(aggPaneBanco, 900);
   if (metaSp) { scene.remove(metaSp); metaSp = null; } window.gioco.registro.push('cartello:' + c.id + ':' + s);
@@ -1465,7 +1495,7 @@ function controllaCartello() { const c = cartelloAttivo; if (!c || mac !== MAC[c
   if (c.m === 'muratore') { muratore.anima('interact-right', true); setTimeout(() => muratore.anima('idle'), 1200); if (!prima) { const liv = 1 + fattiM(); setTimeout(() => { cantiere(liv); pezzi(wx(36.5), 2, wx(27.5), 30, 0xc4553a, 4); plop(); }, 700); } }
   else cuoreDiFumo();
   if (primaFatti < 3 && fattiM() >= 3) setTimeout(festa, 2800);
-  if (c.tipo === 'posa' && !prima) muro(); nuoviCartelli(true); setTimeout(() => { if (STR.aperta && !STR.va && cartelloAttivo === c) chiudiStriscia(); }, 3200);   /* dopo la vittoria il gioco si chiude da solo e parte «Il prossimo è qui!» (utente 26/11/2026, "Sì, tutte A") */
+  if (c.tipo === 'posa' && !prima) muro(); nuoviCartelli(true); { const festaOra = primaFatti < 3 && fattiM() >= 3; setTimeout(() => { if (!STR.aperta || STR.va || cartelloAttivo !== c) return; const pr = prossimoCartello(); if (pr && pr !== c && !festaOra) prossimoDiFila(pr); else chiudiStriscia(); }, 3200); }   /* finito un cartello si passa da soli al prossimo (utente 05/12/2026: «Una volta che premo il cartello mi fai fare tutti gli esercizi e amen… Non devo sempre ripremere sto cazzo di cartello») */   /* dopo la vittoria il gioco si chiude da solo e parte «Il prossimo è qui!» (utente 26/11/2026, "Sì, tutte A") */
   cartelloAttivo = c;
   if (primaFatti >= 3 || fattiM() < 3) setTimeout(() => { const pr = CARTELLI.find(k => k.g && !CS.stelle[k.id]); if (pr) mettiAnello(...pr.cart, 1.9); }, 2500); }   // anello sul prossimo cartello da fare
 function volaStelle(n) { const p = mac.g.position, v = p.clone().setY(1.5).project(cam), x0 = (v.x + 1) / 2 * innerWidth, y0 = (1 - v.y) / 2 * innerHeight, r = stelleEl.getBoundingClientRect();
@@ -1657,10 +1687,11 @@ function frecceDom() { const r = renderer.domElement.getBoundingClientRect();
     vFr.project(cam); if (vFr.z > 1) { e.style.display = 'none'; continue; } const fx = r.left + (vFr.x + 1) / 2 * r.width, fy = r.top + (1 - vFr.y) / 2 * r.height - pad;
     const zb = zainoEl.getBoundingClientRect(); if (zb.height > 0 && fx > zb.left - 10 && fx < zb.right + 10 && fy > zb.top - 20) { e.style.display = 'none'; continue; }   /* la cosa indicata sta dietro la barra: la freccia sopra le icone sembrava indicare un blocco dello zaino (revisore grafico 01/12/2026) */
     if (fy < 155 && (fx > r.right - 250 || fx < r.left + 100)) { e.style.display = 'none'; continue; }   /* mai la freccia sopra i bottoni in alto: invitava a premere «Rifai» (revisore 02/12/2026) */
-    e.style.display = 'block'; e.style.left = fx + 'px'; e.style.top = fy + 'px'; } }
+    const nuova = e.style.display !== 'block' || e._x === undefined || Math.hypot(fx - e._x, fy - e._y) > 90; e._x = nuova ? fx : e._x + (fx - e._x) * .15; e._y = nuova ? fy : e._y + (fy - e._y) * .15;   /* la freccia scivola, non schizza (utente 05/12/2026: «sta freccia tutta schizzata, non va bene») */
+    e.style.display = 'block'; e.style.left = e._x + 'px'; e.style.top = e._y + 'px'; } }
 function aggFaro() { const pr = !STR.aperta && tut < 0 && !(guidaBanco >= 0) ? prossimoCartello() : null;
   if (ultimoFaro && ultimoFaro !== pr && ultimoFaro.g) ultimoFaro.g.scale.setScalar(1); ultimoFaro = pr; faro.visible = faroAn.visible = !!pr;
-  if (pr) { pr.g.scale.setScalar(1.6 + Math.sin(tempo * 5) * .08); faro.position.set(wx(pr.cart[0]), 2.75 + Math.abs(Math.sin(tempo * 4)) * .15, wx(pr.cart[1])); faro.quaternion.copy(cam.quaternion); faro.userData.obj = pr.g.children[1] || pr.g; faroAn.position.set(wx(pr.cart[0]), .06, wx(pr.cart[1])); faroAn.scale.setScalar(1 + Math.sin(tempo * 5) * .12);
+  if (pr) { pr.g.scale.setScalar(1.6 + Math.sin(tempo * 2.2) * .04); faro.position.set(wx(pr.cart[0]), 2.75 + Math.abs(Math.sin(tempo * 2)) * .12, wx(pr.cart[1])); faro.quaternion.copy(cam.quaternion); faro.userData.obj = pr.g.children[1] || pr.g; faroAn.position.set(wx(pr.cart[0]), .06, wx(pr.cart[1])); faroAn.scale.setScalar(1 + Math.sin(tempo * 2.2) * .08);
     if (invito.visible && Math.hypot(invito.position.x - faro.position.x, invito.position.z - faro.position.z) < .6) invito.visible = manina.visible = false; }
   const om = zainoEl.querySelector('[data-s="cammina"]'); if (om) om.classList.toggle('torna', !!pr && strumento !== 'cammina'); }
 function dilloTorna() { if (tut >= 0 || !prossimoCartello() || tornaDetto === strumento) return; tornaDetto = strumento; const v = 'Per camminare, clicca il tuo omino qui sotto.'; setTimeout(() => { parla(v); clearTimeout(tFumC); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 4000); }, 400); }
@@ -1966,7 +1997,7 @@ function gruppiCartelli() { let cambiato = false;
   if (cambiato) aggiornaLibero(); }
 // ogni fotogramma: le cose del banco che si possono comprare brillano e saltellano; il pulcino segue l'omino
 let tSegui = 0, tSalvaM = 0;
-function aggCitta7(dt) { aggImpronte(); for (const c of CARTELLI) if (c.salta6 > 0 && c.g) { c.salta6 -= dt; c.g.position.y = c.salta6 > 0 ? Math.abs(Math.sin(c.salta6 * 9)) * .45 : 0; } for (let k = frecceTerra.length - 1; k >= 0; k--) { const f = frecceTerra[k]; f.t += dt; const b = Math.abs(Math.sin(f.t * 5)) * .25; f.fr.position.set(f.x + f.ax * b, 2.6, f.z + f.az * b); if (f.t > 6) { scene.remove(f.fr); frecceTerra.splice(k, 1); } } tGruppi += dt; if (tGruppi > .4) { tGruppi = 0; gruppiCartelli(); aggCasette(livCase !== null); aggProssimo(); } if (mercante.mixer) mercante.mixer.update(dt); if (bandiera) bandiera.rotation.y = Math.sin(tempo * 3) * .25;
+function aggCitta7(dt) { aggImpronte(); for (const c of CARTELLI) if (c.salta6 > 0 && c.g) { c.salta6 -= dt; c.g.position.y = c.salta6 > 0 ? Math.abs(Math.sin(c.salta6 * 2.6)) * .22 : 0;   /* più lento e più basso (utente 05/12/2026: «Questo cartello che sbatte… si muove troppo velocemente») */ } for (let k = frecceTerra.length - 1; k >= 0; k--) { const f = frecceTerra[k]; f.t += dt; const b = Math.abs(Math.sin(f.t * 5)) * .25; f.fr.position.set(f.x + f.ax * b, 2.6, f.z + f.az * b); if (f.t > 6) { scene.remove(f.fr); frecceTerra.splice(k, 1); } } tGruppi += dt; if (tGruppi > .4) { tGruppi = 0; gruppiCartelli(); aggCasette(livCase !== null); aggProssimo(); } if (mercante.mixer) mercante.mixer.update(dt); if (bandiera) bandiera.rotation.y = Math.sin(tempo * 3) * .25;
   if (M.aperto && omino.o && tut < 0 && !STR.aperta) { const oi = cella(omino.pos.x), oj = cella(omino.pos.z), vicino = oi >= 43 && oi <= 52 && oj >= 5 && oj <= 10;
     if (vicino && !invitato && !piazzando && !comprando && guidaBanco < 0) { invitato = true; invitaBanco(false); } else if (!vicino && Math.abs(oi - 47) + Math.abs(oj - 8) > 9) { invitato = false; if (guidaBanco >= 0 && !comprando) { guidaBanco = -1; faro.visible = false; } } }
   if (guidaBanco >= 0 && !STR.aperta) { const v = vetrina[guidaBanco]; faro.visible = true; faro.userData.obj = null; faro.position.set(wx(BANCO[guidaBanco][0]), 3.9 + Math.abs(Math.sin(tempo * 4)) * .2, BCZ + .3); faro.quaternion.copy(cam.quaternion); v.tMuu = (v.tMuu || 0) + dt; if (v.tMuu > 2.5) { v.tMuu = 0; v.salta = .6; if (v.id === 'mucca') muu(); } invito.visible = manina.visible = false; }
@@ -2092,6 +2123,7 @@ const RESTA = VELOCE8 ? 60 : 600, TORNA = VELOCE8 ? 30 : 900;
 { const m = new THREE.MeshLambertMaterial({ map: tex('dirt') }), g = new THREE.Group(); scene.add(g);
   { const celle = []; for (let i = I0; i < EST; i++) for (const j of [14, 15]) if (!ponte(i, j)) celle.push([i, j]);
     for (let i = DG.via; i <= 259; i++) for (let j = 16; j <= DG.sj; j++) if (dgStrada(i, j) && !ponte(i, j)) celle.push([i, j]);   // da un tunnel all'altro, tutta l'isola
+    for (let i = PIA.i - 22; i <= PIA.i + 22; i++) for (let j = 16; j <= 44; j++) if (pzSuolo(i, j)) celle.push([i, j]);   // la piazzetta è la strada grande che scende e si allarga
     const pz = new Map(); for (const c of celle) { const k = pezzo40(c[0], c[1]); if (!pz.has(k)) pz.set(k, []); pz.get(k).push(c); } const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), d = new THREE.Object3D();
     for (const l of pz.values()) { const im = new THREE.InstancedMesh(pg, m, l.length); l.forEach(([i, j], k) => { d.position.set(wx(i), .025, wx(j)); d.updateMatrix(); im.setMatrixAt(k, d.matrix); }); im.computeBoundingSphere(); im.receiveShadow = true; im.raycast = () => {}; g.add(im); } }
   // due paletti con la lanterna dove la strada entra ed esce dalla mappa
@@ -6046,22 +6078,20 @@ const ceLampade = [], ceFumi = []; let ceFinestre, ceFulmine;
   for (let k = 0; k < 3; k++) { box8(t, 2.35, .35, 4.8, -3.35 + k * 2.35, 4.05, 0, tetto).rotation.z = .42; box8(t, .2, .9, 4.4, -2.35 + k * 2.35, 4.05, 0, mt8(0x9fd3ff)); }
   box8(t, 1.4, 2.1, .15, -1, 1.05, 2.25, mt8(0x5a3a22)); box8(t, 1.7, 1.9, .12, -1, 3.35, 2.34, scuro);
   for (const [x, h] of [[3.4, 7.2], [4.9, 5.8]]) for (let k = 0; k * .9 < h; k++) box8(t, 1.05, .9, 1.05, x, .45 + k * .9, -.6, mt8(k % 2 ? 0xf7f7f7 : 0xd8382f));
-  const pali = [new THREE.Vector3(-4.4, 3.4, 1)];
-  for (let k = 0; k <= 3; k++) { const z = 4 + k * 4.4, x = -7; box8(t, .26, 4.2, .26, x, 2.1, z, legno); box8(t, 1.3, .16, .16, x, 4.05, z, legno); pali.push(new THREE.Vector3(x, 4.2, z)); ceLampade.push([x + .72, 3.7, z]); box8(t, .85, .09, .09, x + .36, 4.12, z, legno); box8(t, .66, .16, .66, x + .72, 4.01, z, scuro); }
-  for (let k = 0; k + 1 < pali.length; k++) { const a = pali[k], b = pali[k + 1], m = a.clone().lerp(b, .5); m.y -= .55; t.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 12, .05, 5), scuro)); }
   box8(t, .3, 1.5, .3, 2.6, .75, 3.1, legno);   // il paletto dell'interruttore
   for (const [w, h, d, x, y, z] of [[.1, 1.2, .1, 3.0, .6, 3.0], [.1, .1, .8, 3.0, .08, 2.65], [1, .1, .1, 2.55, .08, 2.3]]) box8(t, w, h, d, x, y, z, scuro);   // il filo dall'interruttore alla centrale
   nFondi(t, ceG); ceG.children[0].userData = { tipo: 'centrale' }; }
 { const matF = new THREE.MeshBasicMaterial({ color: 0x9fd3ff }); ceFinestre = new THREE.Group(); ceG.add(ceFinestre); for (const x of [-3.2, 1.2]) box8(ceFinestre, 1.2, 1, .15, x, 2, 2.25, matF, { tipo: 'centrale' }); ceFinestre.userData.mat = matF;
   const s = new THREE.Shape(); [[.15, 1], [-.5, -.05], [-.05, -.05], [-.25, -1], [.55, .2], [.08, .2], [.45, 1]].forEach(([x, y], k) => k ? s.lineTo(x, y) : s.moveTo(x, y)); ceFulmine = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: 0xffc300 })); ceFulmine.scale.setScalar(.82); ceFulmine.position.set(-1, 3.35, 2.41); ceFulmine.userData = { tipo: 'centrale' }; ceG.add(ceFulmine); }
+ceLampade.push(...PZ_LAMPE.map(([i, j]) => [wx(i) + (i < PIA.i ? .8 : -.8), 3.68, wx(j)]));   // i lampioni della piazzetta (posti nel mondo)
 const ceBulbo = new THREE.MeshBasicMaterial({ color: 0xffffff }), ceAloni = []; let ceBulbi;
-{ const g = new THREE.BoxGeometry(.45, .45, .45), im = new THREE.InstancedMesh(g, ceBulbo, ceLampade.length), d = new THREE.Object3D(); ceLampade.forEach(([x, y, z], k) => { d.position.set(x, y, z); d.updateMatrix(); im.setMatrixAt(k, d.matrix); const a = sbuffo(.7, 0xffd23a); a.scale.setScalar(2); a.position.set(x, y, z); a.raycast = () => {}; ceG.add(a); ceAloni.push(a); }); im.computeBoundingSphere(); im.raycast = () => {}; im.userData.lontano = true; ceBulbi = im; ceG.add(im); }
+{ const g = new THREE.BoxGeometry(.45, .45, .45), im = new THREE.InstancedMesh(g, ceBulbo, ceLampade.length), d = new THREE.Object3D(); ceLampade.forEach(([x, y, z], k) => { d.position.set(x, y, z); d.updateMatrix(); im.setMatrixAt(k, d.matrix); const a = sbuffo(.7, 0xffd23a); a.scale.setScalar(2); a.position.set(x, y, z); a.raycast = () => {}; scene.add(a); ceAloni.push(a); }); im.computeBoundingSphere(); im.raycast = () => {}; im.userData.lontano = true; ceBulbi = im; scene.add(im); }
 for (const [x, h] of [[3.4, 7.2], [4.9, 5.8]]) for (let k = 0; k < 4; k++) { const f = sbuffo(.7, 0xf4f6f8, true); f.raycast = () => {}; ceG.add(f); ceFumi.push({ f, x, h, t: k / 4 }); }
 // l'interruttore sul paletto: il blocco nuovo (premio)
 const ceInter = new THREE.Group(); ceInter.position.set(2.6, 1.85, 3.2); ceInter.scale.setScalar(1.35); ceG.add(ceInter); const ceSpia = new THREE.MeshBasicMaterial({ color: 0x4dff6a }); box8(ceInter, .34, .3, .3, 0, .72, 0, ceSpia, { tipo: 'interruttore19' }); const ceInterM = new THREE.MeshLambertMaterial({ color: 0x3fae5a });
 box8(ceInter, .9, 1.1, .35, 0, 0, 0, ceInterM, { tipo: 'interruttore19' }); const ceLev = box8(ceInter, .5, .45, .3, 0, .22, .25, mt8(0xf7f7f7), { tipo: 'interruttore19' });
 { const p = new THREE.Mesh(geo, matPresaC); p.scale.set(1.6, 1.8, 1.2); p.userData = { tipo: 'interruttore19' }; ceInter.add(p); }
-for (let a = -5; a <= 5; a++) for (let b = -2; b <= 2; b++) occCitta.add(`${CEI + a},${CEJ + b},0`); for (let k = 0; k <= 3; k++) occCitta.add(`${CEI - 7},${CEJ + Math.round(4 + k * 4.4)},0`); aggiornaLibero();
+for (let a = -5; a <= 5; a++) for (let b = -2; b <= 2; b++) occCitta.add(`${CEI + a},${CEJ + b},0`); aggiornaLibero();
 // lo scienziato alla centrale: strofina il palloncino e gli si drizzano i capelli
 const CESI = CEI - 2, CESJ = CEJ + 5;
 const ceSci = personaggio('male-e', CESI, CESJ, .2, { tipo: 'centrale' });
@@ -6121,14 +6151,14 @@ async function cLivFinito() { const l = N19.l; c19P.style.display = 'none'; etEl
   if (N19.liv[l] > 3) { N19.liv[l] = 1; N19.fatte[l] = true; salvaC19(); await cFineLez(l); return; } salvaC19();
   await mPausa(.5); cInquadra(); cNuovo(l); cDisegna(); c19P.style.display = 'flex'; dilloVoce(cFrase(l, N19.liv[l]), 4000, 'scienziato'); }
 async function cFineLez(l) { pezzi(CEX, 4, CEZ + 3, 18, 0xffd23a, 4); await mPausa(1.2); cChiudi(); if (l === 34) return cRiaccende();
-  MU.inCorso = true; cScena(true); zainoEl.style.display = 'none'; camVolo = { t: new THREE.Vector3(CEX - 3, 2, CEZ + 8), c: new THREE.Vector3(CEX + 3, 12, CEZ + 30) }; await mPausa(.8);
-  ceLuci(false); tadaa(); ceLampade.slice(0, 2 * [32, 33, 34].filter(q => N19.fatte[q]).length).forEach(([x, y, z]) => pezzi(CEX + x, y, CEZ + z, 14, 0xffd23a, 3.5)); ceSci.anima('jump', true); dilloVoce(FRASI_N19.ancora, 4500, 'scienziato'); window.gioco.registro.push('centrale-ancora'); await mPausa(3);
+  MU.inCorso = true; cScena(true); zainoEl.style.display = 'none'; pzInquadra(); await mPausa(2.2);
+  ceLuci(false); tadaa(); ceLampade.slice(0, 2 * [32, 33, 34].filter(q => N19.fatte[q]).length).forEach(([x, y, z]) => pezzi(x, y, z, 14, 0xffd23a, 3.5)); ceSci.anima('jump', true); dilloVoce(FRASI_N19.ancora, 4500, 'scienziato'); window.gioco.registro.push('centrale-ancora'); await mPausa(3);
   ceSci.anima('idle'); camVolo = null; riallinea = .8; zainoEl.style.display = ''; MU.inCorso = false; cScena(false); invC = true; const g = ceSci.g.position; mettiAnello(CESI + 1, CESJ + 1); invito.position.set(g.x, .03, g.z); manina.position.x = g.x; manina.position.z = g.z; manina.userData.su = 2.1; invito.visible = manina.visible = true; }
 async function cRiaccende() { if (MU.inCorso) return; MU.inCorso = true; cScena(true); window.gioco.registro.push('centrale-riaccesa'); invito.visible = manina.visible = false; zainoEl.style.display = 'none'; N19.spenta = false; salvaC19();
   camVolo = { t: new THREE.Vector3(CEX, 6, CEZ + 4), c: new THREE.Vector3(CEX + 6, 13, CEZ + 32) }; await mPausa(1); for (let k = 0; k < 3; k++) { ceLuci(true); tono(500 + k * 200, 900 + k * 200, .15, 'square', .12); await mPausa(.25); if (k < 2) ceLuci(false); await mPausa(.2); }
   const cielo = ceCielo(0x1d2352, 1.1); await cielo.buio(.8); luciStrada(true); tadaa(); dilloVoce(FRASI_N19.fine, 2600, 'scienziato');
   const col = [0xff5a4a, 0xffd23a, 0x4ab0ff, 0x7ae05a, 0xff7ae0]; for (let k = 0; k < 9; k++) { ceFuoco(CEX - 8 + (k * 7) % 17, 9.5 + k % 3, CEZ - 2 + (k % 3), col[k % 5]); suona('sfx_magic', .3, 1 + k % 3 * .2); await mPausa(.45); }
-  await mPausa(1.4); await cielo.chiaro(.8); await ceCapelliSu(); dilloVoce(FRASI_N19.blocco, 3800, 'scienziato'); camVolo = { t: new THREE.Vector3(CEX + 2.6, 1.6, CEZ + 3), c: new THREE.Vector3(CEX + 5, 5, CEZ + 12) }; await mPausa(4);
+  await mPausa(1.4); pzInquadra(); await mPausa(1.8); dilloVoce(FRASI_PZ.festa, 3200); await mPausa(4.5); await cielo.chiaro(.8); await ceCapelliSu(); dilloVoce(FRASI_N19.blocco, 3800, 'scienziato'); camVolo = { t: new THREE.Vector3(CEX + 2.6, 1.6, CEZ + 3), c: new THREE.Vector3(CEX + 5, 5, CEZ + 12) }; await mPausa(4);
   camVolo = null; riallinea = .8; zainoEl.style.display = ''; MU.inCorso = false; cScena(false); window.gioco.registro.push('centrale-riaccesa-fine'); }
 // il cielo si scurisce (temporale e tramonto dei fuochi) e torna com'era
 function ceCielo(colore, meno) { const sf = scene.background.clone(), sn = scene.fog.color.clone(), li = luce.intensity, a = new THREE.Color(colore);
@@ -6183,6 +6213,78 @@ effetti.push(dt => { if (ceAccese) for (const q of ceFumi) { q.t = (q.t + dt * .
   if (invC && d > 45) invC = false; return true; });
 { const lvV = window.levaImpegnata; window.levaImpegnata = () => (lvV && lvV()) || N19.aperta || (cSbloccata() && !cTutte() && !!omino.o && Math.hypot(omino.pos.x - ceSci.g.position.x, omino.pos.z - ceSci.g.position.z) < 25); }
 Object.assign(window.gioco, { centrale: { N19, cApri, cChiudi, cScegli, cTemporale, cRiaccende, ceLuci, cSbloccata, cTutte, clicCentrale, clicInter, ceCapelliSu, LV32, LV33, LV34, CEI, CEJ, CEX, CEZ, ceG, ceSci, accese: () => ceAccese } });
+// ---------- la piazzetta buffa: case, lampioni, bandierine e, quando la centrale è tutta riparata e accesa, la festa (prima lo sforzo, poi il premio; ?piazza la mostra subito) ----------
+const FRASI_PZ = { n_gio: 'Il giocoliere', n_tram: 'Il trampoliere', n_can: 'Il cannone spara galline', n_bol: 'Il bambino nella bolla', n_sta: 'La statua d’oro', n_pub: 'Il pubblico', festa: 'Guarda la piazzetta: comincia la festa!', spenta: 'Ripara la centrale: qui comincia la festa!' };
+for (const v of Object.values(FRASI_PZ)) FRASI_G16_TUTTE.add(v);
+const PZX = wx(PIA.i), PZZ = wx(PIA.j), pzF = new THREE.Group(), pzGente = [], PZ_PROVA = /[?&]piazza/.test(location.search);
+const pzPiede = (i0, i1, j0, j1, h) => { for (let i = Math.round(i0); i <= Math.round(i1); i++) for (let j = Math.round(j0); j <= Math.round(j1); j++) for (let y = 0; y < h; y++) occCitta.add(`${i},${j},${y}`); };
+const pzPresa = (par, k, w, h, d, x, y, z) => { const p = new THREE.Mesh(geo, matPresaC); p.scale.set(w, h, d); p.position.set(x, y, z); p.userData = { tipo: 'piazza', k }; par.add(p); };
+{ const t = new THREE.Group(), M = c => mt8(c), legno = M(0x6b4a2a), scuro = M(0x2c2c2c);
+  const falde = (g, w, h, d, tetto, muro) => { for (const v of [1, -1]) box8(g, w + .7, .32, d * .74, 0, h + d * .22, v * d * .27, M(tetto)).rotation.x = v * .68; for (let k = 0; k < 3; k++) for (const sx of [-1, 1]) box8(g, .2, d * .16, d * (.72 - k * .24), sx * (w / 2 - .12), h + d * (.07 + k * .15), 0, M(muro)); };
+  const finestra = (g, x, y, z) => { box8(g, .85, .85, .1, x, y, z, M(0x9fd8ff)); box8(g, 1.05, .14, .18, x, y - .5, z + .02, M(0xffffff)); box8(g, .08, .85, .12, x, y, z + .02, M(0xffffff)); };
+  const corpo = (g, [w, h, d], muro, porta, px) => { box8(g, w, h, d, 0, h / 2, 0, M(muro)); box8(g, w + .2, .3, d + .2, 0, .15, 0, M(0x8a8f95)); box8(g, 1.1, 1.8, .14, px, .9, d / 2 + .05, M(porta)); box8(g, .14, .14, .12, px + .32, .9, d / 2 + .13, M(0xffd23a)); for (const sx of [-1, 1]) box8(g, .1, .8, .8, sx * (w / 2 + .03), 1.6, 0, M(0x9fd8ff));
+    for (let y = 1.6; y < h - .3; y += 1.7) for (const x of [-w * .26, w * .26]) { box8(g, .75, .8, .1, x, y, -d / 2 - .06, M(0x9fd8ff)); box8(g, .95, .14, .18, x, y - .47, -d / 2 - .08, M(0xffffff)); } };   // anche il retro ha le finestre
+  const TIPI = {
+    portico: g => { corpo(g, PZ_MIS.portico, 0xf6c453, 0x2f6b8a, 0); falde(g, 5.2, 3.3, 3.8, 0x2f6b8a, 0xf6c453); for (const x of [-1.7, 1.7]) finestra(g, x, 1.5, 1.96); for (const x of [-2.4, -.9, .9, 2.4]) box8(g, .2, 2.3, .2, x, 1.15, 2.85, M(0xffffff)); box8(g, 5.4, .2, 1.2, 0, 2.4, 2.45, M(0x2f6b8a)); box8(g, .55, 1.3, .55, 1.4, 4.7, -.5, M(0x8d5a48)); },
+    torretta: g => { corpo(g, PZ_MIS.torretta, 0xf7efe0, 0x9a3b2f, -.4); falde(g, 4.4, 4.4, 3.8, 0xb5432f, 0xf7efe0); for (const x of [-1.3, .8]) finestra(g, x, 3.2, 1.96); finestra(g, 1.2, 1.4, 1.96);
+      box8(g, 1.9, 6.6, 1.9, -2.7, 3.3, .9, M(0x8fb8a8)); const c = new THREE.Mesh(new THREE.ConeGeometry(1.7, 2.4, 4), M(0xb5432f)); c.rotation.y = Math.PI / 4; c.position.set(-2.7, 7.8, .9); g.add(c); for (const y of [2.2, 4.2, 5.7]) finestra(g, -2.7, y, 1.9); },
+    terrazzo: g => { corpo(g, PZ_MIS.terrazzo, 0xe0785a, 0x35563f, -1.2); for (const [x, y] of [[1.3, 1.4], [-1.2, 3.1], [1.3, 3.1]]) finestra(g, x, y, 1.96); box8(g, 5.35, .3, 4.15, 0, 4.15, 0, M(0xf2e2c4)); for (const v of [-1, 1]) { box8(g, 5.35, .5, .22, 0, 4.5, v * 1.96, M(0xf2e2c4)); box8(g, .22, .5, 3.8, v * 2.56, 4.5, 0, M(0xf2e2c4)); }
+      for (let k = 0; k < 7; k++) box8(g, .34, .14, 1.15, -2.2 + k * .34, 2.4, 2.45, M(k % 2 ? 0xffffff : 0x3f8f5b)).rotation.x = .28; for (const x of [-1.5, 0, 1.5]) { box8(g, .6, .35, .6, x, 4.45, 0, M(0x8d5a48)); box8(g, .75, .7, .75, x, 4.95, 0, M(0x3f9a4a)); } },
+    balcone: g => { corpo(g, PZ_MIS.balcone, 0x8d7fd0, 0xffd23a, .9); const c = new THREE.Mesh(new THREE.ConeGeometry(3.4, 2.5, 4), M(0x3d3f6e)); c.rotation.y = Math.PI / 4; c.position.y = 6.45; g.add(c); finestra(g, -1.1, 1.4, 1.96); for (const x of [-1, 1]) finestra(g, x, 3.9, 1.96);
+      box8(g, 3.8, .18, 1, 0, 2.95, 2.35, M(0xffffff)); box8(g, 3.8, .1, .1, 0, 3.65, 2.82, M(0xffffff)); for (let x = -1.8; x <= 1.81; x += .45) box8(g, .1, .65, .1, x, 3.35, 2.82, M(0xffffff)); } };
+  for (const [dx, cj, tipo] of PZ_CASE) { const g = new THREE.Group(); g.position.set(wx(PIA.i + dx), 0, wx(cj)); g.scale.setScalar(PZ_K); g.rotation.y = Math.PI; t.add(g); TIPI[tipo](g);
+    const [w, h, d] = PZ_MIS[tipo].map(v => v * PZ_K); pzPiede(PIA.i + dx - w / 2, PIA.i + dx + w / 2, cj - d / 2 - (tipo === 'portico' ? 1.4 : 0), cj + d / 2, Math.ceil(h) + 1); if (tipo === 'torretta') pzPiede(PIA.i + dx + w / 2, PIA.i + dx + 5.2, cj - 2.6, cj, 9); }
+  // lampioni sul bordo e bandierine
+  for (const [i, j] of PZ_LAMPE) { const x = wx(i), z = wx(j), v = i < PIA.i ? 1 : -1; box8(t, .26, 4.2, .26, x, 2.1, z, legno); box8(t, 1, .12, .12, x + v * .4, 4.1, z, legno); box8(t, .66, .16, .66, x + v * .8, 4, z, scuro); pzPiede(i, i, j, j, 4); }
+  for (const [a, b, n0] of [[3, 4, 9], [4, 5, 15], [5, 2, 9]]) { const V = k => new THREE.Vector3(wx(PZ_LAMPE[k][0]), 4.2, wx(PZ_LAMPE[k][1])), A = V(a), Z = V(b), m = A.clone().lerp(Z, .5); m.y -= .8; const c = new THREE.QuadraticBezierCurve3(A, m, Z); t.add(new THREE.Mesh(new THREE.TubeGeometry(c, 20, .05, 4), scuro));
+    for (let n = 1; n < n0; n++) { const p = c.getPoint(n / n0), f = new THREE.Mesh(new THREE.ConeGeometry(.22, .45, 4), M([0xe8423f, 0xffd23f, 0x3b8fe0, 0x7ae05a][n % 4])); f.rotation.x = Math.PI; f.position.set(p.x, p.y - .3, p.z); t.add(f); } }
+  // il cannone spara galline e il piedistallo della statua restano lì anche a festa spenta
+  { const x = PZX + 1.5, z = PZZ + 2, g = new THREE.Group(); g.position.set(x, 1.35, z); g.rotation.z = -.8; t.add(g); g.add(new THREE.Mesh(new THREE.CylinderGeometry(.6, .8, 2.6, 16), M(0x3a3a45))); const bocca = new THREE.Mesh(new THREE.CylinderGeometry(.76, .76, .34, 16), M(0xd8382f)); bocca.position.y = 1.35; g.add(bocca);
+    for (const v of [-.9, .9]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, .28, 18), M(0xa8743f)); q.rotation.x = Math.PI / 2; q.position.set(x - .3, .95, z + v); t.add(q); const m = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .34, 12), M(0xffc300)); m.rotation.x = Math.PI / 2; m.position.copy(q.position); t.add(m); } pzPiede(PIA.i, PIA.i + 2, PIA.j + 1, PIA.j + 3, 2); }
+  box8(t, 1.7, 1, 1.7, PZX + 6.5, .5, PZZ + 4.8, M(0x8a8f95)); box8(t, 2, .22, 2, PZX + 6.5, 1.1, PZZ + 4.8, M(0xd9d7ce)); pzPiede(PIA.i + 6, PIA.i + 7, PIA.j + 4.6, PIA.j + 5.4, 2);
+  const G = new THREE.Group(); scene.add(G); nFondi(t, G); G.children[0].name = 'piazzetta'; G.children[0].userData.lontano = true; G.children[0].raycast = () => {};
+  const P = new THREE.Group(); scene.add(P); pzPresa(P, 'can', 2.8, 2.6, 2.4, PZX + 1.7, 1.3, PZZ + 2); }
+aggiornaLibero();
+// la festa
+const pzPersona = async (m, k, dx, dj, giro, az, y = 0, sc = 1.45) => { const p = personaggio(m, PIA.i + dx, PIA.j + dj, giro, { tipo: 'piazza', k }); pzGente.push(p); scene.remove(p.g); await p.pronto; p.anima(az); p.az0 = az; p.g.position.y = y; p.g.scale.multiplyScalar(sc); if (k === 'pub') p.g.traverse(o => o.castShadow = false); return p; };   // il pubblico senza ombra: peso del gioco
+const pzArt = {};
+pzPersona('male-c', 'gio', -6, 6, .35, 'emote-yes').then(p => pzArt.gio = p);
+pzPersona('female-d', 'tram', -7, 2.5, -.3, 'emote-yes', 3.2).then(p => pzArt.tram = p);
+pzPersona('male-f', 'bol', -2, 4, 0, 'jump', 1.5, 1.1).then(p => pzArt.bol = p);
+pzPersona('female-a', 'sta', 6.5, 4.8, 0, 'interact-right', 1.2).then(p => { pzArt.sta = p; p.g.traverse(o => { if (o.isMesh && o.material !== matPresaC) o.material = new THREE.MeshLambertMaterial({ color: 0xffc83a, emissive: 0x6a4800 }); }); });
+for (const [m, dx, dj, giro, az] of [['female-c', -.5, 7, Math.PI, 'emote-yes'], ['male-e', 2, 7, Math.PI - .3, 'idle'], ['male-a', 9, 1.5, 1.5, 'emote-yes']]) pzPersona(m, 'pub', dx, dj, giro, az);
+const pzPalle = new THREE.InstancedMesh(new THREE.SphereGeometry(.27, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), 5); [0xe8423f, 0xffd23f, 0x3b8fe0, 0x7ae05a, 0xff7ae0].forEach((c, k) => pzPalle.setColorAt(k, new THREE.Color(c))); pzPalle.frustumCulled = false; pzPalle.raycast = () => {}; pzF.add(pzPalle);
+{ const t = new THREE.Group(); for (const v of [-.36, .36]) { box8(t, .32, 3.3, .32, PZX - 7 + v, 1.65, PZZ + 2.5, mt8(0xd8382f)); box8(t, .6, .22, .6, PZX - 7 + v, .12, PZZ + 2.5, mt8(0x2c2c2c)); } nFondi(t, pzF); pzF.children[pzF.children.length - 1].raycast = () => {}; }
+const pzGallina = new THREE.Group(); { const t = new THREE.Group(), M = c => mt8(c); box8(t, .7, .55, .5, 0, 0, 0, M(0xffffff)); box8(t, .36, .42, .36, .42, .4, 0, M(0xffffff)); box8(t, .24, .16, .18, .72, .38, 0, M(0xff8c00)); box8(t, .26, .2, .1, .4, .72, 0, M(0xe23b3b)); for (const v of [-.2, .2]) box8(t, .08, .1, .06, .5, .5, v, M(0x2c2c2c)); box8(t, .2, .32, .3, -.42, .22, 0, M(0xffffff)); for (const v of [-.32, .32]) box8(t, .46, .1, .24, -.05, .18, v, M(0xdedede)).rotation.x = -v * 1.6; for (const v of [-.12, .12]) box8(t, .07, .22, .07, -.05, -.38, v, M(0xff8c00)); nFondi(t, pzGallina); pzGallina.children[0].raycast = () => {}; pzGallina.scale.setScalar(1.7); pzF.add(pzGallina); }
+const pzFumo = [[1.25, 2.65, .42], [1.75, 3.15, .34], [2.15, 3.65, .27]].map(([dx, y, q]) => { const f = sbuffo(q, 0xf4f6f8, true); f.raycast = () => {}; f.position.set(PZX + 1.5 + dx, y, PZZ + 2); pzF.add(f); return f; });
+const pzBolle = [[0, 1, 1.45], [-2, 2.7, .45], [1.7, 2.4, .35]].map(([dx, y, q]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(q, 20, 14), new THREE.MeshStandardMaterial({ color: 0x9fe0ff, emissive: 0x2f7fb0, roughness: .05, metalness: .2, transparent: true, opacity: .34, depthWrite: false })); b.position.set(PZX - 2 + dx, y + 1.5, PZZ + 4); b.userData.y = y + 1.5; b.raycast = () => {}; pzF.add(b); return b; });
+for (const [k, w, h, dx, y, dj] of [['gio', 3, 3.6, -6, 1.8, 6], ['tram', 1.6, 6, -7, 3, 2.5], ['bol', 2.8, 3, -2, 2.5, 4], ['sta', 2, 4, 6.5, 2.4, 4.8]]) pzPresa(pzF, k, w, h, 1.6, PZX + dx, y, PZZ + dj);
+pzF.traverse(o => o.castShadow = false);
+let pzAccesa = false, pzT = 0, pzSparo = 0;
+const pzSi = () => PZ_PROVA || (cTutte() && ceAccese);
+const pzInquadra = () => { camVolo = { t: new THREE.Vector3(PZX, 2, PZZ - 4), c: new THREE.Vector3(PZX, 27, PZZ + 33) }; };
+effetti.push(dt => { const si = pzSi(); if (si !== pzAccesa) { pzAccesa = si; if (si) { scene.add(pzF); pzGente.forEach(p => scene.add(p.g)); pzSparo = 0; } else { scene.remove(pzF); pzGente.forEach(p => scene.remove(p.g)); } }
+  if (!si) return true; pzT += dt; pzSparo += dt; if (pzSparo > 6) pzSparo = 0;
+  const d = new THREE.Object3D(); for (let k = 0; k < 5; k++) { const a = Math.PI * ((pzT * .55 + k / 5) % 1); d.position.set(PZX - 6 - Math.cos(a) * 1.3, 2.5 + Math.sin(a) * 1.6, PZZ + 6.3); d.updateMatrix(); pzPalle.setMatrixAt(k, d.matrix); } pzPalle.instanceMatrix.needsUpdate = true;
+  const u = pzSparo / 2.2; pzGallina.visible = u < 1; if (u < 1) { pzGallina.position.set(PZX + 3.4 + u * 6, 3.6 + Math.sin(u * Math.PI) * 4 - u * 2.8, PZZ + 2); pzGallina.rotation.z = Math.sin(u * 22) * .25; }
+  pzFumo.forEach((f, k) => { f.visible = pzSparo < 1.6; f.material.opacity = .85 * Math.max(0, 1 - pzSparo / 1.6); });
+  const su = Math.sin(pzT * 1.4) * .35; pzBolle.forEach((b, k) => b.position.y = b.userData.y + su * (k ? 1.4 : 1)); if (pzArt.bol) pzArt.bol.g.position.y = 1.5 + su; if (pzArt.tram) pzArt.tram.g.rotation.z = Math.sin(pzT * 2.1) * .05; return true; });
+const PZ_NOMI = { gio: 'n_gio', tram: 'n_tram', can: 'n_can', bol: 'n_bol', sta: 'n_sta', pub: 'n_pub' };
+const pzVale = h => h && h.object.userData.tipo === 'piazza' && (h.object.userData.k === 'can' || pzSi()) ? h.object.userData.k : null;
+function clicPiazza(k) { audio(); window.gioco.registro.push('piazza:' + k); if (!pzSi()) { dilloVoce(FRASI_PZ.spenta, 3000); return 'piazza'; } dilloVoce(FRASI_PZ[PZ_NOMI[k]], 2200);
+  if (k === 'can') { pzSparo = 0; tono(220, 60, .25, 'square', .16); pezzi(PZX + 2.6, 2.6, PZZ + 2, 14, 0xffffff, 3.5); }
+  else if (k === 'bol') { tono(700, 1400, .12, 'sine', .14); pezzi(PZX - 2, 3.4, PZZ + 4, 16, 0x9fe0ff, 3.5); }
+  else { const p = pzArt[k]; if (p) { p.anima(k === 'sta' ? 'emote-yes' : 'jump', true); pausa(1.2).then(() => p.anima(p.az0)); } boing(); pezzi(PZX + (k === 'sta' ? 6.5 : k === 'pub' ? 1 : -6.5), 4, PZZ + (k === 'sta' ? 4.8 : k === 'tram' ? 2.5 : 6.5), 12, 0xffd23a, 3); }
+  return 'piazza'; }
+const clicVecchioPz = clic;
+clic = function (x, y) { if (!(N19.aperta || MU.aperta || MU.inCorso || N18.aperta || LR.dentro || GR.dentro || MNL.aperta || STR.aperta || tut >= 0 || piazzando)) { const k = pzVale(colpo(x, y)); if (k) return clicPiazza(k); } return clicVecchioPz(x, y); };
+window.gioco.clic = clic;
+// passando sopra (e col clic destro) si legge chi è; col clic destro lo dice anche la voce
+let pzEt = false;
+const pzEtichetta = e => { if (Math.hypot(omino.pos.x - PZX, omino.pos.z - PZZ) > 45) return null; const k = pzVale(colpo(e.clientX, e.clientY)); if (k) { etEl.textContent = FRASI_PZ[PZ_NOMI[k]]; etEl.style.left = e.clientX + 'px'; etEl.style.top = (e.clientY - 16) + 'px'; etEl.style.display = 'block'; pzEt = true; } else if (pzEt) { pzEt = false; etEl.style.display = 'none'; } return k; };
+renderer.domElement.addEventListener('pointermove', pzEtichetta);
+renderer.domElement.addEventListener('contextmenu', e => { const k = pzEtichetta(e); if (k) { e.preventDefault(); parla(FRASI_PZ[PZ_NOMI[k]]); } });
+Object.assign(window.gioco, { piazza: { PIA, PZ_CASE, PZ_LAMPE, pzSuolo, pzSi, clicPiazza, gente: pzGente, festa: pzF, bulbi: () => ceAloni.map(a => a.visible) } });
 
 // ---------- il villaggio indiano si popola (utente 02/12/2026: «mettici anche qualche indiano in più… bambini indiani che fanno cose, vanno a caccia… dei bisonti, delle antilopi»; cacce: «La A, la B e la C mi piacciono tutte quante») ----------
 // Tre cacce buffe a turno, e anche cliccando chi caccia: A frecce a ventosa sul bisonte, B lazo sull'antilope, C i bambini-cespuglio. Nessun animale si fa male: vincono gli animali. Frasi in strumenti/voci.py.
