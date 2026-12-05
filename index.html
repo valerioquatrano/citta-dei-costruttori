@@ -157,14 +157,27 @@ function dgM0(i, j) { if (i < 197 || i > 307 || j < 14 || j > 70 || !terraK(i, j
   if (j < DG.j - 8 && h > 9) h = 9 + (h - 9) * (.35 + rumI(i / 7, j / 6, 513) * 1.15);   // cime di altezze diverse con le selle in mezzo
   h = Math.round(h + (hsI(i, j, 508) - .5) * 1.4); return h > 0 ? Math.min(28, h) : 0; }
 // il fiume nuovo, dal laghetto sotto la cascata fino al mare; due righe di ponte sulla strada della città
-const dgFiume = (i, j) => j >= 63 && i > 205 && i < 262 && terraK(i, j) && !dgM(i, j) && ((j >= 65 && dgDist(i, j) < 1.55) || ((i - DG.i) / 5.5) ** 2 + ((j - 65) / 2.4) ** 2 < 1);
+// il bacino ai piedi del muro: dalla diga al fiume è tutta acqua, niente prato sotto le cascate (utente 05/12/2026: «deve essere acqua il verde sotto la diga»)
+const dgBacino = (i, j) => { const dx = i - DG.i; return Math.abs(dx) <= 10 && j >= dgArco(dx) - .5 && (dx / 9.4) ** 2 + ((j - 61.5) / 5.8) ** 2 < 1 + (rumI(i / 2.5, j / 2.5, 523) - .5) * .3; };
+const dgFiume = (i, j) => i > 205 && i < 262 && terraK(i, j) && !dgM(i, j) && (dgBacino(i, j) || (j >= 63 && ((j >= 65 && dgDist(i, j) < 1.55) || ((i - DG.i) / 5.5) ** 2 + ((j - 65) / 2.4) ** 2 < 1)));
 const dgPonte = (i, j) => (j === DG.sj - 1 || j === DG.sj) && dgFiume(i, j);
 const dgPiazza = (i, j) => i >= 260 && i <= 264 && j >= DG.sj - 3 && j <= DG.sj + 2;   // la strada della città finisce in una piazzetta, non nel prato
 const dgStrada = (i, j) => dgPiazza(i, j) || ((j === DG.sj - 1 || j === DG.sj) && i >= DG.via && i <= 259) || ((i === DG.via || i === DG.via + 1) && j >= 16 && j < DG.sj - 1);
 // dove non nascono alberi, fiori e sassi: monti, lago, fiume, città e strade
 const dgZona = (i, j) => i > 190 && i < 310 && j > 14 && j < 182 && (dgM(i, j) !== 0 || ((i - DG.i) / 15) ** 2 + ((j - DG.j) / 15.5) ** 2 < 1 || (j > 62 && dgDist(i, j) < 3.6)
   || (Math.abs(i - DG.i) < 33 && j >= 59 && j < 96) || (Math.abs(i - 199) < 3.5 && j <= 82));
-const terraF = (i, j) => desNuovo(i, j) || isolaF(i, j) || loboF(i, j) || vulcF(i, j) || desMare(i, j) || dgTerra(i, j) || (dracTerra(i, j) && !(i >= EST && linguaF(i, j)));
+// ---------- il fossato vero del castello (utente 05/12/2026: «questo castello è troppo finto… il verde è diverso… troppo perfetto il cerchio… l'acqua è troppo finta…
+// collegarlo con quest'altro stagno vicino… ci devi mettere gli alligatori dentro»): acqua uguale a quella del fiume, riva irregolare, canale fino allo stagno a nord
+const FOS = [226, -8], FOS_CANALE = [[223, -27], [221.5, -31], [225, -35], [229.5, -37.5], [232, -41]];
+const fosSponda = th => { const k = Math.max(0, 1 - Math.abs(th - Math.PI / 2) / .6), s = k * k * (3 - 2 * k), o = (1 - s) * (.9 * Math.sin(3 * th + .7) + .55 * Math.sin(7 * th + 2));   // davanti al ponte resta regolare
+  return [(1.1 + o) * (1 - s), (3.9 + (1 - s) * (1.1 * Math.sin(2 * th + 4) + .8 * Math.sin(5 * th + 1))) * (1 - s) + 2.4 * s]; };   // [distanza dalla collina, larghezza]
+const fosD = (x, z) => [Math.atan2(z / 16.5, x / 19.5), (Math.sqrt((x / 19.5) ** 2 + (z / 16.5) ** 2) - 1) * 18];
+const fosAnello = (i, j) => { if (Math.abs(i - FOS[0]) > 32 || Math.abs(j - FOS[1]) > 30 || j > 11) return false; const [th, d] = fosD(i - FOS[0], j - FOS[1]), [a, w] = fosSponda(th); return d >= a && d < a + w + (Math.abs(th - 1.571) < .6 ? 0 : (rumI(i / 2.5, j / 2.5, 531) - .5) * 1.8); };
+const fosStagnoT = (i, j) => i >= 222 && i <= 243 && j >= -50 && j <= -34;   // l'insenatura quadrata a nord diventa uno stagno dentro il prato
+const fosLaghetto = (i, j) => ((i - 232) / 8) ** 2 + ((j + 42) / 5.6) ** 2 < 1 + (rumI(i / 2.6, j / 2.6, 533) - .5) * .9;
+const fosCanale = (i, j) => { if (i < 214 || i > 240 || j < -44 || j > -22) return false; let d = 99; for (let k = 0; k + 1 < FOS_CANALE.length; k++) d = Math.min(d, dgSeg(i, j, FOS_CANALE[k], FOS_CANALE[k + 1])); return d < 1.5 + (rumI(i / 2.2, j / 2.2, 535) - .5) * 1.3; };
+const fosAcqua = (i, j) => (fosAnello(i, j) || fosCanale(i, j) || fosLaghetto(i, j)) && terraK(i, j);
+const terraF = (i, j) => fosStagnoT(i, j) || desNuovo(i, j) || isolaF(i, j) || loboF(i, j) || vulcF(i, j) || desMare(i, j) || dgTerra(i, j) || (dracTerra(i, j) && !(i >= EST && linguaF(i, j)));
 const TERRA = new Uint8Array(LX * LZ), COSTA = new Uint8Array(LX * LZ);
 for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) TERRA[KEY(i, j)] = terraF(i, j) ? 1 : 0;
 const terraK = (i, j) => ((i >= I0 && i < I1 && j >= J0 && j < J1) && TERRA[KEY(i, j)] === 1) || ((i < I0 || i >= EST) && linguaF(i, j));   // oltre i bordi della strada: colline e prato
@@ -209,7 +222,7 @@ const fiumeC = (i, j) => { const o = offF(j); return i >= 30 + o && i <= 32 + o 
 // il fiume nuovo della foresta grande (per i taglialegna e i castori, in futuro): nasce da un laghetto a ovest e sfocia nel mare a est, lontano da streghe e scimmie
 const yF2 = i => -200 + Math.round(10 * Math.sin((i - 108) / 25)), PONTE2 = [209, 210];
 const fiume2C = (i, j) => loboF(i, j) && !isolaF(i, j) && ((i >= 102 && Math.abs(j - yF2(i)) <= 1) || Math.hypot(i - 98, (j + 200) * 1.2) < 7);
-const ponte = (i, j) => (fiumeC(i, j) && PONTI.some(p => j === p || j === p + 1)) || (fiume2C(i, j) && PONTE2.includes(i)) || dgPonte(i, j), fiume = (i, j) => (fiumeC(i, j) || fiume2C(i, j) || dgFiume(i, j)) && !ponte(i, j);
+const ponte = (i, j) => (fiumeC(i, j) && PONTI.some(p => j === p || j === p + 1)) || (fiume2C(i, j) && PONTE2.includes(i)) || dgPonte(i, j), fiume = (i, j) => (fiumeC(i, j) || fiume2C(i, j) || dgFiume(i, j) || fosAcqua(i, j)) && !ponte(i, j);
 const stagno = (i, j) => stagnoP(i, j) || fiume(i, j);
 const viaCitta = (i, j) => i >= 33 && i <= 61 && ((j === 14 || j === 15) || ((i === 47 || i === 48) && j >= 2 && j <= 32));
 const ALBERI = [[5, 6, 3], [4, 23, 4], [26, 24, 3], [8, 36, 4], [19, 43, 3], [3, 46, 3], [38, 37, 4], [51, 44, 3], [66, 2, 4], [71, 24, 3], [66, 40, 4], [76, 9, 3], [60, 46, 3], [26, 33, 3], [74, 33, 4]].map(([i, j, h]) => [...sp(i, j), h]);
@@ -309,7 +322,7 @@ const sentiero = (i, j) => !!T && i < 30 && i >= 6 && (j === 14 || j === 15);
 const ghiaia = (i, j) => T === 'C' && !sentiero(i, j) && Math.hypot((i - 6) * 1.2, j - 24) + rumore(i * 1.7, j * 1.7, 3) * 1.6 < 2.2;
 const rivaPond = (i, j) => T >= 'B' && !stagno(i, j) && i >= 19 && i <= 27 && j >= 3 && j <= 11 && [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1],[2,0],[-2,0],[0,2],[0,-2]].some(([a, b]) => stagnoP(i + a, j + b));
 const rivaFiume = (i, j) => T >= 'B' && vecchio(i, j) && i === 29 && !sentiero(i, j) && (j < 12 || j > 17);
-const rivaNuova = (i, j) => !vecchio(i, j) && ((!dgFiume(i, j) && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(([a, b]) => dgFiume(i + a, j + b))) || (!fiumeC(i, j) && (fiumeC(i - 1, j) || fiumeC(i + 1, j))) || (!fiume2C(i, j) && (fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i - 1, j) || fiume2C(i + 1, j))));   // fuori dalla città il fiume ha le rive di sabbia
+const rivaNuova = (i, j) => !vecchio(i, j) && ((!fosAcqua(i, j) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => fosAcqua(i + a, j + b))) || (!dgFiume(i, j) && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(([a, b]) => dgFiume(i + a, j + b))) || (!fiumeC(i, j) && (fiumeC(i - 1, j) || fiumeC(i + 1, j))) || (!fiume2C(i, j) && (fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i - 1, j) || fiume2C(i + 1, j))));   // fuori dalla città il fiume ha le rive di sabbia
 const sabbiaIsola = (i, j) => costa(i, j) || rivaNuova(i, j);
 const erbaVera = erba.filter(([i, j]) => !(T && (sentiero(i, j) || rivaPond(i, j) || rivaFiume(i, j) || ghiaia(i, j) || sabbiaIsola(i, j) || deserto(i, j))));
 const pratoMesh = lotto(erbaVera, mat3('grass_top', 'dirt_grass', 'dirt'), -.5, 'prato', T ? (i, j, c) => { const n = rumore(i / 4.5, j / 4.5, 1) * .75 + hs(i, j, 9) * .25;
@@ -947,10 +960,15 @@ function clicPacco(n) { const p = PACCHI[n]; if (!p || !p.g) return 'pacco'; p.t
 function apriPacco(p) { p.aperto = true; const g = p.g, cop = p.coperchio, x = g.position.x, z = g.position.z; suona('sfx_magic', .5); tono(800, 1600, .25, 'sine', .2);
   for (const c of [0xffd23a, 0xd64545, 0x2f7fd8, 0x2f9e4f]) pezzi(x, .8, z, 10, c, 5);
   let t = 0; effetti.push(dt => { t += dt; cop.position.set(t * 1.2, .5 + t * 5 - t * t * 4, 0); cop.rotation.x += dt * 9; if (t > .9) g.scale.setScalar(Math.max(.01, 1 - (t - .9) * 3)); if (t > 1.25) { scene.remove(g); p.g = null; return false; } return true; });
-  if (p.id === 'gallina') setTimeout(() => faiGallina(p.i, p.j, true), 450); else { setTimeout(() => volaNovita(p.id, x, z), 350); sblocca(p.id, true); }
+  if (p.id === 'mistero') setTimeout(() => sorpresaMistero(x, z), 350); else if (p.id === 'gallina') setTimeout(() => faiGallina(p.i, p.j, true), 450); else { setTimeout(() => volaNovita(p.id, x, z), 350); sblocca(p.id, true); }
   window.gioco.registro.push('pacco:' + p.id);
   if (PACCHI.slice(0, 3).every(q => q.aperto)) setTimeout(() => { creaPacco(PACCHI[3]); if (PACCHI[3].g) { suona('sfx_magic', .4, .8); pezzi(wx(PACCHI[3].i), .8, wx(PACCHI[3].j), 14, 0xffd84a, 4); } }, 1800);
   salvaCarro(); }
+// il regalo misterioso: fuochi d'artificio, poi la voce dice dove si va adesso (la città oltre il ponte)
+function sorpresaMistero(x, z) { const col = [0xffd23a, 0xd64545, 0x2f7fd8, 0x2f9e4f, 0xff7ad9];
+  for (let k = 0; k < 6; k++) setTimeout(() => { const dx = (Math.random() - .5) * 3, dz = (Math.random() - .5) * 3; fiuu(); setTimeout(() => { pezzi(x + dx, 3.5 + Math.random() * 1.5, z + dz, 28, col[k % col.length], 6); tono(300, 90, .25, 'sine', .3); }, 500); }, k * 450);
+  setTimeout(() => { tadaa(); const v = CS.visitata ? 'Sorpresa! Hai aperto tutti i regali!' : 'Sorpresa! Hai aperto tutti i regali! Ora passa il ponte: c’è la città.'; parla(v); clearTimeout(tFumC); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block';
+    setTimeout(() => { if (STR.aperta && !STR.va) chiudiStriscia(); if (!CS.visitata) { suggerito = true; mettiAnello(29, 14); } }, 2200); tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 6000); }, 1600); }
 function volaNovita(id, x, z) { const o = modelloBlocco(id); o.position.set(x, .6, z); scene.add(o);
   anim(1.4, u => { o.position.y = .6 + u * 2.2; o.rotation.y = u * 8; o.scale.setScalar(u < .75 ? 1 + u * .6 : (1 - u) * 6.4); }).then(() => scene.remove(o)); }
 function sblocca(id, festa) { const d = zainoEl.querySelector(`[data-s="${id}"]`); if (d) { d.classList.remove('nascosto'); if (festa) { d.classList.add('nuovo'); viaEl.classList.add('nuovo'); } } }
@@ -1026,10 +1044,10 @@ provaEl.addEventListener('click', () => prova());
 rifaiEl.addEventListener('click', () => { if (STR.va) return; STR.prog = []; STR.colori = []; puff(); aggiornaStriscia(); salvaCarro(); });
 viaEl.addEventListener('click', () => chiudiStriscia());
 zainoEl.addEventListener('pointerdown', e => { const d = e.target.closest('.slot'); if (d) d.classList.remove('nuovo'); }, true);
-function apriStriscia(m = carro) { if (mac !== m || !STR.aperta) { mac = m; STR.prog = m.prog || (m.prog = []); } if (!cartelloAttivo && !griglia) mettiGriglia({ start: [m.i - 3, m.j - 3], meta: [m.i + 3, m.j + 3] }); STR.aperta = true; zainoEl.style.display = 'none'; strEl.style.display = 'flex'; controls.enabled = false; anteprima.visible = false;
+function apriStriscia(m = carro) { if (mac !== m || !STR.aperta) { mac = m; STR.prog = m.prog || (m.prog = []); } if (!cartelloAttivo && !griglia) mettiGriglia({ start: [m.i - 3, m.j - 3], meta: [m.i + 3, m.j + 3] }); STR.aperta = true; zainoEl.style.display = 'none'; strEl.style.display = 'flex'; anteprima.visible = false;   /* la vista resta libera: si gira e si zooma anche mentre si programma (utente 05/12/2026: «deve essere possibile spostare il mouse e girare attorno») */
   if (tut === 8) STR.prog = ['d']; STR.colori = []; viaEl.querySelector('.a').src = zainoEl.querySelector('[data-s="cammina"] img').src; viaEl.querySelector('.b').src = zainoEl.querySelector('[data-s="mattoni"] img').src;
   aggiornaStriscia(); suona('sfx_select', .4); }
-function chiudiStriscia() { if (!STR.aperta || STR.va) return; STR.aperta = false; cartelloAttivo = null; nuvEl.style.display = 'none'; togliGriglia(); if (CS.prendi) muro(); lenteSopra(false); lenteEl.classList.remove('chiama'); if (carro.pane) { carro.pane.removeFromParent(); carro.pane = null; } if (metaSp) { scene.remove(metaSp); metaSp = null; } strEl.style.display = 'none'; zainoEl.style.display = ''; controls.enabled = true; riallinea = .8; viaEl.classList.remove('nuovo'); tono(900, 600, .08, 'sine', .15); }
+function chiudiStriscia() { if (!STR.aperta || STR.va) return; STR.aperta = false; cartelloAttivo = null; nuvEl.style.display = 'none'; togliGriglia(); togliSegnoPresa(); if (CS.prendi) muro(); lenteSopra(false); lenteEl.classList.remove('chiama'); if (carro.pane) { carro.pane.removeFromParent(); carro.pane = null; } if (metaSp) { scene.remove(metaSp); metaSp = null; } strEl.style.display = 'none'; zainoEl.style.display = ''; controls.enabled = true; riallinea = .8; viaEl.classList.remove('nuovo'); tono(900, 600, .08, 'sine', .15); }
 
 // ---------- Prova: il carretto fa le frecce una alla volta ----------
 function esitoCella(i, j) { if (!dentro(i, j)) return 'mare'; if (stagno(i, j) && !blocchi.has(`${i},${j},-1`)) return 'stagno';
@@ -1043,7 +1061,7 @@ function scansa(i, j) { for (const an of animali) { if (an.morto || an.sopra || 
     let [a, b] = liberaVicina(i, j, 2); if (a === i && b === j) [a, b] = piuVicina(i + 2, j + 2, i, j); an.percorso = []; an.da = an.pos.clone(); an.a = new THREE.Vector3(wx(a), 0, wx(b)); an.salto = 1; an.altezza = 2.2; an.giri = 1;
     an.nome === 'pig' ? oink() : an.nome === 'bunny' ? boing() : an.nome === 'gallina' ? coccode() : pio(); }
   if (omino.o && cella(omino.pos.x) === i && cella(omino.pos.z) === j && !omino.percorso.length) { anima('jump', true); suona('sfx_jump', .4); setTimeout(() => anima('idle'), 800); } }
-function arrivo(i, j) { if (mac === carro) for (const p of PACCHI) if (p.g && !p.aperto && p.i === i && p.j === j) { if (p.id === 'mistero') { p.trema = .9; nono(); } else apriPacco(p); }
+function arrivo(i, j) { if (mac === carro) for (const p of PACCHI) if (p.g && !p.aperto && p.i === i && p.j === j) apriPacco(p);   /* anche il regalo misterioso si apre (utente 05/12/2026: «quando vai a prendere l'ultimo regalo non funziona più») */
   if (stellaCarro && stellaCarro.i === i && stellaCarro.j === j) { const s = stellaCarro; stellaCarro = null; scene.remove(s.sp); suona('sfx_coin', .6); pezzi(wx(i), 1, wx(j), 24, 0xffd84a, 4.5); window.gioco.registro.push('stella-carro'); tutEvento('stella-carro'); } }
 const SCENE = {   // ogni errore ha la sua scena buffa
   blocco: async (i, j, di, dj) => { const p0 = mac.g.position.clone(); await anim(.15, u => mac.g.position.set(p0.x + di * .3 * u, 0, p0.z + dj * .3 * u)); bonk(); suona('sfx_bump', .4, .8); if (mac === carro) scendiMaiale(true);
@@ -1075,7 +1093,8 @@ const SCENE = {   // ogni errore ha la sua scena buffa
 async function tornaAlPartenza(i, j, rot) { pezzi(mac.g.position.x, .5, mac.g.position.z, 14, 0xffffff, 3); puff(); await anim(.15, u => mac.g.scale.setScalar(1 - u * .99));
   mac.extra.forEach(o => o.removeFromParent()); mac.extra = []; mac.carico = null; if (mac === carro) mettiCarro(i, j); else mettiMac(mac, i, j); mac.g.rotation.set(0, rot, 0); mac.ruote.forEach((r, k) => r.position.copy(mac.basi[k]));
   await anim(.25, u => mac.g.scale.setScalar(.01 + u * .99)); mac.g.scale.setScalar(1); plop(); }
-async function prova(lenteOn = false) { if (STR.va || !STR.prog.length || !STR.aperta) return; STR.va = true; STR.colori = []; aggiornaStriscia(); suona('sfx_select', .4, 1.2); if (mac.anima) mac.anima('walk');
+async function prova(lenteOn = false) { if (STR.va || !STR.prog.length || !STR.aperta) return; STR.va = true; STR.colori = []; aggiornaStriscia(); suona('sfx_select', .4, 1.2);
+  { const off = cam.position.clone().sub(controls.target); if (Math.abs(Math.atan2(off.x, off.z)) > .05) { riallinea = .9; await pausa(.7); } }   // vista girata: prima di partire torna dritta, così destra e sinistra delle frecce sono quelle dello schermo if (mac.anima) mac.anima('walk');
   { const c = cartelloAttivo; if (c) c.posatoOra = false; togliCarico(mac); azzeraCarichi(mac); if (c && mac === MAC[c.m] && (mac.i !== c.start[0] || mac.j !== c.start[1])) { pezzi(mac.g.position.x, .8, mac.g.position.z, 12, 0xffffff, 3); puff(); mettiMac(mac, ...c.start); mac.g.rotation.set(0, 0, 0); if (!metaSp) { metaSp = sprite('star', wx(c.meta[0]), 2, wx(c.meta[1]), 1.7); metaSp.material.fog = true; } await pausa(.35); } }
   if (cartelloAttivo) invito.visible = manina.visible = false;
   const si = mac.i, sj = mac.j, sr = mac.g.rotation.y; let errore = null;
@@ -1131,7 +1150,7 @@ function guidaProssimo() { const c = cartelloAttivo; if (!c || !c.guida || !STR.
   clearTimeout(tErr); parla(v); clearTimeout(tFumC); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 4000); }
 function trombone() { [0, .28, .56].forEach((t, k) => tono(392 - k * 30, 370 - k * 30, .26, 'sawtooth', .12, t)); tono(300, 230, .6, 'sawtooth', .12, .84); }
 var tErr = 0; function dilloErrore(e) { const v = VOCI_ERR[e] || 'Ops! Cambia il blocco rosso.'; clearTimeout(tErr); tErr = setTimeout(() => { parla(v); clearTimeout(tFumC); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 4500); }, 600); }
-function scia() { if (cartelloAttivo && mac === MAC[cartelloAttivo.m]) return sciaStrada(); if (mac !== carro) return; const chiusi = PACCHI.filter(p => p.g && !p.aperto && p.id !== 'mistero'); if (!chiusi.length) return;
+function scia() { if (cartelloAttivo && mac === MAC[cartelloAttivo.m]) return sciaStrada(); if (mac !== carro) return; const chiusi = PACCHI.filter(p => p.g && !p.aperto); if (!chiusi.length) return;
   const p = chiusi.sort((a, b) => (Math.abs(a.i - mac.i) + Math.abs(a.j - mac.j)) - (Math.abs(b.i - mac.i) + Math.abs(b.j - mac.j)))[0]; const celle = []; let i = mac.i, j = mac.j;
   setTimeout(() => { p.trema = 1.5; tono(1000, 1500, .1, 'sine', .2); }, 250 * 8);
   while (i !== p.i) { i += Math.sign(p.i - i); celle.push([i, j]); } while (j !== p.j) { j += Math.sign(p.j - j); celle.push([i, j]); }
@@ -1437,7 +1456,7 @@ function clicCartello(n) { const c = CARTELLI[n]; if (!c) return 'cartello'; for
   mettiAnello(...c.start); manina.userData.su = 2.3; if (m.anima) { m.anima('emote-yes', true); setTimeout(() => { if (!STR.va) m.anima('idle'); }, 1300); } setTimeout(blabla, 300);   // anello giallo e freccia sul muratore (o sul carro): il bambino vede chi deve portare
   if (c.pane && !carro.pane) { carro.pane = fornaio.pagnotte[0].clone(); carro.pane.position.set(0, .75, 0); carro.g.add(carro.pane); }
   if (c.tipo === 'posa') { mostraAzioni(); muro(); }
-  mettiGriglia(c); apriStriscia(m); STR.prog = c.preset ? c.preset.slice() : []; STR.colori = []; aggiornaStriscia(); if (!c.preset) setTimeout(() => maninaTrascina(c), c.tipo === 'posa' ? 4200 : 1800); if (c.preset && CS.lente) lenteEl.classList.add('chiama'); return 'cartello'; }
+  mettiGriglia(c); apriStriscia(m); segnaPresa(c); STR.prog = c.preset ? c.preset.slice() : []; STR.colori = []; aggiornaStriscia(); if (!c.preset) setTimeout(() => maninaTrascina(c), c.tipo === 'posa' ? 4200 : 1800); if (c.preset && CS.lente) lenteEl.classList.add('chiama'); return 'cartello'; }
 function controllaCartello() { const c = cartelloAttivo; if (!c || mac !== MAC[c.m] || (c.tipo === 'posa' ? !c.posatoOra : (mac.i !== c.meta[0] || mac.j !== c.meta[1]))) return;
   const s = 1 + (aiutoUsato ? 0 : 1) + (STR.prog.length <= c.min ? 1 : 0), prima = CS.stelle[c.id] || 0, primaFatti = fattiM(); CS.stelle[c.id] = Math.max(prima, s); salvaCS(); stelleCartello(c); if (M.aperto) setTimeout(() => guadagna(prima ? 1 : 3, mac.g.position.clone()), 1400); if (c.merce) setTimeout(aggPaneBanco, 900);
   if (metaSp) { scene.remove(metaSp); metaSp = null; } window.gioco.registro.push('cartello:' + c.id + ':' + s);
@@ -1550,6 +1569,14 @@ function muro() { muroG.clear(); if (!CS.prendi) return;
 let chioccia = null;
 function mettiChioccia() { if (chioccia || !CS.prendi) return; chiocciaCella = CHIOCCIA; occCitta.add(`${CHIOCCIA[0]},${CHIOCCIA[1]},0`); aggiornaLibero();
   animaliPronti.then(() => { const pul = animali.find(a => a.nome === 'chick'); if (!pul || chioccia) return; chioccia = nuovoAnimale('chioccia', ...CHIOCCIA, .85, false, pul.sorgente); }); }
+// dove si prende: un mattone (o una pagnotta) grande che gira e saltella sopra il mucchio (niente freccia: quella gialla è del muratore) (utente 05/12/2026: «non si capisce proprio dove stanno i mattoni»)
+let segnoPresa = null;
+function segnaPresa(c) { togliSegnoPresa(); if (!c || c.tipo !== 'posa' || !c.mucchio) return; const [i, j] = c.mucchio, alto = c.merce ? 2 : 1, g = new THREE.Group();
+  const cosa = c.merce ? pagnotta() : new THREE.Mesh(new THREE.BoxGeometry(.5, .28, .28), matMatt); cosa.scale.setScalar(c.merce ? 4 : 2.8); g.add(cosa);
+  g.position.set(wx(i), alto + 1.6, wx(j)); scene.add(g); segnoPresa = g; let t = 0;
+  effetti.push(dt => { if (segnoPresa !== g) return false; t += dt; cosa.rotation.y = t * 2.2; g.position.y = alto + 1.6 + Math.abs(Math.sin(t * 3)) * .35; return true; }); }
+function togliSegnoPresa() { if (segnoPresa) { scene.remove(segnoPresa); segnoPresa = null; } }
+{ const pila = new THREE.BoxGeometry(.46, .22, .22); for (const [i, j] of MUCCHI) for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(pila, matMatt), r = k < 3 ? 0 : 1; b.position.set(wx(i) + (r ? (k - 3.5) * .26 : 0), 1.11 + r * .22, wx(j) + (r ? 0 : (k - 1) * .25)); b.rotation.y = r ? Math.PI / 2 : 0; b.castShadow = true; scene.add(b); } }   // sopra il cubo, mattoni impilati: si vede che è un mucchio
 // carico: il mattone sulla testa del muratore
 function caricaMattone(m) { const b = new THREE.Mesh(new THREE.BoxGeometry(.5, .3, .3), matMatt); b.position.set(0, 2.05, 0); b.castShadow = true; m.g.add(b); m.carico = b; m.extra.push(b); }
 function togliCarico(m) { if (m.carico) { m.carico.removeFromParent(); m.carico = null; } }
@@ -1837,7 +1864,7 @@ function creaCarrello(i, j) { if (MAC.carrello) { mettiMac(MAC.carrello, i, j); 
   const c = { nome: 'carrello', g, i, j, ruote: m.userData.ruote, basi: m.userData.ruote.map(r => r.position.clone()), extra: [], prog: [] }; scene.add(g); MAC.carrello = c; mettiMac(c, i, j); return c; }
 
 // ---------- Lezione 6: il fornaio al mercato (3 cartelli con i blocchi già visti) ----------
-const FORNO = []; for (let i = 52; i <= 54; i++) for (let j = 9; j <= 11; j++) FORNO.push([i, j]);
+const FORNO = []; for (let i = 58; i <= 60; i++)   /* il forno è disegnato in 58-60 (villaggio allargato di 6 caselle): con 52-54 «prendi» non trovava mai il forno (utente 05/12/2026: «il pane che va portato al mercato, è sicuramente buggato») */ for (let j = 9; j <= 11; j++) FORNO.push([i, j]);
 CARTELLI.push(
   { id: 'p1', m: 'fornaio', tipo: 'posa', merce: true, quanti: 1, liv: 1, start: [57, 10], meta: [55, 7], mucchio: [58, 10], cart: [42, 9], voce: 'Porta il pane al mercato, dove c’è la stella. Prendi e posa!' },
   { id: 'p2', m: 'fornaio', tipo: 'posa', merce: true, quanti: 2, liv: 2, start: [57, 10], meta: [55, 7], mucchio: [58, 10], cart: [43, 9], voce: 'Il mercante vuole due pagnotte. Prendi due volte, posa due volte!' },
@@ -2675,7 +2702,7 @@ addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; if
 addEventListener('contextmenu', e => { if (hudSopra(e.target, true)) e.preventDefault(); });
 
 // per le prove automatiche
-window.gioco = { altMonti: (i, j) => altMonti(i, j), montH, omino, libero, cammina, cellaOmino, clic, colpo, bersaglio, cam, controls, blocchi, metti, togli, scegli, carica, salva, elenco, strumento: () => strumento, scegliOmino, iniziaTutorial, tutorial: () => tut, stella: () => stella, tutEvento, invito, wx, pronto: Promise.all([caricato, animaliPronti]).then(() => true), alberi, animali, registro: [], carro, STR, prova, apriStriscia, chiudiStriscia, aggiungiFreccia, togliFreccia, PACCHI, esitoCella, clicCarro, statoCarro, mettiCarro, muratore, fornaio, CARTELLI, clicCartello, clicMacchina, strada, CS, mac: () => mac, cartelloAttivo: () => cartelloAttivo, apriFornaio, cantiere, pulcinoLadro, festa, minCartello, nuoviCartelli, muro, azione, coperta, chioccia: () => chioccia, lente: () => prova(true), stellaCarro: () => stellaCarro };
+window.gioco = { altMonti: (i, j) => altMonti(i, j), montH, omino, libero, cammina, cellaOmino, clic, colpo, bersaglio, cam, controls, blocchi, metti, togli, scegli, carica, salva, elenco, strumento: () => strumento, scegliOmino, iniziaTutorial, tutorial: () => tut, stella: () => stella, tutEvento, invito, wx, pronto: Promise.all([caricato, animaliPronti]).then(() => true), alberi, animali, registro: [], carro, STR, prova, apriStriscia, chiudiStriscia, aggiungiFreccia, togliFreccia, PACCHI, esitoCella, clicCarro, statoCarro, mettiCarro, muratore, fornaio, CARTELLI, clicCartello, clicMacchina, strada, CS, mac: () => mac, cartelloAttivo: () => cartelloAttivo, apriFornaio, cantiere, pulcinoLadro, festa, minCartello, nuoviCartelli, muro, azione, coperta, chioccia: () => chioccia, lente: () => prova(true), stellaCarro: () => stellaCarro, filaGiusta: c => filaGiusta(c) };
 Object.assign(window.gioco, { pent, PENT, clicPentolone, mescolaP, buttaDentro, trasforma, magiaGrande, quizP: () => quizP, SCIMMIE, STREGHE, clicStrega, zuffa, scimmiaTira, cittadini, clicCittadino, FRASI_CITT, renderer, KEY, terraK, costa, foresta, deserto, trova, piuVicina, vai, I0, I1, J0, J1 });
 Object.assign(window.gioco, { vesp, clicVesp, travolgi8, C8, carro8, parti8, clicCarro8, vendiPesce, mercante8 });
 Object.assign(window.gioco, { CARTELLI, gruppiCartelli, scena: scene, mercante, bancoG, M, clicBanco, apriMercato, guadagna, vetrina, piazzaQui, clicLampione, MAC, azioneMerce, aggPaneBanco });
@@ -5530,17 +5557,23 @@ const muApre = () => vlFatta(22) || /[?&](mura|assedio)/.test(location.search);
 const CI = 226, CJ = -8, CX = wx(CI), CZ = wx(CJ), GI = CI - 3, GJ = CJ + 19;   // centro della collina (casella) e posto del guardiano, ai piedi della salita
 const MU_Z = wx(14.5);   // la strada grande (i goblin escono dal tunnel e la percorrono)
 // altezza del terreno in un punto del mondo: collina a tre gradini (1, 2, 3 cubi), 0 fuori
-const muH = (x, z) => { const a = x - CX, b = z - CZ, e = (rx, rz) => (a / rx) * (a / rx) + (b / rz) * (b / rz) < 1; return e(11.5, 9) ? 3 : e(15, 12.5) ? 2 : e(19, 16) ? 1 : 0; };
+const muH = (x, z) => { const a = x - CX, b = z - CZ, davanti = Math.abs(a) <= 3 && b > 0, th = Math.atan2(b / 16.5, a / 19.5), o = davanti ? 0 : fosSponda(th)[0] - 1.1;
+  const n = s => davanti ? 0 : (rumI(a / 4.2 + 40, b / 4.2 + 40, s) - .5);   // gradini irregolari, non cerchi perfetti
+  const e = (rx, rz, k) => Math.sqrt((a / rx) * (a / rx) + (b / rz) * (b / rz)) < 1 + k;
+  return e(11.5, 9, Math.max(-.07, n(541) * .3)) ? 3 : e(15, 12.5, n(542) * .36 + o / 40) ? 2 : e(19, 16, n(543) * .17 + o / 18) ? 1 : 0; };
 const muG = new THREE.Group(); muG.position.set(CX, 0, CZ); scene.add(muG);
 const muPietraM = new THREE.MeshLambertMaterial({ map: tex('greystone') }), muMattoniM = new THREE.MeshLambertMaterial({ map: tex('brick_grey') }), muLegno = new THREE.MeshLambertMaterial({ map: tex('wood') }), muFerro = mt8(0x3a3a3f), muRosso = mt8(0xc8452f);
 const MURI = { y0: 3, alto: 5, torre: 9, mastio: 8 };   // il castello poggia sulla cima della collina (3 cubi)
 const muLancio = [new THREE.Vector3(CX - 6, 13.6, CZ + 4), new THREE.Vector3(CX + 6, 13.6, CZ + 4)];   // dalle due torri davanti partono le torte
 { const geoC = new THREE.BoxGeometry(1, 1, 1), d = new THREE.Object3D(), hh = (x, z) => muH(CX + x, CZ + z);
-  // la collina: solo il cubo in cima e quelli che si vedono di lato; in cima erba, ai lati terra, sulla salita davanti alla porta sentiero
-  const col = [], tutti = []; for (let x = -20; x <= 20; x++) for (let z = -17; z <= 17; z++) { const h = hh(x, z); if (!h) continue;
-    for (let y = 0; y < h; y++) { const vis = y === h - 1 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => hh(x + a, z + b) <= y); if (!vis) continue;
-      const sentiero = Math.abs(x) <= 2 && z >= 6 && y === h - 1; tutti.push([x, y, z]); col.push(new THREE.Color(sentiero ? 0xd9b98a : y === h - 1 ? 0x6fbf4a : 0x8a6a3a)); } }
-  { const im = new THREE.InstancedMesh(geoC, new THREE.MeshLambertMaterial({ color: 0xffffff }), tutti.length); tutti.forEach(([x, y, z], k) => { d.position.set(x, y + .5, z); d.updateMatrix(); im.setMatrixAt(k, d.matrix); im.setColorAt(k, col[k]); }); im.castShadow = im.receiveShadow = true; im.raycast = () => {}; im.computeBoundingSphere(); muG.add(im); }
+  // la collina: solo il cubo in cima e quelli che si vedono di lato; in cima la stessa erba del prato (stesse chiazze), ai lati terra, sulla salita sentiero di sabbia
+  const verde = [], lati = [], via = [], hhh = (x, z) => muH(CX + x, CZ + z);
+  for (let x = -22; x <= 22; x++) for (let z = -19; z <= 19; z++) { const h = hhh(x, z); if (!h || fosAcqua(CI + x, CJ + z)) continue;
+    for (let y = 0; y < h; y++) { const vis = y === h - 1 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => hhh(x + a, z + b) <= y); if (!vis) continue; (y < h - 1 ? lati : Math.abs(x) <= 2 && z >= 6 ? via : verde).push([x, y, z]); } }
+  const sab = mat3V('sand', 'dirt_sand'); sab[2].color.set(0xf3dfae);
+  for (const [L, mat, chiazze] of [[verde, mat3('grass_top', 'dirt_grass', 'dirt'), true], [lati, mat3('dirt', 'dirt')], [via, sab]]) { const im = new THREE.InstancedMesh(geoC, mat, L.length), c = new THREE.Color();
+    L.forEach(([x, y, z], k) => { d.position.set(x, y + .5, z); d.updateMatrix(); im.setMatrixAt(k, d.matrix); if (chiazze) { const i = CI + x, j = CJ + z, n = rumore(i / 4.5, j / 4.5, 1) * .75 + hs(i, j, 9) * .25, f = n < .36 ? .78 : n > .64 ? 1.16 : 1; im.setColorAt(k, c.setRGB(f, f * (n > .64 ? 1.03 : 1), f * (n < .36 ? .9 : 1))); } });
+    im.castShadow = im.receiveShadow = true; im.raycast = () => {}; im.computeBoundingSphere(); im.userData.tipo = 'collinaCastello'; muG.add(im); }
   // le mura (pietra), le quattro torri, il mastio e l'architrave (mattoni)
   const P = new Map(), M = new Map(), put = (L, x, y, z) => L.set(x + ',' + y + ',' + z, [x, y, z]), y0 = MURI.y0;
   for (let x = -7; x <= 7; x++) for (let z = -5; z <= 5; z++) { if (Math.abs(x) !== 7 && Math.abs(z) !== 5) continue; const porta = z === 5 && Math.abs(x) <= 1;
@@ -5582,7 +5615,7 @@ const muSacco = p => { const s = boxG(p.g, .55, .45, .5, 0, 1.55, 0, mt8(0x9a6b3
 const GOB = [...Array(6)].map(() => personaggio('male-f', 0, 0, -Math.PI / 2, {})), RE = personaggio('male-f', 0, 0, -Math.PI / 2, {});
 GOB.forEach(p => { muTinta(p, 1.0, false); p.g.visible = false; p.sacco = muSacco(p); }); muTinta(RE, 1.1, true); RE.g.visible = false; RE.sacco = muSacco(RE);
 const muTutti = [muGuardia, ...muArcieri, ...GOB, RE];
-for (let i = CI - 21; i <= CI + 21; i++) for (let j = CJ - 18; j <= CJ + 18; j++) if (((i - CI) / 19.5) ** 2 + ((j - CJ) / 16.5) ** 2 < 1) occCitta.add(`${i},${j},0`);   // la collina non si cammina
+for (let i = CI - 22; i <= CI + 22; i++) for (let j = CJ - 19; j <= CJ + 19; j++) if (((i - CI) / 19.5) ** 2 + ((j - CJ) / 16.5) ** 2 < 1 || muH(wx(i), wx(j)) > 0) occCitta.add(`${i},${j},0`);   // la collina non si cammina
 aggiornaLibero();
 effetti.push(dt => { const vic = cam.position.distanceTo(muG.position) < 130; for (const p of muTutti) if (vic && p.g.visible && p.mixer) p.mixer.update(dt); if (!vic) return true;
   muArcieri.forEach((p, k) => { p.g.position.y = 12.02; p.g.rotation.y = Math.sin(tempo * 1.3 + k) * .3; }); return true; });
@@ -5751,19 +5784,16 @@ const FRASI_P17 = { invito: 'Il ponte levatoio è bloccato! Aiutami a sistemarlo
   b1: 'Le catene tirano il ponte! Quale lato pesa di più?', b2: 'Guarda bene! Quale lato pesa di più?', b3: 'Quasi uguali! Quale lato pesa di più?', pesa: 'Ops! Quel lato è più leggero!',
   s1: 'Lo scudo si è rotto! Quale pezzo lo completa?', s2: 'Un altro scudo! Quale pezzo lo completa?', s3: 'Questo è più grande! Quale pezzo lo completa?', scudo: 'Ops! Quel pezzo non combacia!',
   fine: 'Il ponte funziona! Bravissimo!', a1: 'Attenzione! Arrivano i goblin! Alza il ponte!', a2: 'La catapulta guarda sempre dove arrivano!', a3: 'Evviva! Il ponte ha fermato i goblin!' };
-const FRASI_P17N = { apre: 'Il guardiano ha un nuovo lavoro! Segui la freccia gialla.', n_tronco: 'Tronco', n_riva: 'Il fossato', n_piatto: 'Piatto della bilancia', n_bilancia: 'Bilancia', n_scudo: 'Pezzo di scudo', n_meta: 'Metà dello scudo', n_specchio: 'Lo specchio' };
+const FRASI_P17N = { apre: 'Il guardiano ha un nuovo lavoro! Segui la freccia gialla.', n_tronco: 'Tronco', n_riva: 'Il fossato', n_piatto: 'Piatto della bilancia', n_bilancia: 'Bilancia', n_scudo: 'Pezzo di scudo', n_meta: 'Metà dello scudo', n_specchio: 'Lo specchio', n_alligatore: 'Un alligatore! Che dentoni!' };
 FRASI_G16_TUTTE.add(FRASI_G16N.aiuto); for (const v of [...Object.values(FRASI_P17), ...Object.values(FRASI_P17N)]) FRASI_G16_TUTTE.add(v);
 const B17 = Object.assign({ annuncio: false, liv: { 26: 1, 27: 1, 28: 1 }, fatte: {}, ult: 0, ass: 0 }, (() => { try { return JSON.parse(localStorage.getItem('citta-s17')) || {}; } catch (e) { return {}; } })());
 const salvaB = () => { try { const { aperta, va, ...s } = B17; localStorage.setItem('citta-s17', JSON.stringify(s)); } catch (e) {} };
 B17.aperta = false; B17.va = false; B17.l = 0; B17.err = 0; B17.giu = -1; B17.sc = [];
 const bSbloccata = () => !!MU.fatte[25] || /[?&](ponte|fossato)/.test(location.search), bTutte = () => !!(B17.fatte[26] && B17.fatte[27] && B17.fatte[28]);
-// il fossato: due file di caselle d'acqua attorno alla collina (basse, un solo disegno), sponda di sabbia fuori; il ponte passa davanti alla porta
+// il fossato è acqua vera del terreno (fosAcqua, in cima); il ponte passa davanti alla porta
 const BP_ALTO = -1.5, BP_BASSO = .28;
-{ const acq = [], sab = []; for (let x = -23; x <= 23; x++) for (let z = -20; z <= 20; z++) { const r = (a, b) => (x / a) ** 2 + (z / b) ** 2, q = r(21.5, 18.5), p = r(19.5, 16.5); if (q < 1 && p >= 1) acq.push([x, z]); else if (q >= 1 && r(22.8, 19.8) < 1) sab.push([x, z]); }
-  const d = new THREE.Object3D(), mk = (L, h, col) => { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, h, 1), new THREE.MeshLambertMaterial({ color: col }), L.length); L.forEach(([x, z], k) => { d.position.set(x, h / 2, z); d.updateMatrix(); im.setMatrixAt(k, d.matrix); }); im.receiveShadow = true; im.raycast = () => {}; im.computeBoundingSphere(); muG.add(im); };
-  mk(sab, .06, 0xe3cf9a); mk(acq, .12, 0x3b8fe0);
-  for (let i = -23; i <= 23; i++) for (let j = -20; j <= 20; j++) { const q = (i / 21.5) ** 2 + (j / 18.5) ** 2, p = (i / 19.5) ** 2 + (j / 16.5) ** 2; if (q < 1 && p >= 1) occCitta.add(`${CI + i},${CJ + j},0`); }
-  aggiornaLibero(); }
+for (let i = CI - 30; i <= CI + 30; i++) for (let j = CJ - 36; j <= 11; j++) if (fosAcqua(i, j)) occCitta.add(`${i},${j},0`);
+aggiornaLibero();
 const bPonte = new THREE.Group(); bPonte.position.set(0, 1.0, 16.1); muG.add(bPonte);
 { const sc = mt8(0x5a3a22), chiaro = mt8(0xe8b86a), rs = mt8(0xd62b3a); box8(bPonte, 2.8, .24, 3.5, 0, -.12, 1.75, chiaro); for (const x of [-1.3, 1.3]) box8(bPonte, .2, .5, 3.5, x, .2, 1.75, rs); for (const z of [.35, 1.05, 1.75, 2.45, 3.15]) box8(bPonte, 2.9, .12, z === 1.05 || z === 2.45 ? .5 : .22, 0, .04, z, z === 1.05 || z === 2.45 ? rs : sc); box8(bPonte, 2.9, .24, .34, 0, -.05, 3.45, rs); }
 for (const x of [-2, 2]) { box8(muG, .4, 4.3, .4, x, 3.15, 15.4, muLegno); box8(muG, .7, .3, .7, x, 5.4, 15.4, mt8(0x5a3a22)); box8(muG, .1, 1.1, .1, x, 6.1, 15.4, mt8(0x5a3a22)); box8(muG, .7, .4, .06, x + (x < 0 ? .4 : -.4), 6.4, 15.4, muRosso); }
@@ -7249,8 +7279,8 @@ const dgGettiSani = new THREE.Group(), dgGettiRotti = new THREE.Group(); dgG.add
 const dgBolla = new THREE.SphereGeometry(1, 8, 6);
 function dgGetto(dove, dx, y0, lungo, largo, off = .9) { const z0 = dgZ(dx) + off, G = new THREE.Group(); G.position.set(DGX + dx, 0, z0); dove.add(G);
   for (let s = 0; s < 3; s++) { const c = new THREE.QuadraticBezierCurve3(V3(0, y0, 0), V3(0, y0 - .15, lungo * .85 + s * .08), V3(0, .2, lungo + s * .18)), g = new THREE.PlaneGeometry(largo - s * .45, 1, 1, 18), pa = g.attributes.position;
-    for (let n = 0; n < pa.count; n++) { const u = .5 - pa.getY(n), p = c.getPoint(Math.min(1, Math.max(0, u))); pa.setXYZ(n, pa.getX(n) * (1 + u * .5), p.y, p.z + s * .08); } g.computeVertexNormals(); const m = new THREE.Mesh(g, dgVelo(.74 - s * .18, s ? 0xffffff : 0x8fd4ff)); m.raycast = () => {}; G.add(m); }
-  const curva = new THREE.QuadraticBezierCurve3(V3(0, y0, .12), V3(0, y0 - .15, lungo * .85 + .25), V3(0, .2, lungo + .35)), N = 46, im = new THREE.InstancedMesh(dgBolla, dgVelo(.62, 0xffffff), N); im.raycast = () => {}; im.frustumCulled = false; G.add(im);
+    for (let n = 0; n < pa.count; n++) { const u = .5 - pa.getY(n), p = c.getPoint(Math.min(1, Math.max(0, u))); pa.setXYZ(n, pa.getX(n) * (1 + u * .5), p.y, p.z + s * .08); } g.computeVertexNormals(); const m = new THREE.Mesh(g, dgVelo(.74 - s * .18, s ? 0xffffff : 0x8fd4ff)); m.raycast = () => {}; m.renderOrder = 3; G.add(m); }   // sopra l'acqua del bacino
+  const curva = new THREE.QuadraticBezierCurve3(V3(0, y0, .12), V3(0, y0 - .15, lungo * .85 + .25), V3(0, .2, lungo + .35)), N = 46, im = new THREE.InstancedMesh(dgBolla, dgVelo(.62, 0xffffff), N); im.renderOrder = 4; im.raycast = () => {}; im.frustumCulled = false; G.add(im);
   dgGocce.push({ im, curva, largo, lungo, N, G, dove }); }
 dgGetto(dgGettiSani, -3.2, 6.7, 1.5, 1.6); dgGetto(dgGettiSani, 3.2, 6.7, 1.5, 1.6);
 dgGetto(dgGettiRotti, .35, 4.9, 2.9, 1.5, 1.4);   // rotta: l'acqua esce solo dal buco della crepa
@@ -7285,12 +7315,14 @@ const DG_CS = 1.75; dgCen.scale.setScalar(DG_CS); dgCen.position.y = 9.2 * (1 - 
 const dgAlone = sbuffo(.8, 0xffe45a, false); dgAlone.position.set(dgCen.position.x, 11.4, dgCen.position.z - .2); dgAlone.raycast = () => {}; dgAlone.visible = false; dgG.add(dgAlone);
 { let t = 0; effetti.push(dt => { t += dt; dgAlone.visible = D22.rotta; if (D22.rotta) { const k = (1 + Math.sin(t * 4.5)) / 2; dgAlone.scale.setScalar(7.5 + k * 3.5); dgAlone.material.opacity = .6 + k * .35; } return true; }); }
 // ----- la città sotto la diga: dieci case tutte diverse con la porta sulla strada, il campanile, la fontana e il ponte -----
-const DG_CASE = [[-24, -6, 1, 4.4, 3.2, 4, 0xf2d9a6, 0xb5432f, 'falde', 0x6b4226], [-16.5, -7.5, 1, 3.6, 5, 3.6, 0x9fc7e8, 0x2f4d78, 'punta', 0x2f4d78], [-8.5, -5.5, 1, 5.2, 3.4, 3.8, 0xf4f1e8, 0x3f8f5b, 'piatto', 0x3f8f5b],
-  [8.5, -8, 1, 3.2, 8, 3.2, 0xe8e1d3, 0x8e3b52, 'torre', 0x5a3a22], [16.5, -5.5, 1, 4.6, 3, 4.2, 0xf0a9a0, 0x6a4a8c, 'falde', 0x6a4a8c], [25, -7, 1, 3.8, 4.4, 3.8, 0xffe08a, 0xc5662a, 'punta', 0x8a4a20],
-  [-22, 6, -1, 5.4, 4.6, 4, 0xc98b62, 0x4a5560, 'piatto', 0x2c2c2c], [-10, 7.5, -1, 4, 3, 3.8, 0xbfe3b4, 0x8e4433, 'falde', 0x5a3a22], [8, 5.5, -1, 4.2, 3.8, 4, 0xd9c2ee, 0x3b6e8f, 'punta', 0x3b6e8f], [22.5, 7.5, -1, 6, 3.2, 4.2, 0xffffff, 0xd8382f, 'falde', 0x8a2f28]];
+// in scala con le case del resto del mondo (utente 05/12/2026: «Queste nuove case che hai messo sono troppo piccole»)
+const DG_K = 1.45;
+const DG_CASE = [[-27.2, -6.4, 1, 4.4, 3.2, 4, 0xf2d9a6, 0xb5432f, 'falde', 0x6b4226], [-18.4, -7.8, 1, 3.6, 5, 3.6, 0x9fc7e8, 0x2f4d78, 'punta', 0x2f4d78], [-9, -6, 1, 5.2, 3.4, 3.8, 0xf4f1e8, 0x3f8f5b, 'piatto', 0x3f8f5b],
+  [9, -8, 1, 3.2, 8, 3.2, 0xe8e1d3, 0x8e3b52, 'torre', 0x5a3a22], [18, -6.4, 1, 4.6, 3, 4.2, 0xf0a9a0, 0x6a4a8c, 'falde', 0x6a4a8c], [27.2, -7, 1, 3.8, 4.4, 3.8, 0xffe08a, 0xc5662a, 'punta', 0x8a4a20],
+  [-22, 6.4, -1, 5.4, 4.6, 4, 0xc98b62, 0x4a5560, 'piatto', 0x2c2c2c], [-10, 7.4, -1, 4, 3, 3.8, 0xbfe3b4, 0x8e4433, 'falde', 0x5a3a22], [7.3, 6, -1, 4.2, 3.8, 4, 0xd9c2ee, 0x3b6e8f, 'punta', 0x3b6e8f], [24.2, 7.4, -1, 6, 3.2, 4.2, 0xffffff, 0xd8382f, 'falde', 0x8a2f28]];
 const dgPiede = (cx, cj, w, d, h) => { for (let i = Math.ceil(cx - w / 2 - .35); i <= Math.floor(cx + w / 2 + .35); i++) for (let j = Math.ceil(cj - d / 2 - .35); j <= Math.floor(cj + d / 2 + .35); j++) for (let y = 0; y < h; y++) occCitta.add(`${i},${j},${y}`); };
 { const t = new THREE.Group();
-  for (const [dx, dj, f, w, h, d, muro, tetto, tipo, porta] of DG_CASE) { const g = new THREE.Group(); g.position.set(DGX + dx, 0, wx(DG.sj + dj)); g.rotation.y = (f > 0 ? 0 : Math.PI) + [.12, -.08, .04, 0, -.14, .1, -.1, .13, -.05, .08][t.children.length % 10]; t.add(g);
+  for (const [dx, dj, f, w, h, d, muro, tetto, tipo, porta] of DG_CASE) { const g = new THREE.Group(); g.position.set(DGX + dx, 0, wx(DG.sj + dj)); g.scale.setScalar(DG_K); g.rotation.y = (f > 0 ? 0 : Math.PI) + [.12, -.08, .04, 0, -.14, .1, -.1, .13, -.05, .08][t.children.length % 10]; t.add(g);
     box8(g, w, h, d, 0, h / 2, 0, mt8(muro)); box8(g, w + .2, .3, d + .2, 0, .15, 0, mt8(0x8a8f95)); box8(g, 1.1, 1.8, .14, tipo === 'torre' ? 0 : -w * .18, .9, d / 2 + .05, mt8(porta)); box8(g, .14, .14, .12, (tipo === 'torre' ? 0 : -w * .18) + .32, .9, d / 2 + .13, mt8(0xffd23a));
     for (let y = 1.7; y < h - .3; y += 1.7) for (const x of [-w * .3, w * .27]) { if (y < 2 && x < 0) continue; box8(g, .85, .85, .1, x, y, d / 2 + .06, mt8(0x9fd8ff)); box8(g, 1.05, .14, .18, x, y - .5, d / 2 + .08, mt8(0xffffff)); }
     for (const sx of [-1, 1]) box8(g, .1, .8, .8, sx * (w / 2 + .03), 1.6, 0, mt8(0x9fd8ff));
@@ -7300,7 +7332,7 @@ const dgPiede = (cx, cj, w, d, h) => { for (let i = Math.ceil(cx - w / 2 - .35);
       if (tipo === 'torre') { const q = new THREE.Mesh(new THREE.CircleGeometry(.75, 20), mt8(0xffffff)); q.position.set(0, h - 1.2, d / 2 + .12); g.add(q); box8(g, .1, .55, .06, 0, h - .95, d / 2 + .16, mt8(0x2c2c2c)); box8(g, .4, .1, .06, .18, h - 1.2, d / 2 + .16, mt8(0x2c2c2c)); } }
     else { box8(g, w + .35, .3, d + .35, 0, h + .15, 0, mt8(tetto)); for (const s of [-1, 1]) { box8(g, w + .35, .45, .22, 0, h + .5, s * (d / 2 + .06), mt8(tetto)); box8(g, .22, .45, d, s * (w / 2 + .06), h + .5, 0, mt8(tetto)); } box8(g, 1.2, 1, 1.2, w * .18, h + .8, -d * .1, mt8(0x9a6a3a)); }
     if (tipo !== 'torre') box8(g, w * .62, .18, 1, -w * .18, 2.15, d / 2 + .5, mt8(tetto));
-    dgPiede(DG.i + dx, DG.sj + dj, w, d, Math.ceil(h) + 1); }
+    dgPiede(DG.i + dx, DG.sj + dj, w * DG_K, d * DG_K, Math.ceil(h * DG_K) + 1); }
   // la fontana
   { const x = DGX + 15, z = wx(DG.sj + 6.5); box8(t, 3, .5, 3, x, .25, z, mt8(0xd9d7ce)); box8(t, 2.4, .12, 2.4, x, .52, z, mt8(0x58aad8)); box8(t, .5, 1.4, .5, x, .9, z, mt8(0xd9d7ce)); box8(t, 1, .2, 1, x, 1.65, z, mt8(0xd9d7ce)); box8(t, .7, .12, .7, x, 1.8, z, mt8(0x58aad8)); dgPiede(DG.i + 15, DG.sj + 6.5, 3, 3, 2); }
   for (const [bx, bj] of [[11.6, 6.5], [18.4, 6.5]]) { const x = DGX + bx, z = wx(DG.sj + bj); box8(t, .5, .14, 1.8, x, .5, z, mt8(0x9a6a3a)); box8(t, .12, .6, 1.8, x + (bx < 15 ? -.25 : .25), .85, z, mt8(0x9a6a3a)); for (const s of [-.7, .7]) box8(t, .4, .45, .14, x, .22, z + s, mt8(0x2c2c2c)); dgPiede(DG.i + bx, DG.sj + bj, .6, 1.8, 1); }   // le panchine accanto alla fontana
@@ -7319,7 +7351,7 @@ const dgPiede = (cx, cj, w, d, h) => { for (let i = Math.ceil(cx - w / 2 - .35);
     im.instanceMatrix.needsUpdate = true; return true; }); }
 // ----- i pali della luce: dalla diga alla centrale -----
 const dgFilo = [];
-{ const giro = [[222, 69], [213, 69], [206, 69], [202, 62], [202, 51], [202, 40], [202, 29], [202, 20], [202, 11], [188, 11], [176, 11], [164, 11], [152, 11], [140, 11], [128, 11], [116, 11], [104, 11], [91, 11], [91, -2], [91, -14], [91, -26], [78, -26], [65, -26], [52, -26], [39, -26]];
+{ const giro = [[222, 66], [213, 66], [206, 66], [202, 62], [202, 51], [202, 40], [202, 29], [202, 20], [202, 11], [188, 11], [176, 11], [164, 11], [152, 11], [140, 11], [128, 11], [116, 11], [104, 11], [91, 11], [91, -2], [91, -14], [91, -26], [78, -26], [65, -26], [52, -26], [39, -26]];
   const t = new THREE.Group(), legno = mt8(0x6b4a2a), scuro = mt8(0x2c2c2c), cime = [V3(DGX - 6.4, 9.4, dgZ(-6.4) + 1)];
   const dgFiliG = [];
   for (const [i0, j0] of giro) { let q = null; for (const [a, b] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [0, -2], [0, 2], [-2, 0], [2, 0], [-2, -2], [2, 2]]) if (cammina(i0 + a, j0 + b) && !stagno(i0 + a, j0 + b) && !dgStrada(i0 + a, j0 + b)) { q = [i0 + a, j0 + b]; break; }
@@ -7346,7 +7378,7 @@ const dgAcqua = (() => { const sh = new THREE.Shape(); for (let n = 0; n <= 60; 
   const bordo = new THREE.Shape(sh.getPoints()); bordo.holes.push(new THREE.Path(sh.getPoints().map(p => p.clone().multiplyScalar(.962)))); const schiuma = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false, toneMapped: false });
   const b = new THREE.Mesh(new THREE.ShapeGeometry(bordo), schiuma); b.position.z = .02; b.raycast = () => {}; m.add(b);
   const R = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), schiuma, DG_CASE.length * 4), d = new THREE.Object3D(); let n = 0;
-  for (const [dx, dj, f, w, h, prof] of DG_CASE) for (const [ox, oy, sw, sh2] of [[0, prof / 2 + .25, w + .9, .35], [0, -prof / 2 - .25, w + .9, .35], [w / 2 + .25, 0, .35, prof + .2], [-w / 2 - .25, 0, .35, prof + .2]]) { d.position.set(dx + ox, -(wx(DG.sj + dj) - DGZ) + oy, .03); d.scale.set(sw, sh2, 1); d.updateMatrix(); R.setMatrixAt(n++, d.matrix); }
+  for (const [dx, dj, f, w, h, prof] of DG_CASE.map(c => c.map((v, n) => n === 3 || n === 5 ? v * DG_K : v))) for (const [ox, oy, sw, sh2] of [[0, prof / 2 + .25, w + .9, .35], [0, -prof / 2 - .25, w + .9, .35], [w / 2 + .25, 0, .35, prof + .2], [-w / 2 - .25, 0, .35, prof + .2]]) { d.position.set(dx + ox, -(wx(DG.sj + dj) - DGZ) + oy, .03); d.scale.set(sw, sh2, 1); d.updateMatrix(); R.setMatrixAt(n++, d.matrix); }
   R.raycast = () => {}; R.frustumCulled = false; m.add(R);
   effetti.push(dt => { if (m.visible) { tx.offset.x = (tx.offset.x + dt * .022) % 1; tx.offset.y = (tx.offset.y + dt * .012) % 1; schiuma.opacity = .72 + Math.sin(performance.now() / 380) * .2; } return true; }); return m; })();
 const dgOnde = []; for (let k = 0; k < 10; k++) { const o = new THREE.Mesh(new THREE.RingGeometry(.8, .95, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.raycast = () => {}; o.visible = false; dgG.add(o); dgOnde.push(o); }
@@ -7481,6 +7513,37 @@ clic = function (x, y) { if (D22.aperta || D22.va) return 'diga-aperta'; if (MU.
   renderer.domElement.addEventListener('contextmenu', e => { const h = !D22.aperta && dgDist22() <= 75 && colpo(e.clientX, e.clientY), t = h && h.object.userData.tipo; if (!t) return; const n = quale(e); if (n) parla(n, t === 'cittadino22' ? 'cittadino' + h.object.userData.c : t === 'gallina22' ? 'cittadino2' : 'narratore'); }); }
 Object.assign(window.gioco, { diga: { D22, DG, DG_CASE, DG_PIEDE, dgM, dgFiume, dgStrada, dgTerra, dgRompi, dgRipara, dgApri, dgChiudi, dgStato, dgPunta, dgGente, dgGalline, dgCen, dgFilo, vedi: (t, c) => { camVolo = t ? { t: V3(...t), c: V3(...c) } : null; } } });
 // ---------- fine settimana 22 ----------
+// ---------- gli alligatori nel fossato (utente 05/12/2026: «ci devi mettere gli alligatori dentro») ----------
+const ALLIGATORI = [[-1.25, .55, .05], [2.45, .32, .042], [.2, .5, -.047], [-2.35, .3, -.038]].map(([th0, ampio, v], n) => {
+  const g = new THREE.Group(); g.scale.setScalar(.95); scene.add(g); const U = { tipo: 'alligatore', n }, verde = mt8(0x3f6b2a), scuro = mt8(0x2c4d1c), pancia = mt8(0xb9b36a), bianco = mt8(0xffffff), nero = mt8(0x1b1b1b), bocca = mt8(0xd9566a);
+  const parte = (dove, fai) => { const t = new THREE.Group(); fai(t); nFondi(t, dove); dove.children.at(-1).userData = { ...U }; };
+  parte(g, t => { box8(t, 1.05, .46, 2.1, 0, .12, 0, verde); box8(t, .85, .12, 1.9, 0, -.14, 0, pancia); for (let k = 0; k < 5; k++) for (const x of [-.24, .24]) box8(t, .17, .17, .22, x, .43, -.8 + k * .4, scuro);
+    for (const x of [-.65, .65]) for (const z of [-.65, .65]) { box8(t, .34, .2, .42, x, -.05, z, verde); box8(t, .4, .1, .24, x * 1.12, -.15, z + .2, scuro); }
+    box8(t, .86, .38, .62, 0, .12, 1.32, verde); for (const x of [-.27, .27]) { box8(t, .27, .27, .3, x, .42, 1.34, verde); box8(t, .17, .17, .08, x, .45, 1.51, mt8(0xffd23a)); box8(t, .06, .15, .09, x, .45, 1.53, nero); }
+    box8(t, .66, .15, 1.05, 0, -.01, 2.13, verde); box8(t, .52, .05, .9, 0, .08, 2.13, bocca); for (let k = 0; k < 5; k++) for (const x of [-.27, .27]) box8(t, .08, .14, .1, x, .12, 1.77 + k * .2, bianco); });
+  const su = new THREE.Group(); su.position.set(0, .18, 1.6); g.add(su);   // la mascella di sopra, che si spalanca
+  parte(su, t => { box8(t, .66, .17, 1.05, 0, .06, .53, verde); for (let k = 0; k < 5; k++) for (const x of [-.27, .27]) box8(t, .08, .13, .1, x, -.06, .22 + k * .2, bianco); for (const x of [-.18, .18]) box8(t, .15, .13, .17, x, .2, .92, scuro); });
+  const coda = []; let padre = g; for (let k = 0; k < 3; k++) { const c = new THREE.Group(); c.position.set(0, k ? 0 : .08, k ? -.66 : -1.0); padre.add(c); parte(c, t => { box8(t, .76 - k * .22, .34 - k * .07, .74, 0, 0, -.34, verde); box8(t, .12, .2, .3, 0, .22 - k * .03, -.34, scuro); }); coda.push(c); padre = c; }
+  const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(2.2, 1.4, 4.6); presa.position.set(0, .25, .4); presa.userData = { ...U }; g.add(presa);
+  return { g, su, coda, th: th0, th0, ampio, v: v, verso: Math.sign(v) || 1, morso: 0, t: n * 2.3 }; });
+const alMezzo = new Map();   // il centro dell'acqua vera lungo quella direzione: l'alligatore non finisce sulla riva
+const alE = th => { const k = Math.round(th * 100); if (!alMezzo.has(k)) { let da = null, a = null, best = [0, 1.15]; for (let e = 1; e < 1.6; e += .006) { const w = fosAnello(Math.round(FOS[0] + e * 19.5 * Math.cos(k / 100)), Math.round(FOS[1] + e * 16.5 * Math.sin(k / 100))); if (w) { da ??= e; a = e; if (a - da > best[0]) best = [a - da, (a + da) / 2]; } else da = null; } alMezzo.set(k, best[1]); } return alMezzo.get(k); };
+const alPos = th => { let e = 0; for (let d = -3; d <= 3; d++) e += alE(th + d * .03); e /= 7; return [wx(FOS[0]) + e * 19.5 * Math.cos(th), wx(FOS[1]) + e * 16.5 * Math.sin(th)]; };
+function alMuovi(q, dt) { q.t += dt; if (q.morso > 0) q.morso -= dt; else q.th += Math.abs(q.v) * q.verso * dt * (1 + .5 * Math.sin(q.t * .5));
+  if (q.th > q.th0 + q.ampio) q.verso = -1; if (q.th < q.th0 - q.ampio) q.verso = 1;
+  const [x, z] = alPos(q.th), [x2, z2] = alPos(q.th + .03 * q.verso), vuole = Math.atan2(x2 - x, z2 - z); let d = vuole - q.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); q.g.rotation.y += d * Math.min(1, dt * 2.5);
+  q.g.position.set(x, -.16 + Math.sin(q.t * 1.7) * .05 + (q.morso > 0 ? Math.sin(Math.min(1, q.morso) * Math.PI) * .55 : 0), z);
+  const sbadiglio = Math.max(0, Math.sin(q.t * .55) - .86) * 6; q.su.rotation.x = -(q.morso > 0 ? Math.abs(Math.sin(q.morso * 9)) * .95 : sbadiglio * .8);
+  q.coda.forEach((c, k) => c.rotation.y = Math.sin(q.t * 4 - k * 1.1) * (.2 + k * .08)); }
+ALLIGATORI.forEach(q => alMuovi(q, 0));
+effetti.push(dt => { const vic = cam.position.distanceTo(muG.position) < 150; ALLIGATORI.forEach(q => { if (vic) alMuovi(q, Math.min(dt, .1)); }); return true; });
+function alClic(n) { audio(); const q = ALLIGATORI[n]; q.morso = 1.4; for (const k of [0, .18, .36]) tono(190, 70, .12, 'square', .1, k); pezzi(q.g.position.x, .5, q.g.position.z, 14, 0x9fd8ff, 3.5); dilloVoce(FRASI_P17N.n_alligatore, 2600); window.gioco.registro.push('alligatore:' + n); return 'alligatore'; }
+const clicVecchioAl = clic;
+clic = function (x, y) { if (!(MU.aperta || MU.inCorso || LR.dentro || GR.dentro || MNL.aperta || STR.aperta || D22.aperta || tut >= 0 || piazzando)) { const h = colpo(x, y); if (h && h.object.userData.tipo === 'alligatore') return alClic(h.object.userData.n); } return clicVecchioAl(x, y); };
+{ let sopra = false; const quale = e => { if (MU.aperta) return false; const h = colpo(e.clientX, e.clientY); return !!h && h.object.userData.tipo === 'alligatore'; };
+  renderer.domElement.addEventListener('pointermove', e => { if (quale(e)) { etEl.textContent = FRASI_P17N.n_alligatore; etEl.style.left = e.clientX + 'px'; etEl.style.top = (e.clientY - 16) + 'px'; etEl.style.display = 'block'; sopra = true; } else if (sopra) { sopra = false; etEl.style.display = 'none'; } });
+  renderer.domElement.addEventListener('contextmenu', e => { if (quale(e)) parla(FRASI_P17N.n_alligatore, 'narratore'); }); }
+Object.assign(window.gioco, { fossato: { ALLIGATORI, fosAcqua, fosAnello, fosCanale, fosLaghetto, muH, alClic } });
 Object.assign(window.gioco, { VISTE, FERMI });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
