@@ -7458,7 +7458,7 @@ let dgGia = false;
 const dgOgniTanto = Math.random() < .5, dgDopo = (22 + Math.random() * 18) * 60;
 { let t = 0, ric = false; effetti.push(dt => { if (!dgLibera() || D22.aperta) return true;
   if (D22.rotta) { if (!ric) { ric = true; if (dgDist22() > 45) { dgPorta(); dgGuarda(); } dgDice('ancora', 4500); dgPunta(); } return true; }
-  ric = true; const prima = (!D22.fatta && zTutte()) || (dgPROVA && !dgGia);   // ?diga fa partire il temporale anche se la diga è già stata riparata if (!prima && (!D22.fatta || dgGia || !dgOgniTanto)) return true; t += dt;
+  ric = true; const prima = (!D22.fatta && zTutte()) || (dgPROVA && !dgGia); /* ?diga fa partire il temporale anche a diga già riparata */ if (!prima && (!D22.fatta || dgGia || !dgOgniTanto)) return true; t += dt;
   if (t > (prima ? (dgPROVA ? 4 : 12) : dgDopo)) { t = 0; dgRompi(); } return true; }); }
 effetti.push(() => { window.dgVicino = D22.va || D22.rotta || dgDist22() < 60; return true; });   // sotto la diga i suggerimenti della città di prima tacciono
 // ----- i clic -----
