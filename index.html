@@ -126,7 +126,45 @@ function dracTerra(i, j) { if (!dracBox(i, j) || j > -4) return false; if (dracH
   const [d] = dracCresta(i + (rumI(i / 13, j / 13, 507) - .5) * 14, j); return d < dracW(i, j) + 5.2 || (Math.abs(i - DRC[0]) <= 22 && j - DRC[1] >= -16 && j - DRC[1] <= 24); }
 // la casetta di Van Helsing e il prato di notte: niente alberi sopra
 const zonaVH = (i, j) => ((i - VHC[0]) / 17) ** 2 + ((j - VHC[1]) / 13) ** 2 < 1 || ((i - DRN[0]) / 16) ** 2 + ((j - DRN[1]) / 13) ** 2 < 1;
-const terraF = (i, j) => desNuovo(i, j) || isolaF(i, j) || loboF(i, j) || vulcF(i, j) || desMare(i, j) || (dracTerra(i, j) && !(i >= EST && linguaF(i, j)));
+// ---------- settimana 22: la diga sui monti di est e la città sotto (posto C, utente 04/12/2026: «voglio C»; «il fiume preferisco che sia pianeggiante»;
+// «dobbiamo recuperare un po' di terreno e mettere una città proprio sotto la diga»). Il fiume di prima resta com'è: qui un ramo nuovo che va al mare.
+const DG = { i: 232, j: 50, rx: 12, rz: 11.5, jd: 62, sj: 79, via: 199 };   // centro del lago, piede della diga, strada della città, strada che sale alla strada grande
+const dgArco = dx => DG.jd - 3.4 * Math.max(0, 1 - (dx / 7.6) ** 2);        // la diga ad arco
+const DG_FIUME = [[232, 65], [232, 76], [226, 88], [228, 100], [238, 112], [240, 126], [234, 140], [236, 160], [240, 180]], DG_MONTI = [272, 30];
+const dgSeg = (i, j, a, b) => { const vx = b[0] - a[0], vz = b[1] - a[1], t = Math.max(0, Math.min(1, ((i - a[0]) * vx + (j - a[1]) * vz) / (vx * vx + vz * vz))); return Math.hypot(i - a[0] - vx * t, j - a[1] - vz * t); };
+const dgDist = (i, j) => { let d = 99; for (let k = 0; k + 1 < DG_FIUME.length; k++) d = Math.min(d, dgSeg(i, j, DG_FIUME[k], DG_FIUME[k + 1])); return d + (rumI(i / 6, j / 6, 511) - .5) * .9; };
+const dgTerra = (i, j) => i < I1 && j < J1 && Math.abs(i - 254) < 56 && Math.abs(j - 74) < 54 && !(i >= EST && linguaF(i, j))   // terra nuova presa dal mare, costa a denti
+  && Math.hypot((i - 254) / 42, (j - 74) / 40) < 1 + (rumI(i / 9, j / 9, 520) - .5) * .5 + (rumI(i / 3.5, j / 3.5, 521) - .5) * .18;
+// che cosa c'è in una casella: 0 niente, -1 il lago, n > 0 un monte alto n
+function dgM(i, j) { const h = dgM0(i, j); if (h <= 0 || h > 3) return h;   // niente cubetti di terra isolati (revisione 04/12/2026)
+  return (dgM0(i + 1, j) > 0) + (dgM0(i - 1, j) > 0) + (dgM0(i, j + 1) > 0) + (dgM0(i, j - 1) > 0) >= 3 ? h : 0; }
+function dgM0(i, j) { if (i < 197 || i > 307 || j < 14 || j > 70 || !terraK(i, j) || montH(i, j) > 0) return 0;
+  const dx = i - DG.i, e = Math.hypot(dx / DG.rx, (j - DG.j) / DG.rz) + (rumI(i / 5, j / 5, 501) - .5) * .22;
+  if (Math.abs(dx) <= 7.4 && j > DG.j - 2) { if (j < dgArco(dx) - .5 && e < 1.45) return -1; if (j >= dgArco(dx) - .5 || e < 1.45) return 0; }
+  if (e < 1) return j < DG.jd ? -1 : 0;
+  const d = (e - 1) * Math.min(DG.rx, DG.rz), cr = 1 - Math.abs(2 * rumI(i / 9, j / 7, 502) - 1), R = 11 + rumI(i / 8, j / 8, 503) * 10 + (j < DG.j ? 4 : 0);
+  let h = Math.min(8 + d * 1.7 + cr * cr * 9 + rumI(i / 4, j / 4, 504) * 3 - 2, (R - d) * 1.5);
+  const u = 1 - dgSeg(i, j, DG_MONTI, [DG.i, DG.j]) / (14 + rumI(i / 7, j / 7, 505) * 9);   // la catena che unisce i monti di prima al lago
+  if (u > 0 && e >= 1.15) h = Math.max(h, u * (13 + cr * cr * 12) + (rumI(i / 3.5, j / 3.5, 506) - .5) * 4);
+  if (j > DG.jd - 3 && Math.abs(dx) < 20) h = Math.min(h, (DG.jd + 4 + rumI(i / 3, 7, 507) * 5 - j) * 1.35);
+  if (j >= DG.j - 8 && h > 6) h = 6 + (h - 6) * .45; else if (h > 13) h = 13 + (h - 13) * .8;   // il costone davanti al lago più basso: si vede l'acqua (revisione 04/12/2026)
+  if (Math.abs(dx) <= 10 && j <= DG.jd && e < 1.5) h = Math.max(h, 9);
+  if (!(Math.abs(dx) <= 10 && j <= DG.jd)) h = Math.min(h, (dgDist(i, j) - 3) * 2.2);
+  h = Math.min(h, Math.hypot(Math.max(0, Math.abs(dx) - 33), Math.max(0, DG.jd + 8 - j, j - DG.jd - 34)) * 1.35 + (rumI(i / 3, j / 3, 509) - .5) * 1.2);   // sotto la diga lo spazio per la città
+  h = Math.min(h, (Math.abs(j - 14.5) - 3.5) * 2.5);                     // la strada grande resta libera
+  if (j < DG.sj) h = Math.min(h, (Math.abs(i - 198) - 3 - rumI(j / 4.5, 3, 515) * 7) * .62);          // la strada che sale alla strada grande non entra nella roccia
+  if (Math.abs(dx) <= 10.5 && j <= DG.jd && j > DG.j - 2 && e < 1.5) return 9;   // le spalle del muro: roccia liscia, niente cubi che sporgono
+  if (j < DG.j - 8 && h > 9) h = 9 + (h - 9) * (.35 + rumI(i / 7, j / 6, 513) * 1.15);   // cime di altezze diverse con le selle in mezzo
+  h = Math.round(h + (hsI(i, j, 508) - .5) * 1.4); return h > 0 ? Math.min(28, h) : 0; }
+// il fiume nuovo, dal laghetto sotto la cascata fino al mare; due righe di ponte sulla strada della città
+const dgFiume = (i, j) => j >= 63 && i > 205 && i < 262 && terraK(i, j) && !dgM(i, j) && ((j >= 65 && dgDist(i, j) < 1.55) || ((i - DG.i) / 5.5) ** 2 + ((j - 65) / 2.4) ** 2 < 1);
+const dgPonte = (i, j) => (j === DG.sj - 1 || j === DG.sj) && dgFiume(i, j);
+const dgPiazza = (i, j) => i >= 260 && i <= 264 && j >= DG.sj - 3 && j <= DG.sj + 2;   // la strada della città finisce in una piazzetta, non nel prato
+const dgStrada = (i, j) => dgPiazza(i, j) || ((j === DG.sj - 1 || j === DG.sj) && i >= DG.via && i <= 259) || ((i === DG.via || i === DG.via + 1) && j >= 16 && j < DG.sj - 1);
+// dove non nascono alberi, fiori e sassi: monti, lago, fiume, città e strade
+const dgZona = (i, j) => i > 190 && i < 310 && j > 14 && j < 182 && (dgM(i, j) !== 0 || ((i - DG.i) / 15) ** 2 + ((j - DG.j) / 15.5) ** 2 < 1 || (j > 62 && dgDist(i, j) < 3.6)
+  || (Math.abs(i - DG.i) < 33 && j >= 59 && j < 96) || (Math.abs(i - 199) < 3.5 && j <= 82));
+const terraF = (i, j) => desNuovo(i, j) || isolaF(i, j) || loboF(i, j) || vulcF(i, j) || desMare(i, j) || dgTerra(i, j) || (dracTerra(i, j) && !(i >= EST && linguaF(i, j)));
 const TERRA = new Uint8Array(LX * LZ), COSTA = new Uint8Array(LX * LZ);
 for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) TERRA[KEY(i, j)] = terraF(i, j) ? 1 : 0;
 const terraK = (i, j) => ((i >= I0 && i < I1 && j >= J0 && j < J1) && TERRA[KEY(i, j)] === 1) || ((i < I0 || i >= EST) && linguaF(i, j));   // oltre i bordi della strada: colline e prato
@@ -171,7 +209,7 @@ const fiumeC = (i, j) => { const o = offF(j); return i >= 30 + o && i <= 32 + o 
 // il fiume nuovo della foresta grande (per i taglialegna e i castori, in futuro): nasce da un laghetto a ovest e sfocia nel mare a est, lontano da streghe e scimmie
 const yF2 = i => -200 + Math.round(10 * Math.sin((i - 108) / 25)), PONTE2 = [209, 210];
 const fiume2C = (i, j) => loboF(i, j) && !isolaF(i, j) && ((i >= 102 && Math.abs(j - yF2(i)) <= 1) || Math.hypot(i - 98, (j + 200) * 1.2) < 7);
-const ponte = (i, j) => (fiumeC(i, j) && PONTI.some(p => j === p || j === p + 1)) || (fiume2C(i, j) && PONTE2.includes(i)), fiume = (i, j) => (fiumeC(i, j) || fiume2C(i, j)) && !ponte(i, j);
+const ponte = (i, j) => (fiumeC(i, j) && PONTI.some(p => j === p || j === p + 1)) || (fiume2C(i, j) && PONTE2.includes(i)) || dgPonte(i, j), fiume = (i, j) => (fiumeC(i, j) || fiume2C(i, j) || dgFiume(i, j)) && !ponte(i, j);
 const stagno = (i, j) => stagnoP(i, j) || fiume(i, j);
 const viaCitta = (i, j) => i >= 33 && i <= 61 && ((j === 14 || j === 15) || ((i === 47 || i === 48) && j >= 2 && j <= 32));
 const ALBERI = [[5, 6, 3], [4, 23, 4], [26, 24, 3], [8, 36, 4], [19, 43, 3], [3, 46, 3], [38, 37, 4], [51, 44, 3], [66, 2, 4], [71, 24, 3], [66, 40, 4], [76, 9, 3], [60, 46, 3], [26, 33, 3], [74, 33, 4]].map(([i, j, h]) => [...sp(i, j), h]);
@@ -220,6 +258,8 @@ function vulcH(i, j) { if (!VULC) return 0; const d = vulcD(i, j), an = Math.ata
 // il materiale di ogni cubetto, uguale per le colline e per la montagna: erba in cima, terra sotto, roccia in alto, neve sulle cime
 function montMat(y, h, i, j) { const v = hsI(i, j, 350 + y), sR = 3 + Math.floor(rumI(i / 5, j / 5, 360) * 9), sN = 17 + Math.floor(rumI(i / 9, j / 9, 363) * 4); return y >= sN + (v < .5 ? 1 : 0) + (v < .2 ? 1 : 0) ? 'neve' : y >= sR || rumI(i / 4, j / 4, 365) > .64 ? 'pietra' : y === h - 1 ? (v < .12 ? 'pietra' : 'erba') : y >= h - 3 ? (v < .3 ? 'pietra' : 'terra') : 'pietra'; }
 let altMonti = () => 0;
+// i monti della diga sono più verdi: prato in cima fino in alto, roccia solo sulle pareti e a chiazze, neve sulle punte a nord
+function dgMat(y, h, i, j) { if (h >= 18 && y >= h - (hsI(i, j, 351) < .5 ? 1 : 2)) return 'neve'; if (y === h - 1) return rumI(i / 4, j / 4, 366) < (h <= 12 ? .78 : .5) ? 'erba' : 'pietra'; return y >= h - 3 && h <= 8 ? 'terra' : 'pietra'; }
 // settimana 13, PROVA: la casa dello stregone ai piedi del vulcano, sul lato verso la città, su terra piana (vulcano e casa a 3+ caselle dalle cose vicine)
 const CASA13 = (() => { if (!VULC) return null; const dx = 40 - VULC[0], dz = 14 - VULC[1], L = Math.hypot(dx, dz);
   for (let t = VULC[2] * .5; t < VULC[2] * 2; t += 1) { const i = Math.round(VULC[0] + dx / L * t), j = Math.round(VULC[1] + dz / L * t);
@@ -228,12 +268,13 @@ const CASA13 = (() => { if (!VULC) return null; const dx = 40 - VULC[0], dz = 14
 const ALBERI_ISOLA = [], CACTUS = [];
 const zonaCentrale = (i, j) => i >= 7 && i <= 25 && j >= -31 && j <= -9;   // il posto della centrale elettrica sul fiume a nord (settimana 19): niente alberi né piante
 const prateria = (i, j) => ((i + 70) / 20) ** 2 + ((j - 120) / 14) ** 2 < 1 || ((i + 72) / 36) ** 2 + ((j - 231) / 22) ** 2 < 1 || (j > 126 && j < 222 && Math.abs(i + 72 + (j - 126) * .12) < 5);   // villaggio, terreno di caccia lontano e la pista tra i due: senza cactus   // la zona di caccia degli indiani, intorno all'accampamento (utente 02/12/2026)
-for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j) || zonaVH(i, j) || dracH(i, j) > 0 || (dracBox(i, j) && !loboF(i, j) && dracTerra(i, j))) continue;
+for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || dgZona(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j) || zonaVH(i, j) || dracH(i, j) > 0 || (dracBox(i, j) && !loboF(i, j) && dracTerra(i, j))) continue;
   if (fiume2C(i, j) || fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i, j - 2) || fiume2C(i, j + 2) || (i >= PONTE2[0] - 3 && i <= PONTE2[1] + 3 && Math.abs(j - yF2(PONTE2[0])) < 7)) continue;
   if (i >= -4 && i <= NX + 3 && j >= -4 && j <= N + 3) continue;                       // attorno alla città di prima un giro di prato pulito
   if (PONTI.some(p => Math.abs(j - p - .5) < 4 && Math.abs(i - 31 - offF(j)) < 6)) continue;   // i ponti restano liberi
   const r = hsI(i, j, 71); if (deserto(i, j)) { if (r < .018 && !prateria(i, j)) CACTUS.push([i, j, 2 + Math.floor(hsI(i, j, 76) * 2)]); continue; }
   if (foresta(i, j)) { if (!radura(i, j) && ((i % 5) + 5) % 5 === 0 && ((j % 5) + 5) % 5 === (Math.floor(i / 5) % 2 ? 2 : 0) && r < .88) ALBERI_ISOLA.push([i + Math.floor(hsI(i, j, 72) * 3) - 1, j + Math.floor(hsI(i, j, 77) * 2), 4 + Math.floor(hsI(i, j, 73) * 2), 1]); continue; }   // fitti ma con i sentieri in mezzo; bassi, così la telecamera resta sopra le chiome   // fitti ma con i sentieri in mezzo
+  if (dgZona(i + 2, j) || dgZona(i - 2, j) || dgZona(i, j + 2) || dgZona(i, j - 2)) continue;
   const z = rumI(i / 11, j / 11, 75); if (z > .68 && r < .07 || r < .004) ALBERI_ISOLA.push([i, j, 3 + Math.floor(hsI(i, j, 74) * 2), 0]); }
 for (let n = ALBERI_ISOLA.length - 1; n >= 0; n--) { const [i, j] = ALBERI_ISOLA[n]; if (ALBERI_ISOLA.some(([a, b], m) => m < n && Math.abs(a - i) < 3 && Math.abs(b - j) < 3) || (i >= -164 && i <= -146 && j >= -7 && j <= 10) /* il campo del Bigfoot (T077) resta libero: gli alberi coprivano tenda ed esploratori */ || ((i + 34) / 23) ** 2 + ((j - 24) / 28) ** 2 < 1 /* la radura del rifugio degli zombi (settimana 21): gli alberi coprivano la casa e le lezioni */ || ((i - 226) / 24) ** 2 + ((j + 8) / 21) ** 2 < 1 /* la collina del castello (settimana 16) resta libera */ || !TERRA[KEY(i, j)] || fiumeC(i, j) || fiumeC(i - 1, j) || fiumeC(i + 1, j)) ALBERI_ISOLA.splice(n, 1); }
 for (const [i, j, h] of ALBERI_ISOLA) { for (let y = 0; y < h; y++) occAlbero.add(`${i},${j},${y}`);
@@ -268,7 +309,7 @@ const sentiero = (i, j) => !!T && i < 30 && i >= 6 && (j === 14 || j === 15);
 const ghiaia = (i, j) => T === 'C' && !sentiero(i, j) && Math.hypot((i - 6) * 1.2, j - 24) + rumore(i * 1.7, j * 1.7, 3) * 1.6 < 2.2;
 const rivaPond = (i, j) => T >= 'B' && !stagno(i, j) && i >= 19 && i <= 27 && j >= 3 && j <= 11 && [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1],[2,0],[-2,0],[0,2],[0,-2]].some(([a, b]) => stagnoP(i + a, j + b));
 const rivaFiume = (i, j) => T >= 'B' && vecchio(i, j) && i === 29 && !sentiero(i, j) && (j < 12 || j > 17);
-const rivaNuova = (i, j) => !vecchio(i, j) && ((!fiumeC(i, j) && (fiumeC(i - 1, j) || fiumeC(i + 1, j))) || (!fiume2C(i, j) && (fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i - 1, j) || fiume2C(i + 1, j))));   // fuori dalla città il fiume ha le rive di sabbia
+const rivaNuova = (i, j) => !vecchio(i, j) && ((!dgFiume(i, j) && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(([a, b]) => dgFiume(i + a, j + b))) || (!fiumeC(i, j) && (fiumeC(i - 1, j) || fiumeC(i + 1, j))) || (!fiume2C(i, j) && (fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i - 1, j) || fiume2C(i + 1, j))));   // fuori dalla città il fiume ha le rive di sabbia
 const sabbiaIsola = (i, j) => costa(i, j) || rivaNuova(i, j);
 const erbaVera = erba.filter(([i, j]) => !(T && (sentiero(i, j) || rivaPond(i, j) || rivaFiume(i, j) || ghiaia(i, j) || sabbiaIsola(i, j) || deserto(i, j))));
 const pratoMesh = lotto(erbaVera, mat3('grass_top', 'dirt_grass', 'dirt'), -.5, 'prato', T ? (i, j, c) => { const n = rumore(i / 4.5, j / 4.5, 1) * .75 + hs(i, j, 9) * .25;
@@ -342,7 +383,7 @@ const buco = mats => { for (const m of [].concat(mats)) m.onBeforeCompile = sh =
   // fiori, ciuffi e sassi sul prato; nel deserto cactus, cespugli secchi e sassi rossicci
   const funghi = [], stelo = [], petali = [], centri = [], ciuffiI = [], sassi = [], rossi = [], secchi = [], cac = [];
   const occ = new Set(ALBERI_ISOLA.flatMap(([i, j]) => [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => KEY(i + a, j + b)))));
-  for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { const k = KEY(i, j); if (vecchio(i, j) || zonaCentrale(i, j) || !TERRA[k] || stagno(i, j) || ponte(i, j) || Math.abs(j - 14.5) < 1.6 || occ.has(k) || occAlbero.has(`${i},${j},0`)) continue;
+  for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { const k = KEY(i, j); if (vecchio(i, j) || zonaCentrale(i, j) || dgZona(i, j) || !TERRA[k] || stagno(i, j) || ponte(i, j) || Math.abs(j - 14.5) < 1.6 || occ.has(k) || occAlbero.has(`${i},${j},0`)) continue;
     const r = hs(i, j, 91), ox = wx(i) + (hs(i, j, 92) - .5) * .6, oz = wx(j) + (hs(j, i, 92) - .5) * .6;
     if (deserto(i, j)) { if (r < .012) for (const [a, h] of [[-.12, .3], [0, .42], [.12, .26]]) secchi.push([i, j, ox + a, h / 2, oz + a * .4, .06, h, .06, 0xc9a35a]);   // ciuffi secchi sottili, non quadrati
       else if (r < .0155 && !prateria(i, j) && rumore(i / 8, j / 8, 99) > .55) { const t = 0xe0a878; rossi.push([i, j, ox, .3, oz, 1.1, .6, .9, t, r * 80], [i, j, ox + .35, .7, oz - .1, .6, .4, .55, 0xeab98a, r * 80]); }   // poche rocce chiare a gruppi, color sabbia rossa
@@ -1454,9 +1495,9 @@ function aggCitta(dt) { for (const p of [muratore, ...cittadini]) if (p.mixer) p
   if (metaSp) metaSp.position.y = 1 + Math.abs(Math.sin(tempo * 3)) * .4;
   if (!omino.o || tut >= 0) return; const oi = cella(omino.pos.x);
   if (!CS.visitata && oi >= 33) arrivoInCitta();
-  else if (oi >= 33 && !dentroCitta && !STR.aperta) { const c = CARTELLI.find(c => c.g && !CS.stelle[c.id]); if (c) { mettiAnello(...c.cart, 1.9); const v = 'Guarda il cartello! Cliccalo.'; parla(v); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 4000); } }
+  else if (oi >= 33 && !dentroCitta && !STR.aperta && !window.dgVicino) { const c = CARTELLI.find(c => c.g && !CS.stelle[c.id]); if (c) { mettiAnello(...c.cart, 1.9); const v = 'Guarda il cartello! Cliccalo.'; parla(v); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 4000); } }
   dentroCitta = oi >= 33;
-  if (!CS.visitata && carroFatto && !suggerito && !STR.aperta && !(window.gioco && window.gioco.indiani && window.gioco.indiani.IC.va) && fumetto.style.display === 'none') { tSugg += dt; if (tSugg > 4) { suggerito = true; const v = 'Guarda! Oltre il ponte c\'è la città.'; parla(v); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; mettiAnello(29, 14); setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 5000); } }
+  if (!CS.visitata && carroFatto && !suggerito && !STR.aperta && !window.dgVicino && !(window.gioco && window.gioco.indiani && window.gioco.indiani.IC.va) && fumetto.style.display === 'none') { tSugg += dt; if (tSugg > 4) { suggerito = true; const v = 'Guarda! Oltre il ponte c\'è la città.'; parla(v); fumetto.textContent = '🔊 ' + v; fumetto.style.display = 'block'; mettiAnello(29, 14); setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 5000); } }
   if (oi >= 33 && !STR.va && !STR.aperta) { tCasco -= dt; if (tCasco <= 0) { tCasco = 90; pulcinoLadro(); } } }
 
 // partenza: cartelli del muratore, cantiere al suo livello, fornaio se già aperto
@@ -2022,7 +2063,8 @@ const STRADA_J = 14.5, FERMATA_I = 41;   // tra le due case a sud della via: dal
 const RESTA = VELOCE8 ? 60 : 600, TORNA = VELOCE8 ? 30 : 900;
 // la strada: terra battuta su due file (14 e 15) da un bordo all'altro; sul fiume resta il ponte
 { const m = new THREE.MeshLambertMaterial({ map: tex('dirt') }), g = new THREE.Group(); scene.add(g);
-  { const celle = []; for (let i = I0; i < EST; i++) for (const j of [14, 15]) if (!ponte(i, j)) celle.push([i, j]);   // da un tunnel all'altro, tutta l'isola
+  { const celle = []; for (let i = I0; i < EST; i++) for (const j of [14, 15]) if (!ponte(i, j)) celle.push([i, j]);
+    for (let i = DG.via; i <= 259; i++) for (let j = 16; j <= DG.sj; j++) if (dgStrada(i, j) && !ponte(i, j)) celle.push([i, j]);   // da un tunnel all'altro, tutta l'isola
     const pz = new Map(); for (const c of celle) { const k = pezzo40(c[0], c[1]); if (!pz.has(k)) pz.set(k, []); pz.get(k).push(c); } const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), d = new THREE.Object3D();
     for (const l of pz.values()) { const im = new THREE.InstancedMesh(pg, m, l.length); l.forEach(([i, j], k) => { d.position.set(wx(i), .025, wx(j)); d.updateMatrix(); im.setMatrixAt(k, d.matrix); }); im.computeBoundingSphere(); im.receiveShadow = true; im.raycast = () => {}; g.add(im); } }
   // due paletti con la lanterna dove la strada entra ed esce dalla mappa
@@ -2055,22 +2097,24 @@ const TUN_L = 12, TUN_H = 3, LARGO_COL = 16, tunnel = j => j >= 13 && j <= 16;
     if (h > 0 && (!c || c.h < h)) col.set(K(i, j), { i, j, d: 99, h, tun: false, mont: true, vulc: true }); }
   // settimana 20: i monti nuovi fino al castello si uniscono alle colline vecchie (stesse colonne, stessa roccia, raccordo senza valle in mezzo)
   for (let i = 236; i <= 320; i++) for (let j = -122; j <= 12; j++) { const h = dracH(i, j), c = col.get(K(i, j)); if (h > 0 && (!c || (!c.tun && c.h < h))) col.set(K(i, j), { i, j, d: 99, h, tun: false, mont: true, drac: i < EST || !linguaF(i, j) }); }
+  for (let i = 197; i <= 307; i++) for (let j = 14; j <= 70; j++) { const h = dgM(i, j), c = col.get(K(i, j)); if (h > 0 && (!c || (!c.tun && c.h <= 1))) col.set(K(i, j), { i, j, d: 99, h, tun: false, mont: true, diga: true }); }   // settimana 22
   for (const c of col.values()) { const di = c.i - DRC[0], dj = c.j - DRC[1]; if (!c.tun && dj > 7 && dj < 46 && Math.abs(di) <= 20) c.h = Math.min(c.h, Math.max(3, Math.round(15 - (dj - 7) * .45 - 1))); }
   for (let giro = 0; giro < 2; giro++) { const nuove = [];
     for (let i = 264; i <= 308; i++) for (let j = -48; j <= 4; j++) { const c = col.get(K(i, j)); if (c ? c.tun : !(linguaF(i, j) && i >= EST) && !dracTerra(i, j)) continue; let t = 0; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const n = col.get(K(i + a, j + b)); t += n ? n.h : 0; } const m = Math.round(t / 49 + (hsI(i, j, 510) - .5)); if (m > (c ? c.h : 1) + 1) nuove.push([i, j, m, c]); }
     for (const [i, j, h, c] of nuove) { if (c) c.h = h; else col.set(K(i, j), { i, j, d: 99, h, tun: false, mont: true, drac: i < EST || !linguaF(i, j) }); } }
   for (const c of col.values()) if (c.drac && c.i < I1 && TERRA[KEY(c.i, c.j)]) { occAlbero.add(`${c.i},${c.j},0`); libero[KEY(c.i, c.j)] = 0; }
+  for (let i = 197; i <= 307; i++) for (let j = 14; j <= 70; j++) { const c = col.get(K(i, j)); if ((c && c.diga) || dgM(i, j) < 0) { occCitta.add(`${i},${j},0`); if (i < I1) libero[KEY(i, j)] = 0; } }   // sui monti della diga e nel lago non si cammina
   altMonti = (i, j) => { const c = col.get(K(i, j)); return c && !c.tun ? c.h : 0; };
   const mnVuoto = (i, j, k) => j >= MON[3] - 1 && i >= MI_APERT[0] && i <= MI_APERT[1] && k < 3;
   const vuoto = (i, j, k) => { const c = col.get(K(i, j)); if (!c) return true; return k >= c.h || (c.tun && k < TUN_H && k >= 0) || (c.mina && mnVuoto(i, j, k)); };
   const L = { erba: [], terra: [], pietra: [], arco: [], fondo: [], neve: [], tronco: [], legno: [], oro: [], diam: [], basalto: [], cenere: [], lava: [] };
   for (const c of col.values()) { const k0 = c.tun ? TUN_H : 0;
     if (c.tun) L.fondo.push([c.i, c.j, -1]);
-    for (let k = k0; k < c.h; k++) { if (c.mina && mnVuoto(c.i, c.j, k)) continue; if (c.mina || c.vulc) occCitta.add(`${c.i},${c.j},${k}`);
+    for (let k = k0; k < c.h; k++) { if (c.mina && mnVuoto(c.i, c.j, k)) continue; if (c.mina || c.vulc || c.diga) occCitta.add(`${c.i},${c.j},${k}`);
       const forza = c.mina && c.j === MON[3] - 1 && k === 0 && ORO9.includes(c.i);
       const vis = forza || k === c.h - 1 || (c.tun && k === TUN_H) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => vuoto(c.i + a, c.j + b, k)); if (!vis) continue;
       const arco = c.d === 1 && ((c.j === 12 || c.j === 17) && k <= TUN_H || c.tun && k === TUN_H);
-      let lista = arco ? 'arco' : c.tun && k < c.h - 1 ? 'pietra' : montMat(k, c.h, c.i, c.j);
+      let lista = arco ? 'arco' : c.tun && k < c.h - 1 ? 'pietra' : c.diga ? dgMat(k, c.h, c.i, c.j) : montMat(k, c.h, c.i, c.j);
       if (lista === 'neve' && c.mina && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const n = col.get(K(c.i + a, c.j + b)); return n && !n.tun && k >= n.h && c.h - n.h >= 4; })) lista = 'pietra';   // la neve non resta sulle pareti ripide: niente labbri bianchi che sembrano sospesi
       if (c.vulc) { const dv = vulcD(c.i, c.j), sopra = k === c.h - 1; lista = sopra && (dv < CRAT - 1.4 || vulcLava(c.i, c.j)) ? 'lava' : sopra && c.h <= 2 + rumI(c.i / 3, c.j / 3, 391) * 4 && hsI(c.i, c.j, 393) < .7 ? 'erba' : k >= 25 || hsI(c.i, c.j, 380 + k) < .3 ? 'cenere' : 'basalto'; }   // settimana 13, PROVA: lava nel cratere e nelle colate, roccia scura e cenere, l'erba solo ai piedi a macchie
       if (c.mina && c.j >= MON[3] - 2 && Math.abs(c.i - MTI) <= 2) lista = 'pietra';                    // attorno all'entrata la roccia è nuda
@@ -2083,6 +2127,9 @@ const TUN_L = 12, TUN_H = 3, LARGO_COL = 16, tunnel = j => j >= 13 && j <= 16;
   const fai = (lista, m, ombra) => { const im = new THREE.InstancedMesh(geo, m, lista.length), d = new THREE.Object3D();
     lista.forEach(([i, j, k], n) => { d.position.set(wx(i), k + .5, wx(j)); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.castShadow = ombra; im.receiveShadow = true; im.userData.tipo = 'collina'; scene.add(im); return im; };
   lotto(piano, mat3('grass_top', 'dirt_grass', 'dirt'), -.5, 'collina', (i, j, c) => { const n = rumore(i / 4.5, j / 4.5, 1); const f = n < .36 ? .8 : n > .64 ? 1.12 : 1; c.setRGB(f, f, f); });
+  { const F = []; for (const c of col.values()) { if (!c.diga || c.h < 2 || c.h > 15 || dgMat(c.h - 1, c.h, c.i, c.j) !== 'erba' || (c.i % 2 + 2) % 2 || (c.j % 2 + 2) % 2 || hsI(c.i, c.j, 367) > .34 * Math.min(1, (c.h - 1) / 7)) continue;   // i pini sui monti della diga
+      L.tronco.push([c.i, c.j, c.h]); F.push([c.i, c.j, c.h + 1.25, 1.9, .8], [c.i, c.j, c.h + 2.05, 1.25, .8], [c.i, c.j, c.h + 2.75, .65, .65]); }
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0x2f9a50 }), F.length), d = new THREE.Object3D(); F.forEach(([i, j, y, w, h], n) => { d.position.set(wx(i), y, wx(j)); d.scale.set(w, h, w); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.userData.tipo = 'collina'; scene.add(im); }
   const erbaC = fai(L.erba, mat3('grass_top', 'dirt_grass', 'dirt'), true); fai(L.terra, mat3('dirt', 'dirt'), true); fai(L.pietra, pietra, false); fai(L.arco, scura, true);   // la roccia alta non proietta ombra: il taglio dell'ombra faceva un triangolo scuro sul prato
   if (L.basalto.length) { const ba = mat3V('stone', 'stone'); ba.forEach(m => m.color.set(0x5a4c4c)); fai(L.basalto, ba, true); const ce = mat3V('gravel_stone', 'gravel_stone'); ce.forEach(m => m.color.set(0x8a8079)); fai(L.cenere, ce, false);
     const lv = new THREE.MeshBasicMaterial({ map: texV('stone'), color: new THREE.Color(4.6, 1.05, .09), toneMapped: false }); fai(L.lava, lv, false); }   // settimana 13, PROVA: roccia scura, cenere grigia, lava che si accende
@@ -6057,7 +6104,7 @@ async function cRiaccende() { if (MU.inCorso) return; MU.inCorso = true; cScena(
 function ceCielo(colore, meno) { const sf = scene.background.clone(), sn = scene.fog.color.clone(), li = luce.intensity, a = new THREE.Color(colore);
   const va = u => { scene.background.copy(sf).lerp(a, u); scene.fog.color.copy(sn).lerp(a, u); luce.intensity = li - meno * u; };
   return { buio: d => anim(d, va), chiaro: d => anim(d, u => va(1 - u)), li: () => li - meno }; }
-function cePioggia() { const N = 700, P = new Float32Array(N * 6), g = new THREE.BufferGeometry(), y0 = []; for (let k = 0; k < N; k++) { const x = CEX - 22 + Math.random() * 44, y = Math.random() * 16, z = CEZ - 8 + Math.random() * 36; y0.push(y); P.set([x, y, z, x - .12, y + .9, z], k * 6); }
+function cePioggia(CPX = CEX, CPZ = CEZ) { const N = 700, P = new Float32Array(N * 6), g = new THREE.BufferGeometry(), y0 = []; for (let k = 0; k < N; k++) { const x = CPX - 22 + Math.random() * 44, y = Math.random() * 16, z = CPZ - 8 + Math.random() * 36; y0.push(y); P.set([x, y, z, x - .12, y + .9, z], k * 6); }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: .8 })); l.frustumCulled = false; l.raycast = () => {}; scene.add(l); let vivo = true;
   effetti.push(dt => { if (!vivo) { scene.remove(l); g.dispose(); l.material.dispose(); return false; } for (let k = 0; k < N; k++) { y0[k] = (y0[k] - dt * 18 + 16) % 16; P[k * 6 + 1] = y0[k]; P[k * 6 + 4] = y0[k] + .9; } g.attributes.position.needsUpdate = true; return true; });
   return () => { vivo = false; }; }
@@ -7163,6 +7210,277 @@ clic = function (x, y) { if (Z21.aperta || Z21.pan) return 'zombi-aperti'; if (M
 zNotteHook = { dist: () => zSbloccata() ? zDist() : 999, notte: () => Z21.aperta && !Z21.alba, alba: () => !!Z21.alba };
 Object.assign(window.gioco, { zombi: { Z21, ZOMBI, ZRF, ZX, ZZ, ZP, ZLUNA, ZPAN, ZALB, ZL38, ZL39, ZL40, zApri, zChiudi, zMetti, zProva, zApriPan, zCambiaTaglia, zToccato, zEventoBuffo, zFineLivello, viaFreccia: () => { zFrecciaSu = null; invito.visible = manina.visible = false; }, clicLuna21, sbloccata: zSbloccata, notte: () => dT, vedi: (t, c) => { camVolo = t ? { t: V3(...t), c: V3(...c) } : null; }, zGrazia: v => { if (v != null) zGrazia = v; return zGrazia; } } });
 // ---------- fine settimana 21 ----------
+// ---------- settimana 22: la diga (posto C scelto dall'utente 04/12/2026: «voglio C»; lezione: «Sì, la 1», finale della Lezione 30; «ok costruisci») ----------
+// Lago in alto, diga bianca ad arco, fiume nuovo, città sotto la diga, pali della luce fino alla centrale. Col temporale la diga si crepa: acqua bassa, galline
+// in barchetta; il bambino ripara trascinando il pezzo di filo. Non si rompe niente. ?diga la prova subito.
+const FRASI_N22 = { temporale: 'Arriva il temporale! Guarda la diga!', crac: 'Crac! La diga si è crepata e ha strappato il filo!', allaga: 'La città si allaga! Le galline vanno in barchetta.',
+  segui: 'Segui la freccia gialla fino alla centralina.', ancora: 'La città è ancora allagata! Segui la freccia gialla.', apri: 'La crepa ha strappato il filo! Trascina il pezzo nel buco.', trascina: 'Trascina il pezzo di filo nel buco.',
+  giusto: 'Evviva! Torna la corrente e la diga si chiude!', asciutta: 'La diga è chiusa e la città è asciutta!', ok: 'La diga sta bene: fa la corrente per la centrale.',
+  c_diga: 'Questa è la diga. Tiene l’acqua del lago.', c_centralina: 'La centralina della diga.', c_casa: 'Una casa della città sotto la diga.', c_buco: 'Qui manca un pezzo di filo.', c_pezzo: 'Il pezzo di filo che manca.',
+  c_dighina: 'La diga fa la corrente.', c_lampada: 'La lampadina della città.', c_filo: 'Il filo porta la corrente.', c_acqua: 'L’acqua del lago.', n_x: 'Chiudi' };
+const FRASI_C22 = { calma: ['Che bella la città sotto la diga!', 'La cascata fa un fresco bellissimo!', 'Abito proprio sotto la diga!', 'Hai visto quanta acqua lassù?'],
+  bagnati: ['Aiuto, mi si bagnano i calzini!', 'La mia ciabatta naviga da sola!', 'Faccio il bagno in mezzo alla strada!', 'Dov’è finita la mia barchetta?'], gallina: 'Coccodè! Che bella gita in barca!' };
+for (const v of [...Object.values(FRASI_N22), ...FRASI_C22.calma, ...FRASI_C22.bagnati, FRASI_C22.gallina]) FRASI_G16_TUTTE.add(v);
+const dgPROVA = /[?&]diga/.test(location.search);
+const D22 = Object.assign({ fatta: false, rotta: false }, (() => { try { return JSON.parse(localStorage.getItem('citta-s22')) || {}; } catch (e) { return {}; } })());
+Object.assign(D22, { aperta: false, va: false });
+const salva22 = () => { try { localStorage.setItem('citta-s22', JSON.stringify({ fatta: D22.fatta, rotta: D22.rotta })); } catch (e) {} };
+const DGX = wx(DG.i), DGZ = wx(DG.sj - .5), dgCentro = V3(DGX, 0, wx(70));
+const dgS = new THREE.Group(), dgG = new THREE.Group(); scene.add(dgS, dgG);   // dgS: le cose ferme (muro, case, pali), dgG: le cose che si muovono
+const dgDist22 = () => Math.hypot(omino.pos.x - DGX, omino.pos.z - wx(72));
+const posChiVecchio22 = posChi; posChi = function (chi) { if (!window.__posVoce && chi && chi.startsWith('cittadino') && dgDist22() < 45) return dgGente[+chi.slice(9)].g.position; return posChiVecchio22(chi); };
+// ----- il lago in alto -----
+const dgLago = new THREE.Group(); dgG.add(dgLago);
+{ const L = []; for (let i = 197; i <= 262; i++) for (let j = 30; j <= 63; j++) if (dgM(i, j) < 0) L.push([i, j]);
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x2f9fe0, roughness: .16, metalness: .15, transparent: true, opacity: .94 }), L.length), d = new THREE.Object3D();
+  L.forEach(([i, j], n) => { d.position.set(wx(i), 0, wx(j)); d.scale.set(1, .3, 1); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.computeBoundingSphere(); im.userData = { tipo: 'diga22' }; dgLago.add(im); dgLago.position.y = 7.1; }
+// ----- il muro ad arco -----
+const dgZ = dx => wx(dgArco(dx)), dgAng = dx => Math.atan2(dgZ(dx + .1) - dgZ(dx), .1);
+{ const t = new THREE.Group(), bianco = mt8(0xf7f5ee), grigio = mt8(0xd9d7ce), ferro = mt8(0x4a5560);
+  for (let k = 0; k < 30; k++) { const dx = -8.2 + (k + .5) * 16.4 / 30;
+    for (const [y, h, s, c] of [[1.5, 3, 2.4, grigio], [4.5, 3, 1.9, bianco], [7.3, 2.6, 1.45, bianco], [8.9, .6, 1.9, grigio]]) box8(t, .62, h, s, DGX + dx, y, dgZ(dx), c).rotation.y = -dgAng(dx);
+    if (k % 2 === 0) box8(t, .2, .7, .2, DGX + dx, 9.55, dgZ(dx) + .75, ferro); }
+  for (const [w, h, d, y, c] of [[3.5, 1.4, 3.2, .7, grigio], [2.7, 8, 2.6, 5, bianco], [3.7, .5, 3.4, 8.95, grigio]]) box8(t, w, h, d, DGX - 5.6, y, dgZ(-5.6) + .45, c);   // il pilastro che regge la centralina
+  for (const dx of [-3.2, 3.2]) for (const [w, h, z, c] of [[2.4, 1.3, .78, grigio], [1.9, .8, .86, mt8(0x1d3f57)]]) box8(t, w, h, .22, DGX + dx, 6.85, dgZ(dx) + z, c).rotation.y = -dgAng(dx);   // le bocche di scarico da cui esce l'acqua
+  nFondi(t, dgS); const u = dgS.children.at(-1); u.material.emissive.set(0x34332f); u.userData = { tipo: 'diga22' }; u.name = 'diga'; }
+// ----- le cascate: veli d'acqua che si aprono, gocce che corrono giù, spuma ai piedi -----
+const dgVelo = (op, c) => new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, emissive: 0x4a90b8, emissiveIntensity: .35 });
+const dgGettiSani = new THREE.Group(), dgGettiRotti = new THREE.Group(); dgG.add(dgGettiSani, dgGettiRotti); const dgGocce = [];
+const dgBolla = new THREE.SphereGeometry(1, 8, 6);
+function dgGetto(dove, dx, y0, lungo, largo, off = .9) { const z0 = dgZ(dx) + off, G = new THREE.Group(); G.position.set(DGX + dx, 0, z0); dove.add(G);
+  for (let s = 0; s < 3; s++) { const c = new THREE.QuadraticBezierCurve3(V3(0, y0, 0), V3(0, y0 - .15, lungo * .85 + s * .08), V3(0, .2, lungo + s * .18)), g = new THREE.PlaneGeometry(largo - s * .45, 1, 1, 18), pa = g.attributes.position;
+    for (let n = 0; n < pa.count; n++) { const u = .5 - pa.getY(n), p = c.getPoint(Math.min(1, Math.max(0, u))); pa.setXYZ(n, pa.getX(n) * (1 + u * .5), p.y, p.z + s * .08); } g.computeVertexNormals(); const m = new THREE.Mesh(g, dgVelo(.74 - s * .18, s ? 0xffffff : 0x8fd4ff)); m.raycast = () => {}; G.add(m); }
+  const curva = new THREE.QuadraticBezierCurve3(V3(0, y0, .12), V3(0, y0 - .15, lungo * .85 + .25), V3(0, .2, lungo + .35)), N = 46, im = new THREE.InstancedMesh(dgBolla, dgVelo(.62, 0xffffff), N); im.raycast = () => {}; im.frustumCulled = false; G.add(im);
+  dgGocce.push({ im, curva, largo, lungo, N, G, dove }); }
+dgGetto(dgGettiSani, -3.2, 6.7, 1.5, 1.6); dgGetto(dgGettiSani, 3.2, 6.7, 1.5, 1.6);
+dgGetto(dgGettiRotti, .35, 4.9, 2.9, 1.5, 1.4);   // rotta: l'acqua esce solo dal buco della crepa
+dgGettiRotti.visible = false;
+{ const d = new THREE.Object3D(), p = V3(0, 0, 0); let t = 0;
+  effetti.push(dt => { if (cam.position.distanceTo(dgCentro) > 130) return true; t += dt;
+    for (const q of dgGocce) { if (!q.dove.visible) continue; for (let k = 0; k < q.N; k++) { if (k < 28) { const u = (t * .75 + k / 28) % 1; q.curva.getPoint(u * u * .35 + u * .65, p); d.position.set(Math.sin(k * 7.3) * q.largo * .52 * (1 + u * .4), p.y, p.z + Math.sin(k * 3.1) * .12); d.scale.setScalar(.07 + (k % 3) * .035 + u * .06); }
+        else { const a = k * 2.4, u = (t * 1.6 + k * .37) % 1; d.position.set(Math.cos(a) * q.largo * (.3 + u * .35), .15 + Math.sin(u * Math.PI) * (.35 + (k % 4) * .16), q.lungo + .5 + Math.sin(a) * (.35 + u * .5)); d.scale.setScalar(.3 * (1 - u * .65) + (k % 3) * .05); }
+        d.updateMatrix(); q.im.setMatrixAt(k, d.matrix); } q.im.instanceMatrix.needsUpdate = true; }
+    return true; }); }
+// ----- la crepa -----
+const dgCrepa = new THREE.Group(); dgG.add(dgCrepa); dgCrepa.visible = false;
+{ const P = [[-.3, 9.2], [.8, 8.1], [-.55, 7.0], [.85, 5.9], [.3, 4.9], [-.6, 3.8], [.5, 2.8], [-.35, 1.7], [.1, .7]], W = [.12, .22, .26, .32, .42, .28, .22, .15, .05];
+  const davanti = y => y < 3 ? 1.2 : y < 6 ? .95 : y < 8.6 ? .73 : .95, scuro = new THREE.MeshBasicMaterial({ color: 0x37404a }), orlo = new THREE.MeshBasicMaterial({ color: 0x8f8b82 });
+  const forma = (punti, m, z) => { const sh = new THREE.Shape(); punti.forEach(([x, y], k) => k ? sh.lineTo(x, y) : sh.moveTo(x, y)); const q = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); q.position.z = z; q.userData = { tipo: 'diga22' }; return q; };
+  for (let k = 0; k + 1 < P.length; k++) { const [ax, ay] = P[k], [bx, by] = P[k + 1], mx = (ax + bx) / 2, my = (ay + by) / 2, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, g = new THREE.Group();
+    g.position.set(DGX + mx, my, dgZ(mx) + Math.max(davanti(ay), davanti(by)) + .07); dgCrepa.add(g);
+    const q = (extra) => { const wa = W[k] / 2 + extra, wb = W[k + 1] / 2 + extra, e = .12 + extra; return [[ax - mx - ux * e - uy * wa, ay - my - uy * e + ux * wa], [bx - mx + ux * e - uy * wb, by - my + uy * e + ux * wb], [bx - mx + ux * e + uy * wb, by - my + uy * e - ux * wb], [ax - mx - ux * e + uy * wa, ay - my - uy * e - ux * wa]]; };
+    g.add(forma(q(.09), orlo, 0), forma(q(0), scuro, .03));
+    if (k && k < 7) { const s = k % 2 ? 1 : -1, X = ax - mx, Y = ay - my, ramo = [[X, Y + .07], [X + s * .75, Y + .38], [X + s * .85, Y + .22], [X + s * 1.45, Y + .42], [X + s * .85, Y + .13], [X + s * .72, Y + .24], [X, Y - .09]]; g.add(forma(ramo, scuro, .02)); }   // le ramificazioni
+    if (k === 1 || k === 5) { const s = k === 1 ? -1 : 1; for (const [px, py, w, h] of [[.75, -.1, .5, .34], [1.15, -.42, .3, .26]]) { const q2 = [[s * px, py], [s * px + w, py], [s * px + w, py + h], [s * px, py + h]]; g.add(forma(q2, orlo, .005), forma(q2.map(([x, y]) => [x + .06, y - .05]), scuro, .015)); } }   // i pezzi di muro mancanti
+    if (k === 3) { const buco = [...Array(11)].map((_, n) => { const a = n / 11 * Math.PI * 2, r = n % 2 ? .45 : .72; return [bx - mx + Math.cos(a) * r, by - my + Math.sin(a) * r * .65]; }); g.add(forma(buco.map(([x, y]) => [(x - (bx - mx)) * 1.2 + bx - mx, (y - (by - my)) * 1.25 + by - my]), orlo, .01), forma(buco, scuro, .05)); } } }
+// ----- la centralina gialla in cima -----
+const dgCen = new THREE.Group(); dgCen.position.set(DGX - 5.6, 0, dgZ(-5.6)); dgG.add(dgCen); const dgSpia = new THREE.MeshBasicMaterial({ color: 0x4dff6a, toneMapped: false });
+{ const t = new THREE.Group(), U = { tipo: 'centralina22' }; box8(t, 2.2, .3, 2, 0, 11.35, 0, mt8(0x2c2c2c)); box8(t, .8, 1, .1, 0, 10.15, .9, mt8(0x2c2c2c));
+  const s = new THREE.Shape(); [[.15, 1], [-.5, -.05], [-.05, -.05], [-.25, -1], [.55, .2], [.08, .2], [.45, 1]].forEach(([x, y], k) => k ? s.lineTo(x, y) : s.moveTo(x, y)); nFondi(t, dgCen); dgCen.children.at(-1).userData = U;
+  const f = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: 0xffc300 })); f.scale.setScalar(.36); f.position.set(0, 10.15, .97); f.userData = U; dgCen.add(f);
+  { const g = new THREE.BoxGeometry(1.9, 2, 1.7), A = []; for (const f of [0xe8a800, 0xe8a800, 0xfff08a, 0xc98f00, 0xffd400, 0xe8a800]) { const c = new THREE.Color(f); for (let n = 0; n < 4; n++) A.push(c.r, c.g, c.b); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(A, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.position.y = 10.2; m.userData = { ...U }; dgCen.add(m); }   // giallo acceso, non si scurisce all'ombra
+  box8(dgCen, .6, .55, .6, 0, 11.77, 0, dgSpia, U); const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(3.4, 3.8, 3); presa.position.y = 10.6; presa.userData = { ...U }; dgCen.add(presa); }
+const DG_CS = 1.75; dgCen.scale.setScalar(DG_CS); dgCen.position.y = 9.2 * (1 - DG_CS); dgCen.position.z += .3;
+const dgAlone = sbuffo(.8, 0xffe45a, false); dgAlone.position.set(dgCen.position.x, 11.4, dgCen.position.z - .2); dgAlone.raycast = () => {}; dgAlone.visible = false; dgG.add(dgAlone);
+{ let t = 0; effetti.push(dt => { t += dt; dgAlone.visible = D22.rotta; if (D22.rotta) { const k = (1 + Math.sin(t * 4.5)) / 2; dgAlone.scale.setScalar(7.5 + k * 3.5); dgAlone.material.opacity = .6 + k * .35; } return true; }); }
+// ----- la città sotto la diga: dieci case tutte diverse con la porta sulla strada, il campanile, la fontana e il ponte -----
+const DG_CASE = [[-24, -6, 1, 4.4, 3.2, 4, 0xf2d9a6, 0xb5432f, 'falde', 0x6b4226], [-16.5, -7.5, 1, 3.6, 5, 3.6, 0x9fc7e8, 0x2f4d78, 'punta', 0x2f4d78], [-8.5, -5.5, 1, 5.2, 3.4, 3.8, 0xf4f1e8, 0x3f8f5b, 'piatto', 0x3f8f5b],
+  [8.5, -8, 1, 3.2, 8, 3.2, 0xe8e1d3, 0x8e3b52, 'torre', 0x5a3a22], [16.5, -5.5, 1, 4.6, 3, 4.2, 0xf0a9a0, 0x6a4a8c, 'falde', 0x6a4a8c], [25, -7, 1, 3.8, 4.4, 3.8, 0xffe08a, 0xc5662a, 'punta', 0x8a4a20],
+  [-22, 6, -1, 5.4, 4.6, 4, 0xc98b62, 0x4a5560, 'piatto', 0x2c2c2c], [-10, 7.5, -1, 4, 3, 3.8, 0xbfe3b4, 0x8e4433, 'falde', 0x5a3a22], [8, 5.5, -1, 4.2, 3.8, 4, 0xd9c2ee, 0x3b6e8f, 'punta', 0x3b6e8f], [22.5, 7.5, -1, 6, 3.2, 4.2, 0xffffff, 0xd8382f, 'falde', 0x8a2f28]];
+const dgPiede = (cx, cj, w, d, h) => { for (let i = Math.ceil(cx - w / 2 - .35); i <= Math.floor(cx + w / 2 + .35); i++) for (let j = Math.ceil(cj - d / 2 - .35); j <= Math.floor(cj + d / 2 + .35); j++) for (let y = 0; y < h; y++) occCitta.add(`${i},${j},${y}`); };
+{ const t = new THREE.Group();
+  for (const [dx, dj, f, w, h, d, muro, tetto, tipo, porta] of DG_CASE) { const g = new THREE.Group(); g.position.set(DGX + dx, 0, wx(DG.sj + dj)); g.rotation.y = (f > 0 ? 0 : Math.PI) + [.12, -.08, .04, 0, -.14, .1, -.1, .13, -.05, .08][t.children.length % 10]; t.add(g);
+    box8(g, w, h, d, 0, h / 2, 0, mt8(muro)); box8(g, w + .2, .3, d + .2, 0, .15, 0, mt8(0x8a8f95)); box8(g, 1.1, 1.8, .14, tipo === 'torre' ? 0 : -w * .18, .9, d / 2 + .05, mt8(porta)); box8(g, .14, .14, .12, (tipo === 'torre' ? 0 : -w * .18) + .32, .9, d / 2 + .13, mt8(0xffd23a));
+    for (let y = 1.7; y < h - .3; y += 1.7) for (const x of [-w * .3, w * .27]) { if (y < 2 && x < 0) continue; box8(g, .85, .85, .1, x, y, d / 2 + .06, mt8(0x9fd8ff)); box8(g, 1.05, .14, .18, x, y - .5, d / 2 + .08, mt8(0xffffff)); }
+    for (const sx of [-1, 1]) box8(g, .1, .8, .8, sx * (w / 2 + .03), 1.6, 0, mt8(0x9fd8ff));
+    for (let y = 1.7; y < h - .3; y += 1.7) for (const x of [-w * .26, w * .26]) { box8(g, .75, .8, .1, x, y, -d / 2 - .06, mt8(0x9fd8ff)); box8(g, .95, .14, .18, x, y - .47, -d / 2 - .08, mt8(0xffffff)); }   // anche il retro ha le finestre
+    if (tipo === 'falde') { for (const s of [1, -1]) box8(g, w + .7, .32, d * .74, 0, h + d * .22, s * d * .27, mt8(tetto)).rotation.x = s * .68; for (let k = 0; k < 3; k++) for (const sx of [-1, 1]) box8(g, .2, d * .16, d * (.72 - k * .24), sx * (w / 2 - .12), h + d * (.07 + k * .15), 0, mt8(muro)); box8(g, .55, 1.3, .55, w * .28, h + d * .34, -d * .15, mt8(0x8d5a48)); }
+    else if (tipo === 'punta' || tipo === 'torre') { const alto = tipo === 'torre' ? 3.4 : 2.1, c = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .8, alto, 4), mt8(tetto)); c.rotation.y = Math.PI / 4; c.position.y = h + alto / 2; g.add(c);
+      if (tipo === 'torre') { const q = new THREE.Mesh(new THREE.CircleGeometry(.75, 20), mt8(0xffffff)); q.position.set(0, h - 1.2, d / 2 + .12); g.add(q); box8(g, .1, .55, .06, 0, h - .95, d / 2 + .16, mt8(0x2c2c2c)); box8(g, .4, .1, .06, .18, h - 1.2, d / 2 + .16, mt8(0x2c2c2c)); } }
+    else { box8(g, w + .35, .3, d + .35, 0, h + .15, 0, mt8(tetto)); for (const s of [-1, 1]) { box8(g, w + .35, .45, .22, 0, h + .5, s * (d / 2 + .06), mt8(tetto)); box8(g, .22, .45, d, s * (w / 2 + .06), h + .5, 0, mt8(tetto)); } box8(g, 1.2, 1, 1.2, w * .18, h + .8, -d * .1, mt8(0x9a6a3a)); }
+    if (tipo !== 'torre') box8(g, w * .62, .18, 1, -w * .18, 2.15, d / 2 + .5, mt8(tetto));
+    dgPiede(DG.i + dx, DG.sj + dj, w, d, Math.ceil(h) + 1); }
+  // la fontana
+  { const x = DGX + 15, z = wx(DG.sj + 6.5); box8(t, 3, .5, 3, x, .25, z, mt8(0xd9d7ce)); box8(t, 2.4, .12, 2.4, x, .52, z, mt8(0x58aad8)); box8(t, .5, 1.4, .5, x, .9, z, mt8(0xd9d7ce)); box8(t, 1, .2, 1, x, 1.65, z, mt8(0xd9d7ce)); box8(t, .7, .12, .7, x, 1.8, z, mt8(0x58aad8)); dgPiede(DG.i + 15, DG.sj + 6.5, 3, 3, 2); }
+  for (const [bx, bj] of [[11.6, 6.5], [18.4, 6.5]]) { const x = DGX + bx, z = wx(DG.sj + bj); box8(t, .5, .14, 1.8, x, .5, z, mt8(0x9a6a3a)); box8(t, .12, .6, 1.8, x + (bx < 15 ? -.25 : .25), .85, z, mt8(0x9a6a3a)); for (const s of [-.7, .7]) box8(t, .4, .45, .14, x, .22, z + s, mt8(0x2c2c2c)); dgPiede(DG.i + bx, DG.sj + bj, .6, 1.8, 1); }   // le panchine accanto alla fontana
+  for (let k = 0; k < 22; k++) { const x = DGX + 15 + Math.cos(k / 22 * 6.283) * 2.3, z = wx(DG.sj + 6.5) + Math.sin(k / 22 * 6.283) * 2.3; if (Math.abs(x - DGX - 15) < 2.1) box8(t, .2, .35, .2, x, .18, z, mt8([0xff5a7a, 0xffd23a, 0xb070ff][k % 3])); }
+  box8(t, 5, .08, 6, wx(262), .05, wx(DG.sj - .5), mt8(0xcfd3d8)); for (let a = 0; a < 5; a++) for (let b = a % 2; b < 6; b += 2) box8(t, .96, .1, .96, wx(260 + a), .06, wx(DG.sj - 3 + b), mt8(0xaeb4bc));
+  // la piazzetta in fondo alla strada: palco col tetto rosso, bandiera e panchina
+  { const x = wx(262), z = wx(DG.sj - 2.2); box8(t, 3, .3, 1.8, x, .15, z, mt8(0xd9d7ce)); for (const a of [-1.3, 1.3]) for (const b of [-.7, .7]) box8(t, .18, 2.2, .18, x + a, 1.4, z + b, mt8(0xffffff)); box8(t, 3.4, .35, 2.2, x, 2.65, z, mt8(0xd8382f)); box8(t, 2, .35, 1.3, x, 3, z, mt8(0xffc300)); box8(t, .14, 1.4, .14, x, 3.8, z, mt8(0x2c2c2c)); box8(t, .9, .5, .08, x + .5, 4.25, z, mt8(0x3b8fe0)); dgPiede(262, DG.sj - 2.2, 3, 1.8, 3);
+    const px = wx(264), pz = wx(DG.sj + .8); box8(t, .5, .14, 1.8, px, .5, pz, mt8(0x9a6a3a)); box8(t, .12, .6, 1.8, px + .25, .85, pz, mt8(0x9a6a3a)); dgPiede(264, DG.sj + .8, .6, 1.8, 1); }
+  // il ponte di legno con le sponde
+  { let a = 999, b = -999; for (let i = 220; i <= 244; i++) if (dgPonte(i, DG.sj)  || dgPonte(i, DG.sj - 1)) { a = Math.min(a, i); b = Math.max(b, i); }
+    if (a <= b) for (const j of [DG.sj - 1.56, DG.sj + .56]) { box8(t, b - a + 1.6, .14, .16, wx((a + b) / 2), .72, wx(j), mt8(0x7b5230)); for (let i = a - .6; i <= b + .7; i += (b - a + 1.2) / 3) box8(t, .22, .8, .22, wx(i), .4, wx(j), mt8(0x7b5230)); } }
+  nFondi(t, dgS); const u = dgS.children.at(-1); u.userData = { tipo: 'casa22' }; u.name = 'citta-diga'; u.receiveShadow = true; }
+{ const N = 40, im = new THREE.InstancedMesh(dgBolla, dgVelo(.8, 0xdff4ff), N), d = new THREE.Object3D(); im.raycast = () => {}; im.frustumCulled = false; dgG.add(im); let t = 0;   // lo zampillo della fontana
+  effetti.push(dt => { im.visible = !D22.rotta && cam.position.distanceTo(dgCentro) < 90; if (!im.visible) return true; t += dt;
+    for (let k = 0; k < N; k++) { const u = (t * .8 + k / N * 3.7) % 1, a = k * 2.4, r = k < 12 ? 0 : u * 1.05; d.position.set(DGX + 15 + Math.cos(a) * r, k < 12 ? 1.9 + u * 1.5 : 1.9 + Math.sin(u * Math.PI) * 1.1 - u * 1.3, wx(DG.sj + 6.5) + Math.sin(a) * r); d.scale.setScalar(k < 12 ? .17 * (1 - u * .5) : .11); d.updateMatrix(); im.setMatrixAt(k, d.matrix); }
+    im.instanceMatrix.needsUpdate = true; return true; }); }
+// ----- i pali della luce: dalla diga alla centrale -----
+const dgFilo = [];
+{ const giro = [[222, 69], [213, 69], [206, 69], [202, 62], [202, 51], [202, 40], [202, 29], [202, 20], [202, 11], [188, 11], [176, 11], [164, 11], [152, 11], [140, 11], [128, 11], [116, 11], [104, 11], [91, 11], [91, -2], [91, -14], [91, -26], [78, -26], [65, -26], [52, -26], [39, -26]];
+  const t = new THREE.Group(), legno = mt8(0x6b4a2a), scuro = mt8(0x2c2c2c), cime = [V3(DGX - 6.4, 9.4, dgZ(-6.4) + 1)];
+  const dgFiliG = [];
+  for (const [i0, j0] of giro) { let q = null; for (const [a, b] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [0, -2], [0, 2], [-2, 0], [2, 0], [-2, -2], [2, 2]]) if (cammina(i0 + a, j0 + b) && !stagno(i0 + a, j0 + b) && !dgStrada(i0 + a, j0 + b)) { q = [i0 + a, j0 + b]; break; }
+    if (!q) continue; const x = wx(q[0]), z = wx(q[1]); box8(t, .26, 4.6, .26, x, 2.3, z, legno); box8(t, 1, .16, .16, x, 4.45, z, legno); box8(t, .16, .24, .16, x, 4.68, z, scuro); occCitta.add(`${q[0]},${q[1]},0`); occCitta.add(`${q[0]},${q[1]},1`); cime.push(V3(x, 4.75, z)); }
+  cime.push(V3(CEX - 1, 4.4, CEZ + 1));
+  for (let k = 0; k + 1 < cime.length; k++) { const a = cime[k], b = cime[k + 1], m = a.clone().lerp(b, .5); m.y -= .8; const c = new THREE.QuadraticBezierCurve3(a, m, b); dgFilo.push(c); dgFiliG.push(new THREE.TubeGeometry(c, 8, .05, 4)); }
+  nFondi(t, dgS); const u = dgS.children.at(-1); u.name = 'pali-diga'; u.raycast = () => {}; u.castShadow = false;
+  const f = new THREE.Mesh(mergeGeometries(dgFiliG), new THREE.MeshBasicMaterial({ color: 0x2c2c2c })); f.name = 'fili-diga'; f.raycast = () => {}; f.userData.senzaOmbra = true; scene.add(f); }   // i fili non fanno ombra sul prato
+aggiornaLibero();
+const dgCorrente = new THREE.InstancedMesh(new THREE.BoxGeometry(.3, .3, .3), new THREE.MeshBasicMaterial({ color: 0xffd23a, toneMapped: false }), dgFilo.length * 2); dgCorrente.raycast = () => {}; dgCorrente.frustumCulled = false; dgG.add(dgCorrente);
+{ const d = new THREE.Object3D(); let t = 0; effetti.push(dt => { t += dt; dgCorrente.visible = !D22.rotta && cam.position.distanceTo(controls.target) < 110; if (!dgCorrente.visible) return true;
+  for (let k = 0; k < dgFilo.length * 2; k++) { dgFilo[k >> 1].getPoint((t * .55 + (k % 2) * .5) % 1, d.position); d.updateMatrix(); dgCorrente.setMatrixAt(k, d.matrix); } dgCorrente.instanceMatrix.needsUpdate = true; return true; }); }
+// ----- la gente della città -----
+const dgGente = [[-18, 2.5, 'female-a'], [-4.5, -3, 'male-c'], [6, 2.5, 'female-d'], [19, -2.5, 'male-f']].map(([dx, dj, m], k) => { const p = personaggio(m, Math.round(DG.i + dx), Math.round(DG.sj + dj), dj > 0 ? Math.PI * .8 : .2, { tipo: 'cittadino22', c: k });
+  p.i = Math.round(DG.i + dx); p.j = Math.round(DG.sj + dj); occCitta.add(`${p.i},${p.j},0`); return p; });
+aggiornaLibero();
+// ----- l'allagamento: acqua bassa e azzurra, galline in barchetta -----
+const dgAcqua = (() => { const sh = new THREE.Shape(); for (let n = 0; n <= 60; n++) { const a = n / 60 * Math.PI * 2, r = 1 + .12 * Math.sin(a * 5) + .07 * Math.sin(a * 11), x = Math.cos(a) * 31 * r, y = Math.sin(a) * 14.5 * r; n ? sh.lineTo(x, y) : sh.moveTo(x, y); }
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#1488e0'; x.fillRect(0, 0, 256, 256); x.lineCap = 'round';
+  for (let k = 0; k < 26; k++) { const px = (k * 97) % 230 + 10, py = (k * 61) % 236 + 10, w = 12 + k % 4 * 6; x.strokeStyle = k % 3 ? '#6fd0ff' : '#ffffff'; x.lineWidth = k % 3 ? 5 : 3; x.beginPath(); x.moveTo(px - w, py); x.quadraticCurveTo(px - w / 2, py - 8, px, py); x.quadraticCurveTo(px + w / 2, py + 8, px + w, py); x.stroke(); }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(.085, .085);
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: .84, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(DGX, -.3, DGZ); m.raycast = () => {}; m.visible = false; dgG.add(m);
+  // la schiuma bianca sul bordo dell'acqua e attorno alle case
+  const bordo = new THREE.Shape(sh.getPoints()); bordo.holes.push(new THREE.Path(sh.getPoints().map(p => p.clone().multiplyScalar(.962)))); const schiuma = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false, toneMapped: false });
+  const b = new THREE.Mesh(new THREE.ShapeGeometry(bordo), schiuma); b.position.z = .02; b.raycast = () => {}; m.add(b);
+  const R = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), schiuma, DG_CASE.length * 4), d = new THREE.Object3D(); let n = 0;
+  for (const [dx, dj, f, w, h, prof] of DG_CASE) for (const [ox, oy, sw, sh2] of [[0, prof / 2 + .25, w + .9, .35], [0, -prof / 2 - .25, w + .9, .35], [w / 2 + .25, 0, .35, prof + .2], [-w / 2 - .25, 0, .35, prof + .2]]) { d.position.set(dx + ox, -(wx(DG.sj + dj) - DGZ) + oy, .03); d.scale.set(sw, sh2, 1); d.updateMatrix(); R.setMatrixAt(n++, d.matrix); }
+  R.raycast = () => {}; R.frustumCulled = false; m.add(R);
+  effetti.push(dt => { if (m.visible) { tx.offset.x = (tx.offset.x + dt * .022) % 1; tx.offset.y = (tx.offset.y + dt * .012) % 1; schiuma.opacity = .72 + Math.sin(performance.now() / 380) * .2; } return true; }); return m; })();
+const dgOnde = []; for (let k = 0; k < 10; k++) { const o = new THREE.Mesh(new THREE.RingGeometry(.8, .95, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.raycast = () => {}; o.visible = false; dgG.add(o); dgOnde.push(o); }
+const dgGalline = [[-13, 1.5, .3], [3.5, 4, 2.6], [5, -1.5, -.5], [12, 2, 1.2], [-20, 3, -2], [20, 1, .8]].map(([dx, dj, ry], k) => { const g = new THREE.Group(); g.position.set(DGX + dx, .8, wx(DG.sj + dj)); g.rotation.y = ry; g.scale.setScalar(1.45); g.visible = false; dgG.add(g);
+  const t = new THREE.Group(); box8(t, 1.7, .35, 1.05, 0, .1, 0, mt8(0x9a6a3a)); for (const s of [-.55, .55]) box8(t, 1.85, .35, .16, 0, .35, s, mt8(0x7b5230));
+  box8(t, .62, .55, .5, 0, .62, 0, mt8(0xffffff)); box8(t, .34, .4, .34, .35, 1.02, 0, mt8(0xffffff)); box8(t, .18, .12, .16, .6, 1, 0, mt8(0xffa21a)); box8(t, .16, .18, .12, .34, 1.3, 0, mt8(0xe23b3b)); for (const s of [-.18, .18]) box8(t, .06, .08, .06, .54, 1.12, s, mt8(0x222222)); box8(t, .24, .34, .3, -.38, .82, 0, mt8(0xffffff));
+  nFondi(t, g); const u = g.children.at(-1); u.userData = { tipo: 'gallina22', n: k }; const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(1.9, 1.5, 1.4); presa.position.y = .6; presa.userData = { ...u.userData }; g.add(presa);
+  return { g, dx, dj, ry, salto: 0 }; });
+{ let t = 0, mus = 0; effetti.push(dt => { t += dt; const bagnato = dgAcqua.visible, vicino = dgDist22() < 60;
+  dgSpia.color.setHex(D22.rotta ? (Math.floor(t * 3) % 2 ? 0xff3b30 : 0x5a1410) : 0x4dff6a);
+  dgGalline.forEach((q, k) => { if (!q.g.visible) return; if (q.salto > 0) q.salto -= dt; q.g.position.y = dgAcqua.position.y + .02 + Math.sin(t * 2.2 + k * 1.7) * .07 + (q.salto > 0 ? Math.sin(q.salto / .7 * Math.PI) * 1.1 : 0);
+    q.g.position.x = DGX + q.dx + Math.sin(t * .35 + k) * 1.1; q.g.rotation.y = q.ry + Math.sin(t * .6 + k * 2) * .5; q.g.rotation.z = Math.sin(t * 1.9 + k) * .06; });
+  dgOnde.forEach((o, k) => { o.visible = bagnato && dgAcqua.position.y > .2 && vicino; if (!o.visible) return; const u = (t * .45 + k * .37) % 1, g = dgGalline[k % 6]; o.position.set(k < 6 ? g.g.position.x : DGX - 14 + (k - 6) * 9, dgAcqua.position.y + .02, k < 6 ? g.g.position.z : DGZ + (k % 2 ? 3 : -2)); o.scale.setScalar(.8 + u * 1.9); o.material.opacity = .55 * (1 - u); });
+  if (bagnato && vicino && dgDist22() < 45 && !D22.aperta) { mus -= dt; if (mus <= 0) { mus = 3.2; [523, 659, 784, 659, 880, 784, 1047].forEach((f, k) => tono(f, f, .13, 'triangle', .07, k * .17)); } }   // la musica allegra dell'allagamento
+  return true; }); }
+// lo stato della diga: 0 sana, 1 rotta
+function dgStato(r) { dgLago.position.y = r ? 4.6 : 7.1; dgGettiSani.visible = !r; dgGettiRotti.visible = r; dgCrepa.visible = r; dgCrepa.children.forEach(m => m.visible = true); dgAcqua.visible = r; dgAcqua.position.y = r ? .75 : -.3; dgGalline.forEach(q => { q.g.visible = r; q.g.scale.setScalar(1.45); }); }
+dgStato(D22.rotta); dgGente.forEach(p => p.pronto.then(() => p.anima(D22.rotta ? 'emote-no' : 'idle')));
+vistaDallAlto('diga', () => [dgS], () => dgCentro, 100);
+// ----- la freccia gialla verso la centralina -----
+const DG_PIEDE = [227, 69], DG_ARRIVO = [229, 74], DG_SU = 17.4;   // la freccia sta sulla centralina; l'anello resta sotto terra (sembrava il posto da cliccare)
+let dgFrec = false;
+const dgFrecciaDom = freccia8.cloneNode(true); dgFrecciaDom.id = 'freccia22'; document.body.appendChild(dgFrecciaDom);
+const dgLibera = () => sceltaEl.style.display === 'none' && !MU.aperta && !MU.inCorso && tut < 0 && !Z21.aperta && !Z21.pan && !N20.aperta && !N19.aperta && !N18.aperta && !B17.aperta && !B17.va && !STR.aperta && !LR.dentro && !GR.dentro && !MNL.aperta && !piazzando && !D22.va;
+function dgPunta() { invC = true; mettiAnello(DG_PIEDE[0], DG_PIEDE[1]); invito.position.set(dgCen.position.x, -3, dgCen.position.z); manina.userData.obj = null; manina.position.set(dgCen.position.x, DG_SU - 3, dgCen.position.z); manina.userData.su = DG_SU; invito.visible = manina.visible = true; dgFrec = true; }
+effetti.push(() => { const voglio = D22.rotta && !D22.aperta && dgLibera();
+  if (voglio && (!invito.visible || (dgDist22() < 45 && manina.userData.su !== DG_SU))) dgPunta();
+  if (!D22.rotta && dgFrec) { dgFrec = false; invito.visible = manina.visible = false; }
+  let vis = voglio && invito.visible && manina.userData.su === DG_SU;
+  // la barra dei blocchi sparisce durante la missione; se la freccia finisse sul fumetto, il fumetto scende
+  const missione = D22.rotta && dgDist22() < 75; if (missione && !document.body.classList.contains('d22m') && strumento !== 'cammina') scegli('cammina'); document.body.classList.toggle('d22m', missione);
+  let giu = false; if (vis && fumetto.style.display !== 'none') { const q = manina.position.clone().project(cam), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight, f = fumetto.getBoundingClientRect(); giu = q.z < 1 && y > 40 && y - 85 < (fumetto.style.top ? 70 + f.height : f.bottom) && Math.abs(x - innerWidth / 2) < f.width / 2 + 30; }
+  fumetto.style.top = giu ? (innerHeight - 90) + 'px' : '';
+  if (vis) { const v = manina.position.clone().project(cam); let x = v.x, y = v.y; if (v.z > 1) { x = -x; y = -y; } vis = v.z > 1 || Math.abs(x) > .95 || Math.abs(y) > .9; if (vis) { const k = Math.max(Math.abs(x) / (x < 0 ? .72 : .7), y > 0 ? y / .48 : -y / .62) || 1; x /= k; y /= k; dgFrecciaDom.style.left = ((x + 1) / 2 * innerWidth) + 'px'; dgFrecciaDom.style.top = ((1 - y) / 2 * innerHeight) + 'px'; dgFrecciaDom.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(-y * innerHeight, x * innerWidth)}rad)`; } }
+  dgFrecciaDom.style.display = vis ? 'block' : 'none'; return true; });
+// ----- il temporale, la crepa e l'allagamento -----
+const dgScena = si => { document.body.classList.toggle('d22', si); MU.inCorso = si; D22.va = si; zainoEl.style.display = si ? 'none' : ''; if (si) { invito.visible = manina.visible = false; fumetto.style.display = 'none'; omino.percorso = []; omino.dopo = null; anima('idle'); } };
+const dgDice = (k, ms = 3600) => dilloVoce(FRASI_N22[k], ms, 'narratore');
+const dgPorta = () => { omino.percorso = []; omino.pos.set(wx(DG_ARRIVO[0]), 0, wx(DG_ARRIVO[1])); ultimoPasso.copy(omino.pos); controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.copy(controls.target).add(V3(0, 20, 24)); omino.giro = omino.giroVoluto = Math.PI; };
+// dopo il temporale la vista tiene insieme omino, città e centralina, finché il bambino non cammina o usa la rotella
+function dgGuarda() { const q = { t: V3(DGX - 4, 8.5, wx(66)), c: V3(DGX - 4, 28, wx(66) + 34) }; camVolo = q; effetti.push(() => { if (camVolo !== q) return false; if (!omino.percorso.length) return true; camVolo = null; riallinea = .8; return false; }); }
+const dgVistaDiga = () => { camVolo = { t: V3(DGX, 4.5, wx(63)), c: V3(DGX - 8, 19, wx(63) + 36) }; };
+const dgVistaPremio = () => { camVolo = { t: V3(DGX, 3, wx(70)), c: V3(DGX - 5, 24, wx(70) + 35) }; };
+const dgVistaCitta = () => { camVolo = { t: V3(DGX, 1, wx(80)), c: V3(DGX + 7, 33, wx(80) + 40) }; };
+const dgCrac = () => { tono(900, 80, .22, 'sawtooth', .22); suona('sfx_bump', .6, .6); };
+const dgCoccode = k => { tono(760, 520, .09, 'square', .1, k * .02); tono(900, 640, .09, 'square', .1, .13); tono(1100, 500, .18, 'square', .1, .27); };
+async function dgRompi() { if (D22.rotta || D22.va || !dgLibera()) return; dgScena(true); dgGia = true; window.gioco.registro.push('diga-temporale');
+  dgVistaDiga(); const cielo = ceCielo(0x2f3850, 1.5); const nubi = []; for (let k = 0; k < 20; k++) { const n = sbuffo(.9, k % 3 ? 0x4a5164 : 0x39404f); n.scale.set(13, 7, 1); n.position.set(DGX - 26 + (k * 8.3) % 52, 21 + (k % 3) * 1.4, wx(42) + (k % 5) * 6); n.raycast = () => {}; scene.add(n); nubi.push(n); }
+  dgDice('temporale', 3200); await cielo.buio(1.5); const basta = cePioggia(DGX, wx(66)); const basta2 = cePioggia(DGX, wx(84)); await pausa(1);
+  for (const d of [.18, .1, .3]) { luce.intensity = 4.5; tono(90, 40, 1, 'sawtooth', .25); await pausa(d); luce.intensity = cielo.li(); await pausa(.2); } await pausa(.9);
+  D22.rotta = true; salva22(); dgCrepa.visible = true; dgCrepa.children.forEach(m => m.visible = false); dgDice('crac', 3000); window.gioco.registro.push('diga-rotta');
+  for (const m of dgCrepa.children) { m.visible = true; dgCrac(); pezzi(m.position.x, m.position.y, m.position.z + .4, 4, 0xd9d7ce, 2.5); await pausa(.16); }
+  for (let k = 0; k < 3; k++) { pezzi(dgCen.position.x, 12.5, dgCen.position.z + 1.8, 14, 0xffe23a, 4); tono(1400 - k * 250, 90, .18, 'sawtooth', .16); await pausa(.22); }   // le scintille: la crepa strappa il filo della centralina
+  dgGettiSani.visible = false; dgGettiRotti.visible = true; pezzi(DGX, 6, dgZ(0) + 1.6, 26, 0x8fd4ff, 5); suona('sfx_bump', .7, .45); await anim(2.6, u => dgLago.position.y = 7.1 - 2.5 * u);
+  dgVistaCitta(); dgDice('allaga', 4600); dgAcqua.visible = true; dgGente.forEach(p => p.anima('emote-no')); await anim(5, u => dgAcqua.position.y = -.3 + 1.05 * u);
+  for (let k = 0; k < dgGalline.length; k++) { const q = dgGalline[k]; q.g.visible = true; q.salto = .7; anim(.4, u => q.g.scale.setScalar(1.45 * (.3 + .7 * u))); dgCoccode(k); await pausa(.3); }
+  await pausa(1); dilloVoce(FRASI_C22.bagnati[1], 2800, 'cittadino1'); await pausa(2.8);
+  basta(); basta2(); nubi.forEach(n => anim(1.4, u => n.material.opacity = .9 * (1 - u))); await cielo.chiaro(1.4); nubi.forEach(n => { scene.remove(n); n.material.dispose(); });
+  dgPorta(); riallinea = 0; dgScena(false); dgGuarda(); dgDice('segui', 4200); dgPunta(); window.gioco.registro.push('diga-rotta-fine'); }
+// ----- il filo da trascinare -----
+const dgP = document.createElement('div'); dgP.id = 'dgP'; document.body.appendChild(dgP);
+{ const base = [...document.querySelectorAll('style')].find(s => s.textContent.includes('#c19P{position')); const st = document.createElement('style'); st.textContent = (base ? base.textContent : '').replace(/#c19P/g, '#dgP')
+  + `body.d22 .frecciaDom,body.d22 .freccia8,body.d22 #freccia21,body.d22 #freccia22{display:none!important}
+  #dgP .x{position:absolute!important;right:-66px!important;top:-4px!important;left:auto!important;margin:0!important}#dgP{overflow:visible!important}
+  body.d22m #zaino{display:none!important}
+  #dgBuco{width:86px;height:86px;border:5px dashed #2C2C2C;border-radius:12px;box-sizing:border-box;background:#fff3c4;display:flex;align-items:center;justify-content:center;animation:dgLuce 1.1s ease-in-out infinite}
+  #dgPezzo{width:86px;height:86px;border:6px solid #FFC300;border-radius:14px;box-sizing:border-box;background:#fff;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;animation:dgLampo .8s ease-in-out infinite}
+  #dgPezzo svg,#dgVola svg,#dgBuco svg{pointer-events:none}
+  #dgVola{position:fixed;z-index:40;width:86px;height:86px;border:6px solid #FFC300;border-radius:14px;box-sizing:border-box;background:#fff;display:none;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 14px 22px rgba(0,0,0,.35)}
+  #dgMano{position:fixed;z-index:41;font:58px 'Segoe UI Emoji',sans-serif;pointer-events:none;display:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
+  @keyframes dgLampo{0%,100%{box-shadow:0 0 0 3px rgba(255,195,0,.3);transform:scale(1)}50%{box-shadow:0 0 0 14px rgba(255,195,0,.55);transform:scale(1.07)}}
+  @keyframes dgLuce{0%,100%{background:#fff3c4}50%{background:#ffe27a}}`; document.head.appendChild(st); }
+const dgVola = document.createElement('div'); dgVola.id = 'dgVola'; const dgMano = document.createElement('div'); dgMano.id = 'dgMano'; dgMano.textContent = '👆'; document.body.append(dgVola, dgMano);
+const dgIco = { diga: '<svg viewBox="0 0 60 60" width="78" height="78"><path d="M3 8q7-5 14 0t13 0t14 0t13 0v18H3z" fill="#2f9fe0" stroke="#2C2C2C" stroke-width="2.5"/><path d="M5 22q25 12 50 0l-6 32H11z" fill="#f7f5ee" stroke="#2C2C2C" stroke-width="3" stroke-linejoin="round"/><path d="M22 34v20M38 34v20" stroke="#2f9fe0" stroke-width="7"/><path d="M2 55q7-5 14 0t14 0t14 0t14 0" fill="none" stroke="#2f9fe0" stroke-width="5" stroke-linecap="round"/></svg>' };
+const dgLampada = on => `<svg viewBox="0 0 60 70" width="76" height="88">${on ? '<g stroke="#ffb000" stroke-width="4.5" stroke-linecap="round"><path d="M30 2v6M8 11l5 5M52 11l-5 5M2 32h7M58 32h-7"/></g>' : ''}<path d="M30 13c-11 0-18 8-18 18 0 8 8 12 9 20h18c1-8 9-12 9-20 0-10-7-18-18-18z" fill="${on ? '#ffd23a' : '#d5d9df'}" stroke="#2C2C2C" stroke-width="3"/><path d="M24 50l-3-18 6 5 3-5 3 5 6-5-3 18" fill="none" stroke="${on ? '#c05a00' : '#7a7e86'}" stroke-width="2.5" stroke-linejoin="round"/><path d="M21 52h18v6H21zM23 58h14v5H23zM27 63h6v4h-6z" fill="#6a7078" stroke="#2C2C2C" stroke-width="2"/></svg>`;
+const dgDisegna = ok => { const col = ok ? '#ffb000' : '#c97a00', dopo = ok ? '#ffb000' : '#9aa0a8';
+  dgP.innerHTML = `<div class="fila reg" style="gap:0;align-items:center;justify-content:center"><div data-n="c_dighina">${dgIco.diga}</div><div data-n="c_filo">${ceTubo('LR', 66, col)}</div><div id="dgBuco" data-n="c_buco">${ok ? ceTubo('LR', 66, col) : ''}</div><div data-n="c_filo">${ceTubo('LR', 66, dopo)}</div><div data-n="c_lampada">${dgLampada(ok)}</div></div>`
+    + `<div class="fila" style="justify-content:center;padding-top:14px;min-height:100px">${ok ? '' : `<div id="dgPezzo" data-n="c_pezzo">${ceTubo('LR', 66)}</div>`}</div><button class="x" data-n="n_x">${muSv}</button>`; etEl.style.display = 'none'; };
+let dgTira = false;
+{ let t = 0; effetti.push(dt => { const pz = D22.aperta && !dgTira && !D22.va && document.getElementById('dgPezzo'); dgMano.style.display = pz ? 'block' : 'none'; if (!pz) { t = 0; return true; } t += dt;   // la mano che mostra il gesto
+  const a = pz.getBoundingClientRect(), b = document.getElementById('dgBuco').getBoundingClientRect(), u = Math.min(1, Math.max(0, (t % 2.2 - .35) / 1.3)), k = u * u * (3 - 2 * u);
+  dgMano.style.left = (a.left + a.width / 2 + (b.left - a.left) * k - 18) + 'px'; dgMano.style.top = (a.top + a.height / 2 + (b.top - a.top) * k - 4) + 'px'; return true; }); }
+function dgApri() { if (D22.aperta || !D22.rotta || !dgLibera()) return; D22.aperta = true; MU.aperta = true; document.body.classList.add('d22'); invito.visible = manina.visible = false; zainoEl.style.display = 'none'; omino.percorso = []; anima('idle'); dgVistaDiga();
+  dgDisegna(false); dgP.style.display = 'flex'; dgDice('apri', 4500); window.gioco.registro.push('diga-apri'); }
+function dgChiudi() { if (!D22.aperta || D22.va) return; D22.aperta = false; MU.aperta = false; dgTira = false; dgVola.style.display = 'none'; document.body.classList.remove('d22'); dgP.style.display = 'none'; etEl.style.display = 'none'; zainoEl.style.display = ''; camVolo = null; riallinea = .8; }
+const dgMuovi = (x, y) => { dgVola.style.left = (x - 43) + 'px'; dgVola.style.top = (y - 43) + 'px'; };
+dgP.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); if (e.button) return; if (e.target.closest('.x')) return dgChiudi(); const pz = e.target.closest('#dgPezzo'); if (!pz || D22.va) return; e.preventDefault(); dgTira = true; dgVola.innerHTML = ceTubo('LR', 66); dgVola.style.display = 'flex'; dgMuovi(e.clientX, e.clientY); pz.style.visibility = 'hidden'; etEl.style.display = 'none'; tono(500, 700, .08, 'square', .12); });
+addEventListener('pointermove', e => { if (dgTira) dgMuovi(e.clientX, e.clientY); });
+const dgLascia = async e => { if (!dgTira) return; dgTira = false; const b = document.getElementById('dgBuco').getBoundingClientRect(), pz = document.getElementById('dgPezzo');
+  if (e.type === 'pointerup' && Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < 90) { dgVola.style.display = 'none'; return dgRipara(); }
+  window.gioco.registro.push('diga-pezzo:sbagliato'); const a = pz.getBoundingClientRect(), da = [e.clientX, e.clientY]; dgTira = true; await anim(.3, u => dgMuovi(da[0] + (a.left + a.width / 2 - da[0]) * u, da[1] + (a.top + a.height / 2 - da[1]) * u)); dgTira = false; dgVola.style.display = 'none'; pz.style.visibility = ''; nono(); dgDice('trascina', 3000); };
+addEventListener('pointerup', dgLascia); addEventListener('pointercancel', dgLascia);
+dgP.addEventListener('pointerover', e => { const b = e.target.closest('[data-n]'); if (b && !dgTira && !D22.va) mostraEtichetta(b, FRASI_N22[b.dataset.n] || ''); });
+dgP.addEventListener('pointerout', () => { etEl.style.display = 'none'; });
+dgP.addEventListener('contextmenu', e => { e.preventDefault(); const b = e.target.closest('[data-n]'); if (!b) return; const t = FRASI_N22[b.dataset.n]; if (t) { mostraEtichetta(b, t); parla(t, 'narratore'); } });
+// ----- la riparazione -----
+async function dgRipara() { if (D22.va || !D22.rotta) return; D22.va = true; window.gioco.registro.push('diga-pezzo:giusto'); dgDisegna(true); tadaa(); dgDice('giusto', 3200); await pausa(1.1);
+  D22.aperta = false; dgP.style.display = 'none'; etEl.style.display = 'none'; dgScena(true); dgVistaPremio(); D22.rotta = false; D22.fatta = true; salva22(); dgGia = true; dgFrec = false; await pausa(.8);
+  for (let k = dgCrepa.children.length - 1; k >= 0; k--) { const m = dgCrepa.children[k]; m.visible = false; pezzi(m.position.x, m.position.y, m.position.z + .4, 6, 0x8dff9a, 2.5); tono(500 + (12 - k) * 70, 700 + (12 - k) * 70, .08, 'square', .1); await pausa(.14); }
+  dgCrepa.visible = false; dgGettiRotti.visible = false; dgGettiSani.visible = true; await anim(2, u => dgLago.position.y = 4.6 + 2.5 * u); 
+  await pausa(.6); await anim(4.5, u => { dgAcqua.position.y = .75 - 1.05 * u; });
+  dgAcqua.visible = false; dgGalline.forEach((q, k) => { dgCoccode(k % 3); anim(.5, u => q.g.scale.setScalar(1.45 * (1 - u))).then(() => { q.g.visible = false; pezzi(q.g.position.x, 1, q.g.position.z, 8, 0xffffff, 2.5); }); });
+  dgGente.forEach(p => p.anima('emote-yes')); dgDice('asciutta', 4000);
+  CS.stelle.diga22 = (CS.stelle.diga22 || 0) + 1; salvaCS(); mnVolaStelle(1, V3(DGX, 5, dgZ(0) + 2)); { const im = [...document.querySelectorAll('img.volante')].at(-1); if (im) im.style.width = im.style.height = '120px'; } window.gioco.registro.push('diga-stella');
+  const col = [0xff5a4a, 0xffd23a, 0x4ab0ff, 0x7ae05a, 0xff7ae0]; for (let k = 0; k < 9; k++) { ceFuoco(DGX - 16 + (k * 13) % 33, 12 + k % 3 * 1.6, wx(68 + (k % 4) * 3), col[k % 5]); suona('sfx_magic', .3, 1 + k % 3 * .2); await pausa(.4); }
+  await pausa(1.4); dgPorta(); dgGente.forEach(p => p.anima('idle')); dgGuarda(); riallinea = 0; D22.va = false; MU.aperta = false; dgScena(false); window.gioco.registro.push('diga-asciutta'); }
+// ----- quando succede: finale della Lezione 30 (dopo il gallo); poi ogni tanto col temporale, al massimo una volta per lezione -----
+let dgGia = false;
+const dgOgniTanto = Math.random() < .5, dgDopo = (22 + Math.random() * 18) * 60;
+{ let t = 0, ric = false; effetti.push(dt => { if (!dgLibera() || D22.aperta) return true;
+  if (D22.rotta) { if (!ric) { ric = true; if (dgDist22() > 45) { dgPorta(); dgGuarda(); } dgDice('ancora', 4500); dgPunta(); } return true; }
+  ric = true; const prima = (!D22.fatta && zTutte()) || (dgPROVA && !dgGia);   // ?diga fa partire il temporale anche se la diga è già stata riparata if (!prima && (!D22.fatta || dgGia || !dgOgniTanto)) return true; t += dt;
+  if (t > (prima ? (dgPROVA ? 4 : 12) : dgDopo)) { t = 0; dgRompi(); } return true; }); }
+effetti.push(() => { window.dgVicino = D22.va || D22.rotta || dgDist22() < 60; return true; });   // sotto la diga i suggerimenti della città di prima tacciono
+// ----- i clic -----
+const dgArrivaCen = () => { girati(dgCen.position.x, dgCen.position.z); anima('idle'); if (D22.rotta) dgApri(); else dgDice('ok'); };
+AZIONI.centralina22 = dgArrivaCen;
+function dgClicCen() { audio(); window.gioco.registro.push('centralina22'); if (Math.hypot(omino.pos.x - wx(DG_PIEDE[0]), omino.pos.z - wx(DG_PIEDE[1])) < 7) { dgArrivaCen(); return 'centralina22'; } vai(DG_PIEDE[0], DG_PIEDE[1], { tipo: 'centralina22' }); return 'centralina22'; }
+const DG_COSE = { diga22: 'c_diga', centralina22: 'c_centralina', casa22: 'c_casa' };
+const clicVecchio22 = clic;
+clic = function (x, y) { if (D22.aperta || D22.va) return 'diga-aperta'; if (MU.aperta || MU.inCorso || LR.dentro || GR.dentro || MNL.aperta || STR.aperta || tut >= 0 || piazzando || dgDist22() > 75) return clicVecchio22(x, y);
+  const h = colpo(x, y), t = h && h.object && h.object.userData.tipo;
+  if (t === 'centralina22' || (D22.rotta && h && Math.hypot(h.point.x - wx(DG_PIEDE[0]), h.point.z - wx(DG_PIEDE[1])) < 1.2)) return dgClicCen();
+  if (t === 'diga22') { audio(); if (D22.rotta) return dgClicCen(); window.gioco.registro.push('diga22'); dgDice('c_diga'); pezzi(h.point.x, h.point.y, h.point.z + .5, 10, 0x8fd4ff, 3); return t; }
+  if (t === 'gallina22') { audio(); const q = dgGalline[h.object.userData.n]; q.salto = .7; dgCoccode(0); dilloVoce(FRASI_C22.gallina, 3000, 'cittadino2'); window.gioco.registro.push('gallina22'); return t; }
+  if (t === 'cittadino22') { audio(); const k = h.object.userData.c, p = dgGente[k]; window.gioco.registro.push('cittadino22:' + k); dilloVoce(FRASI_C22[D22.rotta ? 'bagnati' : 'calma'][k], 3200, 'cittadino' + k); p.anima('jump', true); setTimeout(() => p.anima(D22.rotta ? 'emote-no' : 'idle'), 900); return t; }
+  if (t === 'casa22') { audio(); dgDice('c_casa', 2600); window.gioco.registro.push('casa22'); return t; }
+  return clicVecchio22(x, y); };
+{ let sopra = false; const quale = e => { if (D22.aperta || D22.va || MU.aperta || dgDist22() > 75) return null; const h = colpo(e.clientX, e.clientY), t = h && h.object.userData.tipo; if (!t) return null;
+    if (t === 'gallina22') return FRASI_C22.gallina; if (t === 'cittadino22') return FRASI_C22[D22.rotta ? 'bagnati' : 'calma'][h.object.userData.c]; return DG_COSE[t] ? FRASI_N22[DG_COSE[t]] : null; };
+  renderer.domElement.addEventListener('pointermove', e => { const n = quale(e); if (n) { etEl.textContent = n; etEl.style.left = e.clientX + 'px'; etEl.style.top = (e.clientY - 16) + 'px'; etEl.style.display = 'block'; sopra = true; } else if (sopra) { sopra = false; etEl.style.display = 'none'; } });
+  renderer.domElement.addEventListener('contextmenu', e => { const h = !D22.aperta && dgDist22() <= 75 && colpo(e.clientX, e.clientY), t = h && h.object.userData.tipo; if (!t) return; const n = quale(e); if (n) parla(n, t === 'cittadino22' ? 'cittadino' + h.object.userData.c : t === 'gallina22' ? 'cittadino2' : 'narratore'); }); }
+Object.assign(window.gioco, { diga: { D22, DG, DG_CASE, DG_PIEDE, dgM, dgFiume, dgStrada, dgTerra, dgRompi, dgRipara, dgApri, dgChiudi, dgStato, dgPunta, dgGente, dgGalline, dgCen, dgFilo, vedi: (t, c) => { camVolo = t ? { t: V3(...t), c: V3(...c) } : null; } } });
+// ---------- fine settimana 22 ----------
 Object.assign(window.gioco, { VISTE, FERMI });
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)

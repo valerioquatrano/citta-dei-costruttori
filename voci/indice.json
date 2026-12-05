@@ -268,7 +268,29 @@
 "Se tocchi uno zombi, escono le lucciole!": "e-2173ec0777.mp3",
 "Oh no! Quello zombi ti ha acchiappato!": "e-b8715d99c2.mp3",
 "Ha la pentola in testa": "e-32dd4cfa44.mp3",
-"Questo è uno zombi buffo": "e-e20ca2f35d.mp3"
+"Questo è uno zombi buffo": "e-e20ca2f35d.mp3",
+"Arriva il temporale! Guarda la diga!": "e-4730da1f51.mp3",
+"Crac! La diga si è crepata!": "e-32efe72837.mp3",
+"La città si allaga! Le galline vanno in barchetta.": "e-8d29b098d8.mp3",
+"Segui la freccia gialla fino alla centralina.": "e-a970953708.mp3",
+"La città è ancora allagata! Segui la freccia gialla.": "e-3df2d4b3b9.mp3",
+"Il filo si è rotto! Trascina il pezzo nel buco.": "e-c37ddfd9da.mp3",
+"Trascina il pezzo di filo nel buco.": "e-1bfdc50018.mp3",
+"Evviva! La corrente è tornata!": "e-9260d30958.mp3",
+"La diga è chiusa e la città è asciutta!": "e-b72ddd6518.mp3",
+"La diga sta bene: fa la corrente per la centrale.": "e-d278cfaaf1.mp3",
+"Questa è la diga. Tiene l’acqua del lago.": "e-c427aab6ab.mp3",
+"La centralina della diga.": "e-b52d7f3b12.mp3",
+"Una casa della città sotto la diga.": "e-cf23583d77.mp3",
+"Qui manca un pezzo di filo.": "e-ada8eb94ec.mp3",
+"Il pezzo di filo che manca.": "e-0f3e5e21d5.mp3",
+"La diga fa la corrente.": "e-cea42e0e63.mp3",
+"Il filo porta la corrente.": "e-95a40d835b.mp3",
+"L’acqua del lago.": "e-517199079b.mp3",
+"Crac! La diga si è crepata e ha strappato il filo!": "e-6426fea6bc.mp3",
+"La crepa ha strappato il filo! Trascina il pezzo nel buco.": "e-d9d031bc58.mp3",
+"Evviva! Torna la corrente e la diga si chiude!": "e-7a3326f6f6.mp3",
+"La lampadina della città.": "e-ffb9290344.mp3"
 },
 "mercante": {
 "Grazie! Una moneta per il pesce.": "b027b9cf0b.mp3",
@@ -641,7 +663,9 @@
 "Qualcuno mi tiri giù!": "432dc1ac98.mp3",
 "Volo come un uccellino!": "a7f2e18be8.mp3",
 "Ma chi ha tirato quella leva?": "e11eba81ee.mp3",
-"Mi gira tutto, che spavento!": "1c6701c66d.mp3"
+"Mi gira tutto, che spavento!": "1c6701c66d.mp3",
+"Che bella la città sotto la diga!": "e-51a6c02d7d.mp3",
+"Aiuto, mi si bagnano i calzini!": "e-2d1ed1d344.mp3"
 },
 "cittadino1": {
 "Aiuto! Scappo!": "101ab53b31.mp3",
@@ -705,7 +729,9 @@
 "Qualcuno mi tiri giù!": "915ef00dec.mp3",
 "Volo come un uccellino!": "2f15370b9d.mp3",
 "Ma chi ha tirato quella leva?": "4877606b6d.mp3",
-"Mi gira tutto, che spavento!": "23f98ae13d.mp3"
+"Mi gira tutto, che spavento!": "23f98ae13d.mp3",
+"La cascata fa un fresco bellissimo!": "e-f1e6a2c386.mp3",
+"La mia ciabatta naviga da sola!": "e-76a49cb4bf.mp3"
 },
 "cittadino2": {
 "Aiuto! Scappo!": "4186ed81a8.mp3",
@@ -769,7 +795,10 @@
 "Qualcuno mi tiri giù!": "a0e4c91ca5.mp3",
 "Volo come un uccellino!": "5b83ba8f58.mp3",
 "Ma chi ha tirato quella leva?": "f208b9da44.mp3",
-"Mi gira tutto, che spavento!": "efab1b2aae.mp3"
+"Mi gira tutto, che spavento!": "efab1b2aae.mp3",
+"Abito proprio sotto la diga!": "e-18860cc96f.mp3",
+"Faccio il bagno in mezzo alla strada!": "e-aa72774fea.mp3",
+"Coccodè! Che bella gita in barca!": "e-421bb1ebdc.mp3"
 },
 "cittadino3": {
 "Aiuto! Scappo!": "aee28e5c57.mp3",
@@ -833,7 +862,9 @@
 "Qualcuno mi tiri giù!": "2c1e89b298.mp3",
 "Volo come un uccellino!": "3a124fd254.mp3",
 "Ma chi ha tirato quella leva?": "493e9cfaf9.mp3",
-"Mi gira tutto, che spavento!": "eb1e47b9da.mp3"
+"Mi gira tutto, che spavento!": "eb1e47b9da.mp3",
+"Hai visto quanta acqua lassù?": "e-5e000933e1.mp3",
+"Dov’è finita la mia barchetta?": "e-554a5edf54.mp3"
 },
 "cacciatore": {
 "Pop! Preso in fronte!": "e-38de3e74e7.mp3",
