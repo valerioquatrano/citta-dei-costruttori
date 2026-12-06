@@ -382,6 +382,7 @@
 "Shh! Stiamo cercando il Bigfoot!": "e-a64628d9f9.mp3",
 "Orma del Bigfoot": "e-6dd41f8b4d.mp3",
 "Orma della capra": "e-c328afd664.mp3",
+"Orma dello scarpone": "1fa2e6193e.mp3",
 "Orma dello Yeti": "e-82709ea0ad.mp3"
 },
 "cittadino0": {
@@ -952,6 +953,19 @@
 "Etciù! Quella è la pecora!": "e-b98e97b3fd.mp3",
 "Clicca il fango che brilla!": "e-f104a3e864.mp3",
 "La fiera degli animali è aperta!": "e-cda240b8e6.mp3"
+},
+"ubriaco": {
+"Привет, друзья!": "60d14dc6bd.mp3",
+"Ой, где мой дом?": "03da674c5a.mp3",
+"Спокойной ночи!": "4a07a36cc1.mp3",
+"Ой, кто крутит землю?": "4f8425f2b0.mp3",
+"Какой красивый фонарь!": "c1ae53e503.mp3",
+"Извините, я только чуть-чуть!": "2ab2c92ce5.mp3"
+},
+"turista": {
+"はい、チーズ！": "b6c3f3978e.mp3",
+"すごい景色ですね！": "059239741e.mp3",
+"もう一枚お願いします！": "04b209c3f8.mp3"
 },
 "strega0": {
 "Brutta scimmia!": "e-79c9767556.mp3",
