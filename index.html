@@ -7892,7 +7892,8 @@ var pescaEt = false;
 Object.assign(window.gioco, { pesca: { PESC, PESC_C, pescAsciutto, pescato, pescaAlligatore, inCorso: () => pescaIn }, buffi: { faiBuffo, zRusso, ZOMBI, DRA, chiClicco }, zucche: { trasforma, SCIMMIE }, alberiIsola: ALBERI_ISOLA });
 // ---------- la città viva (utente 05/12/2026: «questa città sembra una città fantasma, non c'è nessuno. mettici un po di vita» · «le mucche sono tutte ferme, risolvi») ----------
 /* gli abitanti che passeggiano sono i personaggi veri del gioco, con le pose della camminata cotte in copie a istanze: pochi disegni anche con venti persone */
-const VIVI_ZONE = [[34, 56, 4, 27, 6, 0], [5, 27, 9, 28, 4, 0], [PIA.i - 6, PIA.i + 6, PIA.j - 3, PIA.j + 9, 5, 0], [206, 228, 75, 84, 10, 1], [236, 262, 75, 84, 10, 1]];   /* le ultime due: il paese sotto la diga; l'ultimo numero è il gruppo, che si disegna solo quando si vede */
+const VIVI_ZONE = [[34, 56, 4, 27, 3, 0], [5, 27, 9, 28, 2, 0], [PIA.i - 6, PIA.i + 6, PIA.j - 3, PIA.j + 9, 3, 0], [206, 228, 75, 84, 10, 1], [236, 262, 75, 84, 10, 1]];   /* le ultime due: il paese sotto la diga; l'ultimo numero è il gruppo, che si disegna solo quando si vede */
+const VIVI_GIRO = [4, 58, 1, 29, 0, 0];
 const VIVI = [], viviMesh = [], viviD = new THREE.Object3D(), viviSfere = [new THREE.Sphere(new THREE.Vector3(wx(30), 1, wx(22)), 48), new THREE.Sphere(new THREE.Vector3(wx(234), 1, wx(80)), 36)];
 const viviOmbre = viviSfere.map(sf => viviPronta(new THREE.InstancedMesh(new THREE.CircleGeometry(.42, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .22, depthWrite: false }), 24), sf));
 function viviPronta(mesh, sf) { mesh.boundingSphere = sf; mesh.computeBoundingSphere = () => {}; mesh.userData.lontano = true; mesh.raycast = () => {}; scene.add(mesh); return mesh; }
@@ -7922,7 +7923,7 @@ function viviMuovi(dt) { aggCarroBox(); for (const t of viviMesh) for (const f o
     if (q.salto > 0) { q.salto -= dt; const u = 1 - q.salto / 1.1; q.y = Math.max(0, Math.sin(u * Math.PI)) * 1.6; q.giro += dt * 12; if (q.salto <= 0) { q.y = 0; q.giro = Math.atan2(omino.pos.x - q.pos.x, omino.pos.z - q.pos.z); q.attesa = 1.5; } }
     else if (q.meta) { const dx = q.meta.x - q.pos.x, dz = q.meta.z - q.pos.z, d = Math.hypot(dx, dz), s = q.vel * dt; q.giro = Math.atan2(dx, dz); q.passo = (q.passo + dt * q.vel * 1.15) % 1; if (dentroCarro(q.pos.x + dx / d * (s + .3), q.pos.z + dz / d * (s + .3))) { q.meta = null; q.attesa = .6 + Math.random(); } else if (d <= s) { q.pos.copy(q.meta); q.meta = null; q.attesa = .8 + Math.random() * 3.5; } else { q.pos.x += dx / d * s; q.pos.z += dz / d * s; } }
     if (fuoriCarro(q.pos)) q.meta = null;
-    else if ((q.attesa -= dt) <= 0) { const b = viviPosto(q.z, q); if (b && b.distanceTo(q.pos) < 14 && viviStrada(q.pos, b)) q.meta = b; else q.attesa = .15; }
+    else if ((q.attesa -= dt) <= 0) { let ok = false; for (let t = 0; t < 12 && !ok; t++) { const b = viviPosto(q.gr === 0 ? VIVI_GIRO : q.z, q); if (b && b.distanceTo(q.pos) < 45 && b.distanceTo(q.pos) > 6 && viviStrada(q.pos, b)) { q.meta = b; ok = true; } } if (!ok) q.attesa = .15; }   /* cammina lungo tutta la città, non in un angolo (utente 06/12/2026: «devono potersi muovere lungo tutta la città… sembrano degli automi») */
     const nascosto = STR.aperta && mac && Math.hypot(q.pos.x - mac.g.position.x, q.pos.z - mac.g.position.z) < 11, quale = q.meta && q.salto <= 0 ? 1 + Math.floor(q.passo * 4) : 0;
     viviMesh[q.m][q.gr].forEach((mesh, f) => { viviD.position.set(q.pos.x, q.y, q.pos.z); viviD.rotation.set(0, q.giro, 0); const si = f === quale && !nascosto ? 1 : 0; viviD.scale.set(si * (q.sx || 1), si * (q.sy || 1), si * (q.sx || 1)); viviD.updateMatrix(); mesh.setMatrixAt(q.k, viviD.matrix); mesh.userData.usati += si ? 1 : 0; });
     if (q.cap) { const si = nascosto ? 0 : 1; viviD.position.set(q.pos.x, q.y + q.alto * q.sy - .12, q.pos.z); viviD.rotation.set(0, q.giro, 0); viviD.scale.set(si * q.sx, si, si * q.sx); viviD.updateMatrix(); q.cap.setMatrixAt(q.ck, viviD.matrix); q.cap.instanceMatrix.needsUpdate = true; }
@@ -8048,7 +8049,7 @@ const FRASI_UCC = { gabbiano_cappello: 'Il gabbiano ti ha rubato il cappello! Cl
 const FRASI_UCC_CITT = ['Il mio cappello! Ridammelo!', 'Evviva, il mio cappello!'];   // il cittadino derubato, con la sua voce
 const UCC_TIPI = {
   gabbiano: { s: .5, corpo: 0xf4f6f8, ala: 0xaab5c0, punta: 0x2c2c2c, becco: 0xf2c230, zampe: 0xf09a3a, testa: 0xf4f6f8, H: 6, vel: 7, batti: 15, quanti: 6 },
-  corvo: { s: .46, corpo: 0x2a2a33, ala: 0x1d1d25, punta: 0x111116, becco: 0x50505a, zampe: 0x3a3a40, testa: 0x2a2a33, H: 5, vel: 7.5, batti: 18, quanti: 5 },
+  corvo: { s: .46, corpo: 0x2a2a33, ala: 0x1d1d25, punta: 0x111116, becco: 0x50505a, zampe: 0x3a3a40, testa: 0x2a2a33, H: 5, vel: 7.5, batti: 18, quanti: 3 },
   avvoltoio: { s: .78, corpo: 0x5e4332, ala: 0x4a3426, punta: 0x2a1c14, becco: 0xd8c8a0, zampe: 0x8a8a8a, testa: 0xe0907e, collare: 0xeee4d2, H: 13, vel: 5, batti: 5, quanti: 4 } };
 const UCC = { lista: [], pronti: false, tFurto: 40, furto: null, prova: /[?&]uccelli/.test(location.search) };
 const uccFreccia = new THREE.Mesh(new THREE.ConeGeometry(.3, .7, 4), new THREE.MeshBasicMaterial({ color: 0xffc300 })); uccFreccia.rotation.x = Math.PI; uccFreccia.visible = false; uccFreccia.raycast = () => {}; scene.add(uccFreccia);
