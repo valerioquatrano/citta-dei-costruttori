@@ -336,7 +336,39 @@
 "La casa del pescatore.": "e-0b1f04585e.mp3",
 "La casa del guardiano del faro.": "e-378ca0b97c.mp3",
 "Il magazzino delle reti.": "e-770b520339.mp3",
-"La locanda dei marinai.": "e-0057f04e92.mp3"
+"La locanda dei marinai.": "e-0057f04e92.mp3",
+"Un galeone! Viene da un porto lontano.": "e-b9649c0a02.mp3",
+"La fattoria delle mucche.": "e-d4e589ea06.mp3",
+"Il fienile rosso. Dentro c\\'è il fieno.": "e-352618915f.mp3",
+"Una balla di fieno.": "e-1a849616bc.mp3",
+"Qui le mucche bevono.": "e-3d1caadca5.mp3",
+"Il recinto delle mucche.": "e-8e7ac04cdf.mp3",
+"Un pontile di legno. Qui sta la barca.": "e-e12e59d567.mp3",
+"La barca con l\\'arpione. Serve se il kraken prende una mucca.": "e-a9d09be3f1.mp3",
+"Il kraken! Ha otto tentacoli.": "e-b03acef817.mp3",
+"La prigione del kraken. La mucca è chiusa là sotto.": "e-136023ed99.mp3",
+"La mucca è ancora nella prigione. Andiamo a liberarla!": "e-930fc05afa.mp3",
+"Attenzione! Arriva il kraken!": "e-d1ae68bd34.mp3",
+"Il kraken ha preso una mucca! Presto, sulla barca!": "e-407c4e322d.mp3",
+"Presto! Il tempo sta finendo!": "e-978dfccb62.mp3",
+"Troppo tardi! La mucca è nella prigione del kraken.": "e-f95b76adaf.mp3",
+"Trascina i blocchi al loro posto. Poi premi il bottone verde.": "e-f2d6aacc1c.mp3",
+"Bravo! Il programma è pronto! Premi il bottone verde.": "e-d9b4825b8b.mp3",
+"Non va qui. Prova nell\\'altro posto.": "e-1b58832e06.mp3",
+"Un colpo!": "e-b4aff87735.mp3",
+"Due colpi!": "e-85ccfe921c.mp3",
+"Tre colpi! Il kraken molla la mucca!": "e-35ba80db87.mp3",
+"Evviva! La mucca è salva!": "e-bfeb090c0b.mp3",
+"Evviva! La mucca esce dalla prigione!": "e-c00474609f.mp3",
+"Per sempre: la barca guarda sempre il mare.": "e-d8311fec5c.mp3",
+"Domanda: vedo un tentacolo?": "e-c513280349.mp3",
+"Lancia l\\'arpione!": "e-738eaca354.mp3",
+"Tre colpi, poi basta.": "e-7e360b4b69.mp3",
+"Via! Premi per far partire il programma.": "e-8f1c499d4c.mp3",
+"Muuu! Sono una mucca della fattoria.": "e-998fe001d5.mp3",
+"Muuu! Ho paura del kraken!": "e-0da72556cb.mp3",
+"Muuu! Mi piace l\\'erba!": "e-db16410d20.mp3",
+"Il kraken ha una mucca. Salviamola!": "e-6f280e4d04.mp3"
 },
 "mercante": {
 "Grazie! Una moneta per il pesce.": "e-2bc3315856.mp3",
@@ -556,7 +588,8 @@
 "Brr! Che fredda!": "e-9ab6254478.mp3",
 "Il mio cappello! Ridammelo!": "e-1784aba893.mp3",
 "Evviva, il mio cappello!": "e-ddb9a4b0db.mp3",
-"Pesco tanti pesci per la città!": "e-874199b907.mp3"
+"Pesco tanti pesci per la città!": "e-874199b907.mp3",
+"Ho preso un pesce enorme!": "e-1fb124b6f0.mp3"
 },
 "cittadino2": {
 "Abito proprio sotto la diga!": "e-18860cc96f.mp3",
@@ -630,7 +663,8 @@
 "Brr! Che fredda!": "e-4db3852c43.mp3",
 "Il mio cappello! Ridammelo!": "e-5ceca69588.mp3",
 "Evviva, il mio cappello!": "e-6a8f464baf.mp3",
-"Evviva, il faro lampeggia!": "e-a4e60b52cb.mp3"
+"Evviva, il faro lampeggia!": "e-a4e60b52cb.mp3",
+"Che bella la mia fattoria sul mare!": "e-2b6c905f9e.mp3"
 },
 "cittadino3": {
 "Hai visto quanta acqua lassù?": "e-5e000933e1.mp3",
@@ -867,7 +901,8 @@
 "Vieni nel prato accanto alla casetta, e tocca la luna!": "e-8239ecdca9.mp3",
 "Muuu, quanto sonno che ho.": "e-4a74ae9c75.mp3",
 "La mia stalla ha la luce che si accende da sola!": "e-b15d862965.mp3",
-"Sono il guardiano del faro!": "e-4a561133e0.mp3"
+"Sono il guardiano del faro!": "e-4a561133e0.mp3",
+"Il kraken mi ruba le mucche! Aiuto!": "e-416755e6fd.mp3"
 },
 "esploratore1": {
 "Ahia! Era una capra!": "e-314c8e3828.mp3",
