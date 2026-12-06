@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url), mio = u.origin === self.location.origin;
   if (!mio && u.hostname !== 'cdn.jsdelivr.net') return;
   if (u.pathname.endsWith('/offline.json')) return;
-  const gioco = req.mode === 'navigate' || u.pathname.endsWith('/index.html') || u.pathname.endsWith('/');
+  const gioco = req.mode === 'navigate' || u.pathname.endsWith('/index.html') || u.pathname.endsWith('/') || u.pathname.endsWith('/indice.json');   // l'elenco delle voci sempre il più nuovo: con quello vecchio le frasi nuove non trovavano la registrazione e parlava la voce di donna del computer (Dracula, 06/12/2026)
   e.respondWith(LOCALE || gioco ? prima_internet(req) : prima_copia(req, e));
 });
 

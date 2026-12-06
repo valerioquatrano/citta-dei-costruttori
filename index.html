@@ -876,6 +876,7 @@ function parla(t, chi = 'narratore') { if (!volume) return; let f = (VOCI[chi] |
   if (!f && /^strega\d$/.test(chi)) for (const c of ['strega0', 'strega1', 'strega2', 'strega']) if ((f = (VOCI[c] || {})[t])) break;   // frase che una strega non ha: la dice con la voce di un'altra strega, mai la voce del browser
   const vol = volumeChi(chi); if (vol <= 0) return;
   if (f) { if (window.speechSynthesis) speechSynthesis.cancel(); if (audioVoce) audioVoce.pause(); audioVoce = new Audio('voci/' + f); audioVoce.volume = vol; audioVoce.play().catch(() => {}); (window.__voci ||= []).push(t); return; }
+  if (chi !== 'narratore') return;   // un personaggio senza la sua registrazione resta zitto (si legge il fumetto): mai la voce del computer, che è di donna (utente 06/12/2026: «Dracula c'aveva una bella voce la prima volta, dopodiché hai messo la voce di donna… le voci devono essere coerenti con i personaggi»)
   if (audioVoce) audioVoce.pause(); if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT';
   const v = voceIt(chi); if (v) u.voice = v; else if (chi === 'mercante') { const n = voceIt(); if (n) u.voice = n; u.pitch = .55; }   /* senza voce maschile: voce più bassa, così non sembra il narratore */
   u.rate = chi === 'mercante' ? .95 : 1; if (v || chi !== 'mercante') u.pitch = 1; if (VOCE_CITT[chi]) u.pitch = VOCE_CITT[chi][1]; u.volume = vol; speechSynthesis.speak(u); }
@@ -1371,6 +1372,7 @@ const FRASI_CITT = [
   { t: 'Guarda: una capriola!', a: 'capriola' }, { t: 'Faccio l’acrobata!', a: 'capriola' }, { t: 'Ta-dà!', a: 'capriola' },
   { t: 'Che spavento!', a: 'spavento' }, { t: 'Uh! Mi hai spaventato!', a: 'spavento' }, { t: 'Mamma mia!', a: 'spavento' },
   { t: 'Che caldo! Mi tuffo!', a: 'tuffo' }, { t: 'Splash! Faccio il bagno!', a: 'tuffo' }, { t: 'Un tuffo nel fiume!', a: 'tuffo' }];   // l'acqua vera: anche i cittadini ci finiscono dentro (utente 06/12/2026)
+const FRASI_BAGNO = ['Brr! Che fredda!'];   // uscito dal fiume: ogni cittadino con la sua voce
 let ultimaCitt = -1;
 function clicCittadino(n) { const q = cittadini[n]; if (!q || !q.o) return 'cittadino'; window.gioco.registro.push('cittadino:' + n);
   if (murato(q)) { gridaMurato(n, true); return 'cittadino'; }   // chiuso tra i mattoni: chiede solo di uscire
@@ -1401,7 +1403,7 @@ function clicCittadino(n) { const q = cittadini[n]; if (!q || !q.o) return 'citt
       q.anima('walk'); const g0 = q.o.rotation.y; await anim(3.2, u => { q.o.position.y = giu + Math.sin(u * 20) * .06; q.o.rotation.y = g0 + Math.sin(u * Math.PI * 2) * 1.2; if (Math.random() < .05) cerchioAcqua(W.x, pv, W.z, .8); });
       q.o.rotation.y = Math.atan2(R.x - W.x, R.z - W.z); q.anima('jump', true);
       await anim(.7, u => { q.g.position.lerpVectors(W, R, u); q.o.position.y = giu * (1 - u) + Math.sin(u * Math.PI) * .9; }); q.o.position.y = 0; gocciola(R.x, R.z);
-      q.anima('emote-no', true); dilloVoce('Brr! Che fredda!', 2200, 'cittadino' + n); await anim(1, u => { q.o.rotation.z = Math.sin(u * 40) * .1; if (Math.random() < .3) pezzi(R.x, 1.2, R.z, 1, 0x7cc8f2, 1.4); }); q.o.rotation.z = 0;
+      q.anima('emote-no', true); dilloVoce(FRASI_BAGNO[0], 2200, 'cittadino' + n); await anim(1, u => { q.o.rotation.z = Math.sin(u * 40) * .1; if (Math.random() < .3) pezzi(R.x, 1.2, R.z, 1, 0x7cc8f2, 1.4); }); q.o.rotation.z = 0;
       await vaA(R, da, 'walk', 2.6); q.g.position.copy(da); },
     scappa: async () => { const da = q.g.position.clone(), dx = da.x - omino.pos.x, dz = da.z - omino.pos.z, l = Math.hypot(dx, dz) || 1; let meta = null;
       for (const [a, b] of [[dx / l, dz / l], [-dz / l, dx / l], [dz / l, -dx / l]]) { let ok = 0; for (let s = 1; s <= 5; s++) { if (!cammina(cella(da.x + a * s), cella(da.z + b * s))) break; ok = s; } if (ok >= 3) { meta = new THREE.Vector3(da.x + a * ok, 0, da.z + b * ok); break; } }
@@ -1809,6 +1811,7 @@ function aggiornaMonete() { moneteEl.querySelector('b').textContent = M.monete; 
 // una voce alla volta, mai una sopra l'altra (parla() ferma la voce di prima)
 let stregaChe = null;
 function qualeStrega() { let n = stregaChe; stregaChe = null; if (n == null) { let bd = 1e9; STREGHE.forEach((s, k) => { const d = s.g.position.distanceTo(omino.pos); if (d < bd) { bd = d; n = k; } }); } return 'strega' + (n || 0); }
+function dilloDa(pos, v, dur, chi) { window.__posVoce = pos; try { dilloVoce(v, dur, chi); } finally { window.__posVoce = null; } }   // chi parla da un posto preciso (pescatori, soldati)
 function dilloVoce(v, dur = 4000, chi) { if (window.levaImpegnata && window.levaImpegnata() && /mercante|pesci|gabinetto|Aspettalo/i.test(v)) return; if (chi === 'strega') chi = qualeStrega(); if (chi && volumeChi(chi) <= 0) return; parla(v, chi); clearTimeout(tFumC); fumetto.textContent = (chi === 'mercante' ? '🧔 ' : chi && (chi.startsWith('cittadino') || chi.startsWith('strega')) ? '💬 ' : '🔊 ') + v; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, dur); }   // troppo lontano: niente voce e niente fumetto
 const schermo = p => { const v = p.clone().project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
 // le monete volano: dal mondo al contatore (guadagni) o dal contatore al banco (spendi); ognuna fa «tin»
@@ -2298,7 +2301,7 @@ function modello8(id, par, s = 1) { const g = new THREE.Group(); g.scale.setScal
   if (id === 'fuochi') { const cols = [0xd64545, 0x2f7fd8, 0x3aa655]; box8(g, .5, .22, .34, 0, .11, 0, mt8(0x8a5a2b)); cols.forEach((c, k) => { box8(g, .1, .42, .1, -.15 + k * .15, .43, 0, mt8(c)); box8(g, .12, .1, .12, -.15 + k * .15, .68, 0, mt8(0xffc300)); }); }
   return g; }
 // i vestiti comprati vanno addosso all'omino (si ritrovano anche dopo aver ricaricato la pagina)
-const ADDOSSO = {};
+const ADDOSSO = {}, RUBATI8 = new Set();   // RUBATI8: le cose che un uccello ha nel becco (non si rifanno nuove sulla testa)
 // il cappello si appoggia sulla testa di quell'omino (a .86 galleggiava sopra i capelli)
 function cimaTesta() { const o = omino.o, v = new THREE.Vector3(); let top = 0; o.updateMatrixWorld(true);
   o.traverse(m => { if (!m.isMesh || Object.values(ADDOSSO).some(a => a && (a === m || a.getObjectById(m.id)))) return; const p = m.geometry.attributes.position; if (!p) return;
@@ -2307,7 +2310,7 @@ function cimaTesta() { const o = omino.o, v = new THREE.Vector3(); let top = 0; 
 function faccia() { const o = omino.o, v = new THREE.Vector3(), top = cimaTesta(); let z = .2; o.updateMatrixWorld(true);
   o.traverse(m => { if (!m.isMesh || Object.values(ADDOSSO).some(a => a && a.getObjectById(m.id))) return; const p = m.geometry.attributes.position; if (!p || m.geometry.type === 'BoxGeometry') return;
     for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i); m.localToWorld(v); o.worldToLocal(v); if (v.y > top - .35 && v.y < top - .1 && v.z > z) z = v.z; } }); return { y: top - .23, z: z + .03 }; }
-function vesti() { if (!omino.o) return; for (const id of ['cappello', 'occhiali', 'palloncino']) { if (!C8.ha[id]) continue; if (ADDOSSO[id] && ADDOSSO[id].parent === omino.o) continue;
+function vesti() { if (!omino.o) return; for (const id of ['cappello', 'occhiali', 'palloncino']) { if (!C8.ha[id] || RUBATI8.has(id)) continue; if (ADDOSSO[id] && ADDOSSO[id].parent === omino.o) continue;
   const g = modello8(id, omino.o, id === 'palloncino' ? .45 : .32); g.traverse(m => { if (m.isMesh) m.userData = { tipo: 'omino' }; });
   if (id === 'cappello') g.position.set(0, cimaTesta() - .03, 0); if (id === 'occhiali') { const f = faccia(); g.position.set(0, f.y, f.z); } if (id === 'palloncino') g.position.set(.22, .45, -.05); ADDOSSO[id] = g; } }
 
@@ -2803,7 +2806,7 @@ addEventListener('contextmenu', e => { if (hudSopra(e.target, true)) e.preventDe
 window.gioco = { altMonti: (i, j) => altMonti(i, j), montH, omino, libero, cammina, cellaOmino, clic, colpo, bersaglio, cam, controls, blocchi, metti, togli, scegli, carica, salva, elenco, strumento: () => strumento, scegliOmino, iniziaTutorial, tutorial: () => tut, stella: () => stella, tutEvento, invito, wx, pronto: Promise.all([caricato, animaliPronti]).then(() => true), alberi, animali, registro: [], carro, STR, prova, apriStriscia, chiudiStriscia, aggiungiFreccia, togliFreccia, PACCHI, esitoCella, clicCarro, statoCarro, mettiCarro, muratore, fornaio, CARTELLI, clicCartello, clicMacchina, strada, CS, mac: () => mac, cartelloAttivo: () => cartelloAttivo, apriFornaio, cantiere, pulcinoLadro, festa, minCartello, nuoviCartelli, muro, azione, coperta, chioccia: () => chioccia, lente: () => prova(true), stellaCarro: () => stellaCarro, filaGiusta: c => filaGiusta(c) };
 Object.assign(window.gioco, { pent, PENT, clicPentolone, mescolaP, buttaDentro, trasforma, magiaGrande, quizP: () => quizP, SCIMMIE, STREGHE, clicStrega, zuffa, scimmiaTira, cittadini, clicCittadino, FRASI_CITT, renderer, KEY, terraK, costa, foresta, deserto, trova, piuVicina, vai, I0, I1, J0, J1 });
 Object.assign(window.gioco, { vesp, clicVesp, travolgi8, C8, carro8, parti8, clicCarro8, vendiPesce, mercante8 });
-Object.assign(window.gioco, { acquaCella: (i, j) => { const inB = i >= I0 && i < I1 && j >= J0 && j < J1; return inB && TERRA[KEY(i, j)] ? (stagno(i, j) && !ponte(i, j) ? 'acqua' : '') : 'mare'; }, cella, vai, nuotoT, nuotoC, cittadini, clicCittadino, CARTELLI, gruppiCartelli, scena: scene, mercante, bancoG, M, clicBanco, apriMercato, guadagna, vetrina, piazzaQui, clicLampione, MAC, azioneMerce, aggPaneBanco });
+Object.assign(window.gioco, { acquaCella: (i, j) => { const inB = i >= I0 && i < I1 && j >= J0 && j < J1; return inB && TERRA[KEY(i, j)] ? (stagno(i, j) && !ponte(i, j) ? 'acqua' : '') : 'mare'; }, cella, vai, nuotoT, nuotoC, cittadini, clicCittadino, VIVI: () => VIVI, CARTELLI, gruppiCartelli, scena: scene, mercante, bancoG, M, clicBanco, apriMercato, guadagna, vetrina, piazzaQui, clicLampione, MAC, azioneMerce, aggPaneBanco });
 
 // ---------- settimana 9: la gelateria rosa (mini-PDF approvato dall'utente 27/11/2026: «La settimana 9 va bene") ----------
 // Fuori: casetta a mattoni rosa (scelta A) alle caselle 69-73 per 6-10, porta a sud verso la strada del mercante, cono gigante sul tetto.
@@ -7799,7 +7802,7 @@ const pescAsciutto = (x, z) => [[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].ev
 function pescFuga(q) { const base = Math.atan2(q.dz, q.dx); for (const lungo of [11, 8.5, 6, 4]) for (const g of [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.45, -2.45]) { const dx = Math.cos(base + g), dz = Math.sin(base + g); let ok = true; for (let s = .5; s <= lungo && ok; s += .4) ok = pescAsciutto(q.base.x + dx * s, q.base.z + dz * s); if (ok) return q.base.clone().add(new THREE.Vector3(dx * lungo, 0, dz * lungo)); } return q.base.clone(); }
 PESC.forEach(q => q.fuga = pescFuga(q));
 async function pescaAlligatore(k = Math.floor(Math.random() * 2)) { if (pescaIn) return false; pescaIn = true; const q = PESC[k], altro = PESC[1 - k]; window.gioco.registro.push('pesca:abbocca');
-  const senti = (t, d) => { if (pescaVicina(45)) dilloVoce(t, d); };
+  const senti = (t, d) => { if (pescaVicina(45)) dilloDa(PESC.reduce((a, x) => x.p.g.position.distanceTo(omino.pos) < a.distanceTo(omino.pos) ? x.p.g.position : a, PESC[0].p.g.position), t, d, 'pescatore'); };   // i pescatori parlano con la loro voce da uomo, non con la narratrice
   q.tira = 1; q.p.anima('interact-right'); senti(FRASI_PESC.abbocca, 2200); tono(500, 900, .2, 'triangle', .12); await pausa(2);
   const A = pescato, in0 = q.acqua.clone().setY(-1.2); A.g.visible = true; A.g.rotation.set(0, q.giro + Math.PI, 0); pezzi(in0.x, .2, in0.z, 22, 0x9fd8ff, 5); plop(); window.gioco.registro.push('pesca:alligatore');
   q.bocca = true; await anim(.9, u => { A.g.position.copy(in0); A.g.position.y = -1.2 + Math.sin(u * Math.PI / 2) * 2.7; A.g.rotation.x = -1.1 * (1 - u); A.su.rotation.x = -u * .95; });
@@ -7846,7 +7849,7 @@ const rondaQuota = (x, z) => z <= 5.6 ? MURI.y0 : z < 16.1 ? (muH(CX + x, CZ + z
 const RO = { on: false, d: 0, cd: 12, zoccoli: 0 };
 const casOccupato = () => MU.aperta || MU.inCorso || B17.aperta || B17.inCorso;
 function rondaFine() { RO.on = false; RO.cd = 40 + Math.random() * 30; CAVALIERI.forEach(c => c.g.visible = false); if (!casOccupato()) bPosa(bAngolo()); window.gioco.registro.push('ronda-fine'); }
-function rondaParte() { if (RO.on || casOccupato()) return false; RO.on = true; RO.d = 0; muPosa(.93); bPosa(BP_BASSO); window.gioco.registro.push('ronda'); if (Math.hypot(omino.pos.x - CX, omino.pos.z - CZ - 18) < 30) { dilloVoce(FRASI_CAST.via, 2600); campanaccio(); } return true; }
+function rondaParte() { if (RO.on || casOccupato()) return false; RO.on = true; RO.d = 0; muPosa(.93); bPosa(BP_BASSO); window.gioco.registro.push('ronda'); if (Math.hypot(omino.pos.x - CX, omino.pos.z - CZ - 18) < 30) { dilloDa(new THREE.Vector3(CX, 0, CZ + 18), FRASI_CAST.via, 2600, 'soldato'); campanaccio(); } return true; }
 function rondaMuovi(dt) { if (casOccupato()) return rondaFine(); RO.d += dt * 3.6; const tot = rondaLung[rondaLung.length - 1];
   CAVALIERI.forEach((c, n) => { const d = RO.d - n * 3; if (d <= 0 || d >= tot) { c.g.visible = false; return; } let k = 1; while (rondaLung[k] < d) k++; const u = (d - rondaLung[k - 1]) / (rondaLung[k] - rondaLung[k - 1]), a = RONDA[k - 1], b = RONDA[k], x = a[0] + (b[0] - a[0]) * u, z = a[1] + (b[1] - a[1]) * u, y = rondaQuota(x, z);
     if (!c.g.visible) { c.g.visible = true; c.g.position.set(CX + x, y, CZ + z); } c.g.position.x = CX + x; c.g.position.z = CZ + z; c.g.position.y += (y - c.g.position.y) * Math.min(1, dt * 8) ; const vuole = Math.atan2(b[0] - a[0], b[1] - a[1]); let q = vuole - c.g.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); c.g.rotation.y += q * Math.min(1, dt * 8);
@@ -7878,8 +7881,8 @@ function chiClicco() { const L = [...PERSONE.filter(p => p.o && p.g.parent && p.
   const per = new Map(L.map(p => [p.g, p])); for (const h of ray.intersectObjects(L.map(p => p.g), true)) { let o = h.object; while (o && !per.has(o)) o = o.parent; if (o) return { p: per.get(o), d: h.distance }; } return null; }
 const clicVecchioBuffo = clic;
 clic = function (x, y) { let c = null; if (!(STR.aperta || tut >= 0 || piazzando || sceltaEl.style.display !== 'none')) { const h = colpo(x, y), q = chiClicco(); if (q && !(h && h.distance < q.d - 2.5)) c = q.p; }
-  if (c && PESC.some(x => x.p === c)) { audio(); faiBuffo(c.o); dilloVoce(FRASI_PESC.zitto, 2400); return 'pescatore'; }
-  if (c && (SOLDATI.includes(c) || CAVALIERI.includes(c))) { audio(); faiBuffo(c.o); dilloVoce(SOLDATI.includes(c) ? FRASI_CAST.sold : FRASI_CAST.cav, 2200); return SOLDATI.includes(c) ? 'soldato' : 'cavaliere'; }
+  if (c && PESC.some(x => x.p === c)) { audio(); faiBuffo(c.o); dilloDa(c.g.position, FRASI_PESC.zitto, 2400, 'pescatore'); return 'pescatore'; }
+  if (c && (SOLDATI.includes(c) || CAVALIERI.includes(c))) { audio(); faiBuffo(c.o); dilloDa(c.g.position, SOLDATI.includes(c) ? FRASI_CAST.sold : FRASI_CAST.cav, 2200, 'soldato'); return SOLDATI.includes(c) ? 'soldato' : 'cavaliere'; }
   const esito = clicVecchioBuffo(x, y);
   if (c) { if (ZOMBI.includes(c)) { if (c.stato === 'dorme') zRusso(c); else faiBuffo(c.o); } else faiBuffo(c.o); }
   return esito; };
@@ -7901,7 +7904,10 @@ const dentroCarro = (x, z) => carroBoxOn && x > carroBox.min.x && x < carroBox.m
 function fuoriCarro(p) { if (!dentroCarro(p.x, p.z)) return false; const c = (carroBox.min.z + carroBox.max.z) / 2; p.z = p.z < c ? carroBox.min.z - .02 : carroBox.max.z + .02; return true; }
 const suStradaMercante = (i, j) => Math.abs(j - STRADA_J) < 2.6 && i > I0 - 12 && i < EST + 10;
 const viviStrada = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) * 2); for (let k = 1; k <= n; k++) if (!viviLibero(cella(a.x + (b.x - a.x) * k / n), cella(a.z + (b.z - a.z) * k / n))) return false; return true; };
-function viviPosto(z) { for (let t = 0; t < 80; t++) { const i = z[0] + Math.floor(Math.random() * (z[1] - z[0] + 1)), j = z[2] + Math.floor(Math.random() * (z[3] - z[2] + 1)); if (viviLibero(i, j) && !(z[5] === 0 && suStradaMercante(i, j)) && !dentroCarro(wx(i), wx(j))) return new THREE.Vector3(wx(i), 0, wx(j)); } return null; }
+/* la gente si tiene a distanza (utente 06/12/2026: «Sono uno addosso all'altro, non va bene… più distanziati» · «gli esseri umani si devono distanziare, non li puoi mettere tutti quanti nello stesso punto»): ogni posto nuovo sta lontano da dove sono e dove vanno gli altri */
+const viviAltri = q => [...VIVI.filter(o => o !== q).flatMap(o => o.meta ? [o.pos, o.meta] : [o.pos]), ...cittadini.slice(0, 3).map(c => c.g.position), ...(typeof ubr !== 'undefined' ? [ubr.g.position] : [])];
+const viviLontano = (b, q, r = 2.6) => viviAltri(q).every(p => Math.hypot(p.x - b.x, p.z - b.z) >= r);
+function viviPosto(z, q) { for (let t = 0; t < 80; t++) { const i = z[0] + Math.floor(Math.random() * (z[1] - z[0] + 1)), j = z[2] + Math.floor(Math.random() * (z[3] - z[2] + 1)); if (viviLibero(i, j) && !(z[5] === 0 && suStradaMercante(i, j)) && !dentroCarro(wx(i), wx(j))) { const b = new THREE.Vector3(wx(i), 0, wx(j)); if (t < 60 && !viviLontano(b, q)) continue; return b; } } return null; }
 async function viviFai(nome) { const gl = await glc.loadAsync(A + 'omini/character-' + nome + '.glb'), o = gl.scene; o.scale.setScalar(2);
   const mixer = new THREE.AnimationMixer(o), clip = n => gl.animations.find(c => c.name === n); let materiale = null;
   const posa = (n, u) => { mixer.stopAllAction(); const c = clip(n); mixer.clipAction(c).play(); mixer.setTime(c.duration * u); o.updateMatrixWorld(true); const P = [], U = [], v = new THREE.Vector3();
@@ -7910,17 +7916,22 @@ async function viviFai(nome) { const gl = await glc.loadAsync(A + 'omini/charact
   const geos = [posa('idle', 0), ...[0, .25, .5, .75].map(u => posa('walk', u))];
   return viviSfere.map(sf => geos.map(g => viviPronta(new THREE.InstancedMesh(g, materiale, 10), sf))); }
 Promise.all(['female-b', 'male-e', 'female-a', 'male-a'].map(viviFai)).then(tutti => { viviMesh.push(...tutti); const conta = viviSfere.map(() => tutti.map(() => 0)), tot = viviSfere.map(() => 0);
-  for (const z of VIVI_ZONE) for (let n = 0; n < z[4]; n++) { const pos = viviPosto(z); if (!pos) continue; const m = VIVI.length % 4, gr = z[5]; VIVI.push({ z, m, gr, k: conta[gr][m]++, o: tot[gr]++, pos, meta: null, attesa: Math.random() * 3, giro: Math.random() * 6, passo: Math.random(), vel: 1.1 + Math.random() * .8, salto: 0, y: 0 }); }
+  for (const z of VIVI_ZONE) for (let n = 0; n < z[4]; n++) { const pos = viviPosto(z, null); if (!pos) continue; const m = VIVI.length % 4, gr = z[5]; VIVI.push({ z, m, gr, k: conta[gr][m]++, o: tot[gr]++, pos, meta: null, attesa: Math.random() * 3, giro: Math.random() * 6, passo: Math.random(), vel: 1.1 + Math.random() * .8, salto: 0, y: 0 }); }
   viviSfere.forEach((sf, gr) => { viviMesh.forEach((t, m) => t[gr].forEach(mesh => mesh.count = conta[gr][m])); viviOmbre[gr].count = tot[gr]; }); viviVari(); });
 function viviMuovi(dt) { aggCarroBox(); for (const t of viviMesh) for (const f of t) for (const mesh of f) mesh.userData.usati = 0; VIVI.forEach(q => {
     if (q.salto > 0) { q.salto -= dt; const u = 1 - q.salto / 1.1; q.y = Math.max(0, Math.sin(u * Math.PI)) * 1.6; q.giro += dt * 12; if (q.salto <= 0) { q.y = 0; q.giro = Math.atan2(omino.pos.x - q.pos.x, omino.pos.z - q.pos.z); q.attesa = 1.5; } }
     else if (q.meta) { const dx = q.meta.x - q.pos.x, dz = q.meta.z - q.pos.z, d = Math.hypot(dx, dz), s = q.vel * dt; q.giro = Math.atan2(dx, dz); q.passo = (q.passo + dt * q.vel * 1.15) % 1; if (dentroCarro(q.pos.x + dx / d * (s + .3), q.pos.z + dz / d * (s + .3))) { q.meta = null; q.attesa = .6 + Math.random(); } else if (d <= s) { q.pos.copy(q.meta); q.meta = null; q.attesa = .8 + Math.random() * 3.5; } else { q.pos.x += dx / d * s; q.pos.z += dz / d * s; } }
     if (fuoriCarro(q.pos)) q.meta = null;
-    else if ((q.attesa -= dt) <= 0) { const b = viviPosto(q.z); if (b && b.distanceTo(q.pos) < 14 && viviStrada(q.pos, b)) q.meta = b; else q.attesa = .15; }
+    else if ((q.attesa -= dt) <= 0) { const b = viviPosto(q.z, q); if (b && b.distanceTo(q.pos) < 14 && viviStrada(q.pos, b)) q.meta = b; else q.attesa = .15; }
     const nascosto = STR.aperta && mac && Math.hypot(q.pos.x - mac.g.position.x, q.pos.z - mac.g.position.z) < 11, quale = q.meta && q.salto <= 0 ? 1 + Math.floor(q.passo * 4) : 0;
     viviMesh[q.m][q.gr].forEach((mesh, f) => { viviD.position.set(q.pos.x, q.y, q.pos.z); viviD.rotation.set(0, q.giro, 0); const si = f === quale && !nascosto ? 1 : 0; viviD.scale.set(si * (q.sx || 1), si * (q.sy || 1), si * (q.sx || 1)); viviD.updateMatrix(); mesh.setMatrixAt(q.k, viviD.matrix); mesh.userData.usati += si ? 1 : 0; });
     if (q.cap) { const si = nascosto ? 0 : 1; viviD.position.set(q.pos.x, q.y + q.alto * q.sy - .12, q.pos.z); viviD.rotation.set(0, q.giro, 0); viviD.scale.set(si * q.sx, si, si * q.sx); viviD.updateMatrix(); q.cap.setMatrixAt(q.ck, viviD.matrix); q.cap.instanceMatrix.needsUpdate = true; }
     viviD.position.set(q.pos.x, .04, q.pos.z); viviD.scale.setScalar(nascosto ? 0 : 1 - q.y * .25); viviD.updateMatrix(); viviOmbre[q.gr].setMatrixAt(q.o, viviD.matrix); });
+  /* chi si trova troppo vicino a un altro si sposta piano di lato: nessuno resta appiccicato */
+  for (let a = 0; a < VIVI.length; a++) { const qa = VIVI[a]; if (qa.salto > 0) continue; for (let b = a + 1; b < VIVI.length; b++) { const qb = VIVI[b]; if (qa.gr !== qb.gr) continue; const dx = qb.pos.x - qa.pos.x, dz = qb.pos.z - qa.pos.z, d = Math.hypot(dx, dz); if (d >= 1.5) continue;
+    const ux = d > .01 ? dx / d : Math.cos(a), uz = d > .01 ? dz / d : Math.sin(a), k = Math.min(1.5 - d, dt * 1.6) / 2;
+    if (viviLibero(cella(qa.pos.x - ux * k), cella(qa.pos.z - uz * k))) { qa.pos.x -= ux * k; qa.pos.z -= uz * k; } if (viviLibero(cella(qb.pos.x + ux * k), cella(qb.pos.z + uz * k))) { qb.pos.x += ux * k; qb.pos.z += uz * k; }
+    if (qa.meta && qb.meta && qa.meta.distanceTo(qb.meta) < 1.5) qb.meta = null; } }
   for (const t of viviMesh) for (const f of t) for (const mesh of f) { mesh.instanceMatrix.needsUpdate = true; mesh.visible = mesh.userData.usati > 0; }   /* peso: una posa che nessuno sta usando non si disegna */ for (const o of viviOmbre) o.instanceMatrix.needsUpdate = true; }
 effetti.push(dt => { if (viviMesh.length) viviMuovi(Math.min(dt, .1)); return true; });
 /* chiunque si clicchi fa una cosa buffa: l'abitante salta, gira e saluta con la voce di un cittadino */
@@ -8026,6 +8037,116 @@ const posChiVecchioT = posChi; posChi = function (chi) { if (chi === 'turista' &
 setTimeout(() => { const vecchio = clic; clic = function (x, y) { if (!(STR.aperta || tut >= 0 || piazzando || sceltaEl.style.display !== 'none')) { const h = colpo(x, y), tp = h && h.object.userData.tipo; if (tp === 'ubriaco') return clicUbriaco(); if (tp === 'turista') return clicTurista(); } return vecchio(x, y); }; window.gioco.clic = clic;
   renderer.domElement.addEventListener('pointermove', e => { const h = colpo(e.clientX, e.clientY), tp = h && h.object.userData.tipo, n = tp === 'ubriaco' ? 'Boris' : tp === 'turista' ? 'Turisti giapponesi' : tp === 'cliente' ? 'Cliente della gelateria' : null; if (n) { etEl.textContent = n; etEl.style.left = e.clientX + 'px'; etEl.style.top = (e.clientY - 16) + 'px'; etEl.style.display = 'block'; nuoviEt = true; } else if (nuoviEt) { nuoviEt = false; etEl.style.display = 'none'; } }); });
 var nuoviEt = false;
+// ---------- gli uccelli (utente 06/12/2026: gabbiani vicino al mare, corvi in città, avvoltoi nel deserto; volano, si posano, fanno cose buffe e rubano cappelli e oggetti) ----------
+// Ognuno ha i suoi posti dove posarsi: se il personaggio si avvicina scappano in volo. Ogni tanto uno ruba il cappello, gli occhiali o il palloncino
+// al personaggio (o il cappello a un cittadino): vola via e si posa poco lontano con una freccia gialla sopra; cliccandolo (o andandogli vicino) lo ridà.
+const FRASI_UCC = { gabbiano_cappello: 'Il gabbiano ti ha rubato il cappello! Clicca il gabbiano!', gabbiano_occhiali: 'Il gabbiano ti ha rubato gli occhiali! Clicca il gabbiano!', gabbiano_palloncino: 'Il gabbiano ti ha rubato il palloncino! Clicca il gabbiano!',
+  corvo_cappello: 'Il corvo ti ha rubato il cappello! Clicca il corvo!', corvo_occhiali: 'Il corvo ti ha rubato gli occhiali! Clicca il corvo!', corvo_palloncino: 'Il corvo ti ha rubato il palloncino! Clicca il corvo!',
+  avvoltoio_cappello: 'L’avvoltoio ti ha rubato il cappello! Clicca l’avvoltoio!', avvoltoio_occhiali: 'L’avvoltoio ti ha rubato gli occhiali! Clicca l’avvoltoio!', avvoltoio_palloncino: 'L’avvoltoio ti ha rubato il palloncino! Clicca l’avvoltoio!',
+  ridato_gabbiano: 'Evviva! Il gabbiano te l’ha ridato!', ridato_corvo: 'Evviva! Il corvo te l’ha ridato!', ridato_avvoltoio: 'Evviva! L’avvoltoio te l’ha ridato!',
+  n_gabbiano: 'Gabbiano', n_corvo: 'Corvo', n_avvoltoio: 'Avvoltoio' };
+const FRASI_UCC_CITT = ['Il mio cappello! Ridammelo!', 'Evviva, il mio cappello!'];   // il cittadino derubato, con la sua voce
+const UCC_TIPI = {
+  gabbiano: { s: .5, corpo: 0xf4f6f8, ala: 0xaab5c0, punta: 0x2c2c2c, becco: 0xf2c230, zampe: 0xf09a3a, testa: 0xf4f6f8, H: 6, vel: 7, batti: 15, quanti: 6 },
+  corvo: { s: .46, corpo: 0x2a2a33, ala: 0x1d1d25, punta: 0x111116, becco: 0x50505a, zampe: 0x3a3a40, testa: 0x2a2a33, H: 5, vel: 7.5, batti: 18, quanti: 5 },
+  avvoltoio: { s: .78, corpo: 0x5e4332, ala: 0x4a3426, punta: 0x2a1c14, becco: 0xd8c8a0, zampe: 0x8a8a8a, testa: 0xe0907e, collare: 0xeee4d2, H: 13, vel: 5, batti: 5, quanti: 4 } };
+const UCC = { lista: [], pronti: false, tFurto: 40, furto: null, prova: /[?&]uccelli/.test(location.search) };
+const uccFreccia = new THREE.Mesh(new THREE.ConeGeometry(.3, .7, 4), new THREE.MeshBasicMaterial({ color: 0xffc300 })); uccFreccia.rotation.x = Math.PI; uccFreccia.visible = false; uccFreccia.raycast = () => {}; scene.add(uccFreccia);
+function uccModello(tipo, n) { const T = UCC_TIPI[tipo], ud = { tipo: 'uccello', u: n };
+  const corpo = [[1, .8, 1.6, 0, .9, 0, T.corpo], [.7, .7, .7, 0, 1.5, .85, T.testa], [.24, .2, .5, 0, 1.42, 1.38, T.becco], [.74, .12, .12, 0, 1.62, 1.05, 0x111111], [.6, .2, .6, 0, 1, -1.05, T.ala],
+    [.1, .5, .1, -.2, .25, 0, T.zampe], [.1, .5, .1, .2, .25, 0, T.zampe], [.24, .06, .32, -.2, .03, .1, T.zampe], [.24, .06, .32, .2, .03, .1, T.zampe]];
+  if (tipo === 'gabbiano') corpo.push([.26, .08, .1, 0, 1.33, 1.5, 0xd83a2f]);   // il puntino rosso sul becco
+  if (tipo === 'avvoltoio') corpo.push([.92, .34, .92, 0, 1.2, .5, T.collare], [.16, .16, .16, 0, 1.3, 1.6, T.becco]);   // il collare bianco e il becco a uncino
+  if (tipo === 'corvo') corpo.push([.3, .1, .3, 0, 1.88, .8, T.corpo]);   // il ciuffo
+  const o = new THREE.Group(); o.scale.setScalar(T.s); const m = new THREE.Mesh(pezziColore(corpo), matCappelli); m.castShadow = true; m.userData = ud; o.add(m);
+  const ala = lato => { const p = new THREE.Group(); p.position.set(.5 * lato, 1.15, .1); const w = new THREE.Mesh(pezziColore([[1.2, .12, .9, .6 * lato, 0, 0, T.ala], [.55, .12, .8, 1.47 * lato, 0, -.05, T.punta]]), matCappelli); w.castShadow = true; w.userData = ud; p.add(w); o.add(p); return p; };
+  const g = new THREE.Group(), presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(1.9, 1.6, 2.2); presa.position.y = .8; presa.userData = ud; g.add(o, presa);
+  const becco = new THREE.Object3D(); becco.position.set(0, 1.3, 1.5); o.add(becco); scene.add(g);
+  return { tipo, T, g, o, aL: ala(-1), aR: ala(1), becco, apri: 0, stato: 'terra', t: 0, attesa: Math.random() * 4, gesto: 'fermo', volo: null, carico: null, posto: null }; }
+// i posti dove si posano: spiaggia vicina alla partenza (e il mare lì davanti, dove galleggiano), la città, il deserto
+function uccPosti(tipo) { const P = [], ok = (i, j, y = 0) => P.push(new THREE.Vector3(wx(i), y, wx(j)));
+  if (tipo === 'gabbiano') { let c0 = null, bd = 1e9; for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) if (costa(i, j) && cammina(i, j) && [[3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => nuotoT(i + a, j + b) === 2)) { const d = (i - 14) ** 2 + (j - 17) ** 2; if (d < bd) { bd = d; c0 = [i, j]; } }
+    if (!c0) return P; for (let i = c0[0] - 16; i <= c0[0] + 16; i++) for (let j = c0[1] - 16; j <= c0[1] + 16; j++) { if (costa(i, j) && cammina(i, j)) ok(i, j); else if (nuotoT(i, j) === 2 && !TERRA[KEY(i, j)] && [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, b]) => costa(i + a, j + b))) ok(i, j, -.6); } }
+  if (tipo === 'corvo') { for (let i = 34; i <= 56; i++) for (let j = 2; j <= 28; j++) if (cammina(i, j)) ok(i, j); for (let i = PIA.i - 6; i <= PIA.i + 6; i++) for (let j = PIA.j - 3; j <= PIA.j + 9; j++) if (cammina(i, j)) ok(i, j); }
+  if (tipo === 'avvoltoio') for (let i = DES[0] - 28; i <= DES[0] + 28; i++) for (let j = DES[1] - 22; j <= DES[1] + 22; j++) if (deserto(i, j) && cammina(i, j)) ok(i, j);
+  for (let k = P.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [P[k], P[r]] = [P[r], P[k]]; }
+  const scelti = []; for (const p of P) { if (scelti.every(q => q.distanceTo(p) > 2.5)) scelti.push(p); if (scelti.length >= 40) break; } return scelti; }
+function uccInit() { UCC.pronti = true; let n = 0;
+  for (const tipo of Object.keys(UCC_TIPI)) { const posti = uccPosti(tipo); if (posti.length < 6) continue;
+    for (let k = 0; k < UCC_TIPI[tipo].quanti; k++) { const b = uccModello(tipo, n++); b.posti = posti; b.posto = posti[k % posti.length]; b.g.position.copy(b.posto); b.o.rotation.y = Math.random() * 6.3; UCC.lista.push(b); } } }
+const uccLibero = (b, p) => UCC.lista.every(q => q === b || (q.volo ? q.volo.a : q.g.position).distanceTo(p) > 1.6);
+function uccVersi(b) { if (b.g.position.distanceTo(ascolto()) > 26) return;
+  if (b.tipo === 'gabbiano') { tono(1500, 950, .22, 'sawtooth', .05); tono(1500, 950, .22, 'sawtooth', .05, .26); }
+  else if (b.tipo === 'corvo') { tono(520, 300, .16, 'square', .06); tono(520, 300, .16, 'square', .06, .22); }
+  else tono(200, 120, .45, 'sawtooth', .05); }
+function uccVola(b, a, H) { b.stato = 'vola'; b.volo = { da: b.g.position.clone(), a: a.clone(), t: 0, dur: Math.max(.8, b.g.position.distanceTo(a) / b.T.vel), H: H == null ? b.T.H : H }; b.posto = b.volo.a; }
+function uccScappa(b) { const om = omino.pos; let best = null, bd = -1; for (const p of b.posti) { const d = p.distanceTo(om); if (d > bd && d < 40 && uccLibero(b, p)) { bd = d; best = p; } } if (best) { uccVersi(b); uccVola(b, best); } }
+// ---- il furto ----
+const UCC_NOMI8 = { cappello: 'cappello', occhiali: 'occhiali', palloncino: 'palloncino' };
+function uccPrendi(b, obj) { const s = { obj, par: obj.parent, pos: obj.position.clone(), quat: obj.quaternion.clone(), sc: obj.scale.clone() }; b.becco.attach(obj); obj.position.set(0, -.5, .3); b.carico = s; return s; }
+function uccRidai(b) { const s = b.carico; if (!s) return; b.carico = null; if (UCC.furto && UCC.furto.b === b) UCC.furto = null; uccFreccia.visible = false; const obj = s.obj; scene.attach(obj); const da = obj.position.clone(), q0 = obj.quaternion.clone();
+  if (s.chi === 'omino' && !(omino.o && s.par === omino.o && (!s.id || ADDOSSO[s.id] === obj))) { scene.remove(obj); if (s.id) { RUBATI8.delete(s.id); delete ADDOSSO[s.id]; } return; }   // il personaggio è cambiato nel frattempo: niente doppioni
+  anim(.8, u => { s.par.updateMatrixWorld(true); const a = s.par.localToWorld(s.pos.clone()); obj.position.lerpVectors(da, a, u); obj.position.y += Math.sin(u * Math.PI) * 1.5; obj.rotation.y += .2; }).then(() => { s.par.add(obj); obj.position.copy(s.pos); obj.quaternion.copy(s.quat); obj.scale.copy(s.sc); if (s.id) RUBATI8.delete(s.id); });
+  boing(); pezzi(b.g.position.x, b.g.position.y + 1, b.g.position.z, 10, 0xffd23a, 3); window.gioco.registro.push('uccello:ridato');
+  if (s.chi === 'omino') { dilloVoce(FRASI_UCC['ridato_' + b.tipo], 3000); setTimeout(() => { if (omino.o && !omino.percorso.length) { anima('emote-yes', true); setTimeout(() => anima('idle'), 1200); } }, 700); }
+  else if (s.citt != null) setTimeout(() => dilloVoce(FRASI_UCC_CITT[1], 2600, 'cittadino' + s.citt), 800);
+  uccVersi(b); setTimeout(() => uccScappa(b), 900); }
+function uccFurto() { if (UCC.furto) return false; const om = omino.pos; let b = null, bd = 30;
+  for (const q of UCC.lista) { if (q.carico || q.stato === 'ruba') continue; const d = q.g.position.distanceTo(om); if (d < bd) { bd = d; b = q; } } if (!b) return false;
+  const id = ['cappello', 'occhiali', 'palloncino'].find(k => ADDOSSO[k] && omino.o && ADDOSSO[k].parent === omino.o && ADDOSSO[k].visible);
+  let bers = null; if (id) bers = { chi: 'omino', id, obj: ADDOSSO[id] };
+  else if (b.tipo === 'corvo') { const n = [0, 1, 2].find(k => { const c = cittadini[k]; return c && c.o && !c.occ && c.g.visible && c.g.getObjectByName('cappello') && c.g.position.distanceTo(om) < 25; }); if (n != null) bers = { chi: 'citt', citt: n, obj: cittadini[n].g.getObjectByName('cappello') }; }
+  if (!bers) return false;
+  b.stato = 'ruba'; b.furto = bers; b.volo = { da: b.g.position.clone(), a: null, t: 0, dur: Math.max(1.2, bd / b.T.vel), H: 3 }; UCC.furto = { b }; uccVersi(b); window.gioco.registro.push('uccello:ruba:' + b.tipo); return true; }
+function uccDoveTesta(f) { const w = new THREE.Vector3(); f.obj.getWorldPosition(w); return w; }
+function uccAggUno(b, dt) { const T = b.T; b.t += dt;
+  if (b.stato === 'terra') { b.apri = Math.max(0, b.apri - dt * 3); const om = omino.pos, d = Math.hypot(om.x - b.g.position.x, om.z - b.g.position.z);
+    if (b.carico && d < 2.6) return uccRidai(b);
+    if (!b.carico && d < 3.4 && omino.o) return uccScappa(b);
+    const o = b.o; o.position.y = 0; o.rotation.x = 0; o.rotation.z = 0; const galla = b.g.position.y < -.3; if (galla) o.position.y = Math.sin(b.t * 2) * .05;
+    if (b.gesto === 'becca') o.rotation.x = Math.max(0, Math.sin(b.t * 7)) * .6;
+    else if (b.gesto === 'saltella') o.position.y = Math.abs(Math.sin(b.t * 6)) * .25;
+    else if (b.gesto === 'gira') o.rotation.y += dt * 1.5;
+    else if (b.gesto === 'balla') { o.position.y = Math.abs(Math.sin(b.t * 8)) * .3; o.rotation.z = Math.sin(b.t * 8) * .25; }
+    else if (b.gesto === 'urla') { o.rotation.x = -.45; }
+    else if (b.gesto === 'impettito') { o.rotation.z = Math.sin(b.t * 9) * .12; b.g.position.addScaledVector(new THREE.Vector3(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)), Math.sin(b.t * 1.4) * dt * .8); }
+    else if (b.gesto === 'sole') b.apri = Math.min(1, b.apri + dt * 4);
+    if ((b.attesa -= dt) <= 0) { b.t = 0; const r = Math.random();
+      if (!b.carico && r < (b.tipo === 'avvoltoio' ? .3 : .22)) { b.stato = 'cerchio'; b.cerchio = { c: b.posti[Math.floor(Math.random() * b.posti.length)].clone(), r: 4 + Math.random() * 5, h: b.tipo === 'avvoltoio' ? 11 + Math.random() * 4 : 6 + Math.random() * 3, a: Math.random() * 6.3, dur: 6 + Math.random() * 8 }; const c = b.cerchio; b.volo = { da: b.g.position.clone(), a: new THREE.Vector3(c.c.x + Math.cos(c.a) * c.r, c.h, c.c.z + Math.sin(c.a) * c.r), t: 0 }; b.volo.dur = Math.max(1, b.volo.da.distanceTo(b.volo.a) / T.vel); b.stato = 'verso-cerchio'; uccVersi(b); return; }
+      if (!b.carico && r < .45) { const p = b.posti[Math.floor(Math.random() * b.posti.length)]; if (uccLibero(b, p) && p.distanceTo(b.g.position) < 26) { uccVola(b, p); return; } }
+      const G = { gabbiano: ['becca', 'saltella', 'gira', 'balla', 'urla', 'fermo'], corvo: ['becca', 'saltella', 'impettito', 'urla', 'gira', 'fermo'], avvoltoio: ['sole', 'gira', 'becca', 'fermo', 'fermo'] }[b.tipo];
+      b.gesto = galla ? 'fermo' : G[Math.floor(Math.random() * G.length)]; b.attesa = 2 + Math.random() * 4; if (b.gesto === 'urla' || b.gesto === 'balla') uccVersi(b); } }
+  else if (b.stato === 'vola' || b.stato === 'ruba') { const v = b.volo; v.t += dt; let a = v.a;
+    if (b.stato === 'ruba') { a = uccDoveTesta(b.furto).add(new THREE.Vector3(0, -.3, 0)); }
+    const u = Math.min(1, v.t / v.dur), p = new THREE.Vector3().lerpVectors(v.da, a, u); p.y += Math.sin(u * Math.PI) * v.H; const dx = p.x - b.g.position.x, dz = p.z - b.g.position.z;
+    if (dx * dx + dz * dz > 1e-5) b.o.rotation.y = Math.atan2(dx, dz); b.o.rotation.x = -.15; b.o.rotation.z = 0; b.o.position.y = 0; b.g.position.copy(p); b.apri = Math.min(1, b.apri + dt * 5);
+    if (u >= 1) { if (b.stato === 'ruba') { const f = b.furto; b.furto = null; if (f.id) RUBATI8.add(f.id); const s = uccPrendi(b, f.obj); s.chi = f.chi; s.id = f.id; s.citt = f.citt;
+        if (f.chi === 'omino') dilloVoce(FRASI_UCC[b.tipo + '_' + f.id], 4500); else dilloVoce(FRASI_UCC_CITT[0], 2600, 'cittadino' + f.citt);
+        let best = null, bd = 1e9; for (const q of b.posti) { const d = Math.abs(q.distanceTo(omino.pos) - 11); if (d < bd && q.y > -.3 && uccLibero(b, q)) { bd = d; best = q; } }   // si posa lì vicino, dove si vede
+        b.tRidai = 9; uccVola(b, best || b.posti[0], 4); return; }
+      b.stato = 'terra'; b.volo = null; b.attesa = 1 + Math.random() * 3; b.gesto = 'fermo'; b.g.position.copy(v.a); } }
+  else if (b.stato === 'cerchio') { const c = b.cerchio; c.a += dt * (b.tipo === 'avvoltoio' ? .5 : .9); c.dur -= dt; const p = new THREE.Vector3(c.c.x + Math.cos(c.a) * c.r, c.h + Math.sin(b.t * .7) * .4, c.c.z + Math.sin(c.a) * c.r);
+    b.o.rotation.y = Math.atan2(-Math.sin(c.a), Math.cos(c.a)); b.o.rotation.z = -.35; b.o.rotation.x = 0; b.g.position.copy(p); b.apri = 1;
+    if (c.dur <= 0) { const q = b.posti[Math.floor(Math.random() * b.posti.length)]; uccVola(b, uccLibero(b, q) ? q : b.posto, 1); } }
+  else if (b.stato === 'verso-cerchio') { const v = b.volo; v.t += dt; const u = Math.min(1, v.t / v.dur), p = new THREE.Vector3().lerpVectors(v.da, v.a, u); const dx = p.x - b.g.position.x, dz = p.z - b.g.position.z; if (dx * dx + dz * dz > 1e-5) b.o.rotation.y = Math.atan2(dx, dz); b.g.position.copy(p); b.apri = 1; if (u >= 1) { b.stato = 'cerchio'; b.volo = null; } }
+  // le ali: chiuse lungo il corpo a terra, aperte e che battono in volo (l'avvoltoio plana)
+  const vola = b.stato !== 'terra', bat = vola ? Math.sin(b.t * T.batti) * (b.tipo === 'avvoltoio' ? .22 : .85) : (b.gesto === 'sole' ? .1 : 0), ch = 1.35 * (1 - b.apri);
+  b.aR.rotation.set(0, ch, bat - (1 - b.apri) * .15); b.aL.rotation.set(0, -ch, -bat + (1 - b.apri) * .15);
+  if (b.carico && b.stato === 'terra') { b.tRidai -= dt; if (b.carico.chi === 'citt' && b.tRidai <= 0) { const c = cittadini[b.carico.citt]; b.stato = 'ridai'; b.volo = { da: b.g.position.clone(), t: 0, dur: Math.max(1, b.g.position.distanceTo(c.g.position) / T.vel), H: 3 }; } }
+  if (b.stato === 'ridai') { const v = b.volo, c = cittadini[b.carico.citt]; v.t += dt; const u = Math.min(1, v.t / v.dur), a = c.g.position.clone().add(new THREE.Vector3(0, 2.4, 0)), p = new THREE.Vector3().lerpVectors(v.da, a, u); p.y += Math.sin(u * Math.PI) * v.H; b.o.rotation.y = Math.atan2(a.x - v.da.x, a.z - v.da.z); b.g.position.copy(p); if (u >= 1) { b.stato = 'terra'; uccRidai(b); } } }
+effetti.push(dt => { if (!omino.o) return true; if (!UCC.pronti) { uccInit(); return true; } dt = Math.min(dt, .1);
+  for (const b of UCC.lista) { if (b.carico || b.stato !== 'terra' || b.g.position.distanceTo(cam.position) < 130) uccAggUno(b, dt); }
+  const fr = UCC.lista.find(b => b.carico && b.carico.chi === 'omino'); uccFreccia.visible = !!fr; if (fr) uccFreccia.position.set(fr.g.position.x, fr.g.position.y + 1.9 + Math.abs(Math.sin(tempo * 4)) * .4, fr.g.position.z);
+  const libero = tut < 0 && !STR.aperta && !GR.dentro && !LR.dentro && sceltaEl.style.display === 'none' && !UCC.furto;
+  if (libero && UCC.lista.some(b => b.g.position.distanceTo(omino.pos) < 30)) { UCC.tFurto -= dt; if (UCC.tFurto <= 0) UCC.tFurto = uccFurto() ? 45 + Math.random() * 30 : (UCC.prova ? 3 : 12); }
+  if (UCC.prova && UCC.tFurto > 6) UCC.tFurto = 6;
+  return true; });
+// clic su un uccello: se ha qualcosa nel becco lo ridà, se no grida e scappa; il nome quando ci passi sopra
+setTimeout(() => { const vecchio = clic; clic = function (x, y) { if (!(STR.aperta || tut >= 0 || piazzando || sceltaEl.style.display !== 'none')) { const h = colpo(x, y); if (h && h.object.userData.tipo === 'uccello') { audio(); const b = UCC.lista[h.object.userData.u]; window.gioco.registro.push('uccello:clic:' + (b && b.tipo));
+      if (b && b.carico) { uccRidai(b); return 'uccello'; } if (b && b.stato === 'terra') { b.o.position.y = 0; anim(.5, u => { b.o.position.y = Math.sin(u * Math.PI) * .9; b.o.rotation.x = -u * Math.PI * 2; }).then(() => { b.o.rotation.x = 0; uccScappa(b); }); uccVersi(b); pezzi(b.g.position.x, b.g.position.y + 1, b.g.position.z, 8, 0xffffff, 2.5); } return 'uccello'; } } return vecchio(x, y); }; window.gioco.clic = clic;
+  renderer.domElement.addEventListener('pointermove', e => { const h = colpo(e.clientX, e.clientY), b = h && h.object.userData.tipo === 'uccello' && UCC.lista[h.object.userData.u]; if (b) { etEl.textContent = FRASI_UCC['n_' + b.tipo]; etEl.style.left = e.clientX + 'px'; etEl.style.top = (e.clientY - 16) + 'px'; etEl.style.display = 'block'; uccEt = true; } else if (uccEt) { uccEt = false; etEl.style.display = 'none'; } });
+  Object.assign(window.gioco, { uccelli: { UCC, uccFurto, uccRidai, vesti: () => { C8.ha.cappello = true; vesti(); } } }); });
+var uccEt = false;
 setTimeout(() => Object.assign(window.gioco, { gelClienti: { GELC, gelClienti, gelGiro }, ubriaco: { UBR, ubr, ubrGiro, clicUbriaco }, panorama: { PAN, clicTurista }, cappelli: { CAPPELLI } }));
 Object.assign(window.gioco, { vita: { VIVI, VIVE_MUCCHE, carro8, dentroCarro, carroBox, aggCarroBox } });
 </script><script>
