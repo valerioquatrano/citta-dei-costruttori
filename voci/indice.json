@@ -326,7 +326,17 @@
 "Evviva! L’avvoltoio te l’ha ridato!": "e-2322acb596.mp3",
 "Gabbiano": "e-8611d9c46b.mp3",
 "Corvo": "e-85beec1d9d.mp3",
-"Avvoltoio": "e-99668e5873.mp3"
+"Avvoltoio": "e-99668e5873.mp3",
+"Questa è la banchina del porto.": "e-2a0442b3fc.mp3",
+"Un pontile di legno. Qui si legano le barche.": "e-474b980a27.mp3",
+"Una barca dei pescatori.": "e-7da3852d39.mp3",
+"Il faro del guardiano. Fa luce alle barche.": "e-d9f34369df.mp3",
+"Splash! La balena spruzza il faro!": "e-bb9d6a6b67.mp3",
+"Il mercato del pesce.": "e-2f429ed4c3.mp3",
+"La casa del pescatore.": "e-0b1f04585e.mp3",
+"La casa del guardiano del faro.": "e-378ca0b97c.mp3",
+"Il magazzino delle reti.": "e-770b520339.mp3",
+"La locanda dei marinai.": "e-0057f04e92.mp3"
 },
 "mercante": {
 "Grazie! Una moneta per il pesce.": "e-2bc3315856.mp3",
@@ -472,7 +482,8 @@
 "Un tuffo nel fiume!": "e-2ea5091140.mp3",
 "Brr! Che fredda!": "e-046a4c1013.mp3",
 "Il mio cappello! Ridammelo!": "e-961bb228d3.mp3",
-"Evviva, il mio cappello!": "e-f273ea14d6.mp3"
+"Evviva, il mio cappello!": "e-f273ea14d6.mp3",
+"Pesce fresco! Chi vuole un pesce?": "e-08b4d691e2.mp3"
 },
 "cittadino1": {
 "La cascata fa un fresco bellissimo!": "e-f1e6a2c386.mp3",
@@ -544,7 +555,8 @@
 "Un tuffo nel fiume!": "e-62d7620db5.mp3",
 "Brr! Che fredda!": "e-9ab6254478.mp3",
 "Il mio cappello! Ridammelo!": "e-1784aba893.mp3",
-"Evviva, il mio cappello!": "e-ddb9a4b0db.mp3"
+"Evviva, il mio cappello!": "e-ddb9a4b0db.mp3",
+"Pesco tanti pesci per la città!": "e-874199b907.mp3"
 },
 "cittadino2": {
 "Abito proprio sotto la diga!": "e-18860cc96f.mp3",
@@ -617,7 +629,8 @@
 "Un tuffo nel fiume!": "e-c632745bbf.mp3",
 "Brr! Che fredda!": "e-4db3852c43.mp3",
 "Il mio cappello! Ridammelo!": "e-5ceca69588.mp3",
-"Evviva, il mio cappello!": "e-6a8f464baf.mp3"
+"Evviva, il mio cappello!": "e-6a8f464baf.mp3",
+"Evviva, il faro lampeggia!": "e-a4e60b52cb.mp3"
 },
 "cittadino3": {
 "Hai visto quanta acqua lassù?": "e-5e000933e1.mp3",
@@ -689,7 +702,8 @@
 "Un tuffo nel fiume!": "e-191ff1c924.mp3",
 "Brr! Che fredda!": "e-adf82ede0c.mp3",
 "Il mio cappello! Ridammelo!": "e-74a57c6a41.mp3",
-"Evviva, il mio cappello!": "e-583bc9eed1.mp3"
+"Evviva, il mio cappello!": "e-583bc9eed1.mp3",
+"Salpiamo! Le barche partono!": "e-21177e2e7f.mp3"
 },
 "scienziato": {
 "C’è un laboratorio! Clicca la porta.": "e-faef6eee07.mp3",
@@ -852,7 +866,8 @@
 "Guarda dove vola il pipistrello!": "e-76968afa00.mp3",
 "Vieni nel prato accanto alla casetta, e tocca la luna!": "e-8239ecdca9.mp3",
 "Muuu, quanto sonno che ho.": "e-4a74ae9c75.mp3",
-"La mia stalla ha la luce che si accende da sola!": "e-b15d862965.mp3"
+"La mia stalla ha la luce che si accende da sola!": "e-b15d862965.mp3",
+"Sono il guardiano del faro!": "e-4a561133e0.mp3"
 },
 "esploratore1": {
 "Ahia! Era una capra!": "e-314c8e3828.mp3",

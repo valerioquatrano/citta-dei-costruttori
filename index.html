@@ -192,6 +192,10 @@ for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) TERRA[KEY(i, j)] = t
 const terraK = (i, j) => ((i >= I0 && i < I1 && j >= J0 && j < J1) && TERRA[KEY(i, j)] === 1) || ((i < I0 || i >= EST) && linguaF(i, j));   // oltre i bordi della strada: colline e prato
 for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) if (TERRA[KEY(i, j)] && !vecchio(i, j) && [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => !terraK(i + a, j + b))) COSTA[KEY(i, j)] = 1;
 const costa = (i, j) => i >= I0 && i < I1 && j >= J0 && j < J1 && COSTA[KEY(i, j)] === 1;
+// ---------- settimana 23: il porto, posto B (utente 06/12/2026: «passa alla settimana successiva, mi pare il porto, e costruiscilo»): la costa a sud, la zona senza alberi e le caselle di banchina e pontili sul mare ----------
+const PO = (() => { const ci = 150, riva = []; for (let i = ci - 24; i <= ci + 24; i++) { let j = 60; while (terraK(i, j + 1) && j < J1 - 4) j++; riva.push(j); } const o = [...riva].sort((x, y) => x - y); return { ci, jc: o[o.length >> 1], riva }; })();
+const poZona = (i, j) => (Math.abs(i - PO.ci) < 29 && j - PO.jc > -26 && j - PO.jc < 10) || (Math.abs(i - PO.ci) < 4 && j > 10 && j < PO.jc);   // senza alberi né fiori: porto e strada che arriva
+const poCam = new Set();   // caselle sul mare dove si cammina: banchina e tre pontili
 // foresta delle streghe (vuota per ora, radura al centro) a nord-est, deserto dei cowboy a sud-ovest, prato libero per case e pompieri a sud della città
 const FOR = [160, -41, 62, 52], DES = [-80, 102, 62, 47];   // più grandi (utente 27/11/2026: "La foresta e la cosa dei cowboy, espandile perché sono un po' piccoline")
 const ellisse = (i, j, [ci, cj, ri, rj], r = 0) => ((i - ci) / ri) ** 2 + ((j - cj) / rj) ** 2 < 1 + r * (rumI(i / 5, j / 5, 61) - .5);
@@ -250,7 +254,7 @@ function aggiornaLibero() { let a0 = 0, a1 = NX - 1, b0 = 0, b1 = N - 1;
   for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const k = KEY(i, j);
     libero[k] = TERRA[k] && (stagno(i, j) ? blocchi.has(`${i},${j},-1`) : true) && !occupata(i, j, 0) && !occupata(i, j, 1) ? 1 : 0; } }
 const dentro = (i, j) => i >= I0 && j >= J0 && i < I1 && j < J1 && TERRA[KEY(i, j)] === 1;
-const cammina = (i, j) => dentro(i, j) && libero[KEY(i, j)] === 1, camminaT = cammina;
+const cammina = (i, j) => (dentro(i, j) && libero[KEY(i, j)] === 1) || poCam.has(KEY(i, j)), camminaT = cammina;
 // gli alberi della campagna nuova vanno in occAlbero prima del primo aggiornaLibero (sotto, con le decorazioni dell'isola)
 const MON = [-226, -64, -66, 3];   // la montagna della miniera (settimana 11): i, j della casella in alto a sinistra e in basso a destra; sale dalle colline del tunnel ovest (i da -190) fino a qui
 const MTI = -113, MI_APERT = [-114, -112], MI_POST = [-115, -111], ORO9 = [-110, -109, -108, -107];   // l'entrata della miniera: al centro della montagna, sul lato che guarda la strada (j = MON[3])
@@ -290,7 +294,7 @@ const CASA13 = (() => { if (!VULC) return null; const dx = 40 - VULC[0], dz = 14
 const ALBERI_ISOLA = [], CACTUS = [];
 const zonaCentrale = (i, j) => i >= 7 && i <= 25 && j >= -31 && j <= -9;   // il posto della centrale elettrica sul fiume a nord (settimana 19): niente alberi né piante
 const prateria = (i, j) => ((i + 70) / 20) ** 2 + ((j - 120) / 14) ** 2 < 1 || ((i + 72) / 36) ** 2 + ((j - 231) / 22) ** 2 < 1 || (j > 126 && j < 222 && Math.abs(i + 72 + (j - 126) * .12) < 5);   // villaggio, terreno di caccia lontano e la pista tra i due: senza cactus   // la zona di caccia degli indiani, intorno all'accampamento (utente 02/12/2026)
-for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j) || zonaVH(i, j) || dracH(i, j) > 0 || (dracBox(i, j) && !loboF(i, j) && dracTerra(i, j))) continue;
+for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || poZona(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j) || zonaVH(i, j) || dracH(i, j) > 0 || (dracBox(i, j) && !loboF(i, j) && dracTerra(i, j))) continue;
   if (fiume2C(i, j) || fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i, j - 2) || fiume2C(i, j + 2) || (i >= PONTE2[0] - 3 && i <= PONTE2[1] + 3 && Math.abs(j - yF2(PONTE2[0])) < 7)) continue;
   if (i >= -4 && i <= NX + 3 && j >= -4 && j <= N + 3) continue;                       // attorno alla città di prima un giro di prato pulito
   if (PONTI.some(p => Math.abs(j - p - .5) < 4 && Math.abs(i - 31 - offF(j)) < 6)) continue;   // i ponti restano liberi
@@ -405,7 +409,7 @@ const buco = mats => { for (const m of [].concat(mats)) m.onBeforeCompile = sh =
   // fiori, ciuffi e sassi sul prato; nel deserto cactus, cespugli secchi e sassi rossicci
   const funghi = [], stelo = [], petali = [], centri = [], ciuffiI = [], sassi = [], rossi = [], secchi = [], cac = [];
   const occ = new Set(ALBERI_ISOLA.flatMap(([i, j]) => [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => KEY(i + a, j + b)))));
-  for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { const k = KEY(i, j); if (vecchio(i, j) || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || !TERRA[k] || stagno(i, j) || ponte(i, j) || Math.abs(j - 14.5) < 1.6 || occ.has(k) || occAlbero.has(`${i},${j},0`)) continue;
+  for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { const k = KEY(i, j); if (vecchio(i, j) || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || poZona(i, j) || !TERRA[k] || stagno(i, j) || ponte(i, j) || Math.abs(j - 14.5) < 1.6 || occ.has(k) || occAlbero.has(`${i},${j},0`)) continue;
     const r = hs(i, j, 91), ox = wx(i) + (hs(i, j, 92) - .5) * .6, oz = wx(j) + (hs(j, i, 92) - .5) * .6;
     if (deserto(i, j)) { if (r < .012) for (const [a, h] of [[-.12, .3], [0, .42], [.12, .26]]) secchi.push([i, j, ox + a, h / 2, oz + a * .4, .06, h, .06, 0xc9a35a]);   // ciuffi secchi sottili, non quadrati
       else if (r < .0155 && !prateria(i, j) && rumore(i / 8, j / 8, 99) > .55) { const t = 0xe0a878; rossi.push([i, j, ox, .3, oz, 1.1, .6, .9, t, r * 80], [i, j, ox + .35, .7, oz - .1, .6, .4, .55, 0xeab98a, r * 80]); }   // poche rocce chiare a gruppi, color sabbia rossa
@@ -7750,6 +7754,99 @@ clic = function (x, y) { if (D22.aperta || D22.va) return 'diga-aperta'; if (MU.
   renderer.domElement.addEventListener('contextmenu', e => { const h = !D22.aperta && dgDist22() <= 75 && colpo(e.clientX, e.clientY), t = h && h.object.userData.tipo; if (!t) return; const n = quale(e); if (n) parla(n, t === 'cittadino22' ? 'cittadino' + h.object.userData.c : t === 'gallina22' ? 'cittadino2' : 'narratore'); }); }
 Object.assign(window.gioco, { diga: { D22, DG, DG_CASE, DG_PIEDE, dgM, dgFiume, dgStrada, dgTerra, dgRompi, dgRipara, dgApri, dgChiudi, dgStato, dgPunta, dgGente, dgGalline, dgCen, dgFilo, vedi: (t, c) => { camVolo = t ? { t: V3(...t), c: V3(...c) } : null; } } });
 // ---------- fine settimana 22 ----------
+// ---------- settimana 23: il porto (posto B ⭐, utente 06/12/2026: «passa alla settimana successiva, mi pare il porto, e costruiscilo») ----------
+// Banchina di pietra, tre pontili di legno, quattro barche che ondeggiano, faro su uno scoglio con la balena che lo spruzza, mercato del pesce coi due banchi,
+// quattro case diverse, cinque persone e la strada di terra battuta dalla strada grande. Si cammina sulla banchina e sui pontili; barche, faro e balena stanno nel mare.
+const FRASI_N23 = { banchina: 'Questa è la banchina del porto.', pontile: 'Un pontile di legno. Qui si legano le barche.', barca: 'Una barca dei pescatori.', faro: 'Il faro del guardiano. Fa luce alle barche.',
+  balena: 'Splash! La balena spruzza il faro!', mercato: 'Il mercato del pesce.', casaP: 'La casa del pescatore.', casaG: 'La casa del guardiano del faro.', casaM: 'Il magazzino delle reti.', casaL: 'La locanda dei marinai.' };
+const FRASI_P23 = ['Pesco tanti pesci per la città!', 'Pesce fresco! Chi vuole un pesce?', 'Salpiamo! Le barche partono!', 'Sono il guardiano del faro!', 'Evviva, il faro lampeggia!'];
+for (const v of [...Object.values(FRASI_N23), ...FRASI_P23]) FRASI_G16_TUTTE.add(v);
+const poX = i => wx(PO.ci + i), poZ = d => wx(PO.jc + d), poV = ['cittadino1', 'cittadino0', 'cittadino3', 'contadino', 'cittadino2'];
+const POB = new THREE.Group(); POB.name = 'porto'; scene.add(POB);
+const poBx = (g, w, h, d, i, y, dd, c, ud) => box8(g, w, h, d, poX(i), y, poZ(dd), mt8(c), ud);
+function poFondi(g, tipo, po) { nFondi(g, POB); const u = POB.children.at(-1); u.userData = po ? { tipo, po } : { tipo }; u.name = 'porto'; u.receiveShadow = true; return u; }   // po: la scritta del mouse; tipo 'collina' = pavimento, il clic fa camminare
+function poOcc(cx, cd, w, d, r = .4) { const x = PO.ci + cx, z = PO.jc + cd; for (let a = Math.floor(x - w / 2 - 1); a <= Math.ceil(x + w / 2 + 1); a++) for (let b = Math.floor(z - d / 2 - 1); b <= Math.ceil(z + d / 2 + 1); b++) if (Math.abs(a - x) <= w / 2 + r && Math.abs(b - z) <= d / 2 + r) occCitta.add(`${a},${b},0`); }
+function poCerchio(cx, cd, ra) { const x = PO.ci + cx, z = PO.jc + cd; for (let a = Math.floor(x - ra - 1); a <= Math.ceil(x + ra + 1); a++) for (let b = Math.floor(z - ra - 1); b <= Math.ceil(z + ra + 1); b++) if (Math.hypot(a - x, b - z) <= ra) occCitta.add(`${a},${b},0`); }
+// la banchina: pietra a gradini come la costa; le caselle sul mare diventano di cammino
+{ const g = new THREE.Group();
+  for (let i = -23; i <= 23; i++) { const fino = Math.min(Math.max(PO.riva[i + 24] - PO.jc, -1), 1) + 1; poBx(g, 1, .2, fino + 4, i, 0, (fino - 4) / 2, i % 2 ? 0x9a9d9f : 0x8f9294);
+    for (let d = -3; d <= fino; d++) if (!terraK(PO.ci + i, PO.jc + d)) poCam.add(KEY(PO.ci + i, PO.jc + d)); }
+  poFondi(g, 'collina', 'banchina23'); }
+// tre pontili di legno con i paletti ai lati
+{ const g = new THREE.Group();
+  for (const [i, l] of [[-15, 11], [0, 15], [13, 9]]) { for (let d = 0; d <= l; d++) { poBx(g, 3.1, .16, .98, i, .02, d + 1, d % 2 ? 0xa8743f : 0x9a683a); for (const k of [-1, 0, 1]) poCam.add(KEY(PO.ci + i + k, PO.jc + d + 1)); }
+    for (let d = 2; d <= l; d += 4) for (const x of [-1.7, 1.7]) poBx(g, .35, 1, .35, i + x, .1, d + 1, 0x6b4a2a); }
+  poFondi(g, 'collina', 'pontile23'); }
+// quattro barche: ondeggiano piano
+const poBarche = [];
+for (const [i, dd, scafo, vela, giro] of [[-10.4, 8, 0xd8382f, 0xffffff, .12], [4.6, 11, 0x2f6fd0, 0xffe08a, -.2], [8.4, 5.5, 0x2f9e4f, 0xffffff, .3], [-20, 12, 0xffc300, 0xf0a9a0, 1.2]]) {
+  const g = new THREE.Group(), U = { tipo: 'barca23' }; g.position.set(poX(i), .1, poZ(dd)); g.rotation.y = giro; POB.add(g); const B = (w, h, d, x, y, z, c) => box8(g, w, h, d, x, y, z, mt8(c), U);
+  B(2.4, .7, 4.6, 0, .25, 0, scafo); B(1.6, .6, .9, 0, .3, 2.7, scafo); B(2.55, .18, 4.75, 0, .66, 0, 0xffffff); B(.24, 4.4, .24, 0, 2.8, -.2, 0x6b4a2a); for (let k = 0; k < 4; k++) B(2.6 - k * .6, .75, .1, 0, 2 + k * .76, -.05, vela);
+  poBarche.push(g); poCerchio(i, dd, 2.2); }
+// il faro in cima a uno scoglio, con la lampada che lampeggia
+const poLampada = new THREE.MeshBasicMaterial({ color: 0xffe27a });
+{ const g = new THREE.Group(), c = (i, y, dd, w, h, d, col) => poBx(g, w, h, d, i, y, dd, col);
+  for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const r = Math.hypot(a, b); if (r < 3.5) c(21 + a, .3, 12 + b, 1, 2.2 - r * .45, 1, (a + b) % 2 ? 0x7d8184 : 0x8f9294); }
+  for (let k = 0; k < 6; k++) c(21, 2.2 + k * 1.9, 12, 3.2 - k * .24, 1.9, 3.2 - k * .24, k % 2 ? 0xd8382f : 0xf7f5ee);
+  c(21, 13.2, 12, 3.2, .3, 3.2, 0x2c2c2c); c(21, 15.1, 12, 2.4, .4, 2.4, 0xd8382f); c(21, 15.6, 12, .9, .6, .9, 0xd8382f); c(17.4, .42, 12, 5, .24, .92, 0xa8743f);
+  poFondi(g, 'faro23'); box8(POB, 1.6, 1.5, 1.6, poX(21), 14.1, poZ(12), poLampada, { tipo: 'faro23' }); poCerchio(21, 12, 3.7); }
+// il mercato del pesce: due banchi col tendone a strisce, e quattro casse
+{ const g = new THREE.Group(), c = (i, y, dd, w, h, d, col) => poBx(g, w, h, d, i, y, dd, col);
+  for (const [i, col] of [[-7, 0x2f6fd0], [7, 0xd8382f]]) { c(i, .9, -2.4, 5, 1.1, 2, 0xa8743f); for (const x of [-2.4, 2.4]) for (const d of [-3.4, -1.4]) c(i + x, 2, d, .22, 3.4, .22, 0x6b4a2a); for (let k = 0; k < 9; k++) c(i - 2.5 + k * .625, 3.75, -2.4, .62, .22, 2.9, k % 2 ? 0xffffff : col);
+    for (let k = 0; k < 5; k++) { c(i - 1.8 + k * .9, 1.6, -2.3, .55, .24, 1, k % 2 ? 0x9fc7e8 : 0xf0a15a); c(i - 1.8 + k * .9, 1.6, -3, .4, .14, .3, k % 2 ? 0x6aa6cc : 0xc5662a); } poOcc(i, -2.4, 5, 2); }
+  for (const [i, d] of [[-3, -1], [2.5, -.6], [11.5, -1.5], [-18, -1]]) { c(i, .95, d, 1.1, 1.1, 1.1, 0x8d5a36); c(i, 1.35, d, 1.2, .18, 1.2, 0x5a3a22); poOcc(i, d, 1.1, 1.1, .2); }
+  poFondi(g, 'mercato23'); }
+// quattro case tutte diverse, con la porta verso il mare e il mercato
+function poCasa(i, dd, w, h, d, muro, tetto, tipo, porta, nome) { const g = new THREE.Group(), L = (x, y, z, ww, hh, dz, col) => box8(g, ww, hh, dz, poX(i) + x, y, poZ(dd) + z, mt8(col));
+  L(0, h / 2, 0, w, h, d, muro); L(0, .15, 0, w + .2, .3, d + .2, 0x8a8f95);
+  for (const fronte of [1, -1]) { if (fronte > 0) L(-w * .2, .95, d / 2 + .05, 1.2, 1.9, .14, porta); for (let y = 1.6; y < h - .3; y += 1.7) for (const x of [-w * .28, w * .27]) { if (fronte > 0 && y < 2 && x < 0) continue; L(x, y, fronte * (d / 2 + .06), .85, .85, .1, 0x9fd8ff); L(x, y - .5, fronte * (d / 2 + .08), 1.05, .14, .18, 0xffffff); } }
+  if (tipo === 'falde') { for (const v of [1, -1]) { const t = L(0, h + d * .22, v * d * .27, w + .7, .32, d * .74, tetto); t.rotation.x = v * .68; } for (let k = 0; k < 3; k++) for (const sx of [-1, 1]) L(sx * (w / 2 - .12), h + d * (.07 + k * .15), 0, .2, d * .16, d * (.72 - k * .24), muro); }
+  else if (tipo === 'punta') { const c = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .8, 2.4, 4), mt8(tetto)); c.rotation.y = Math.PI / 4; c.position.set(poX(i), h + 1.2, poZ(dd)); g.add(c); }
+  else { L(0, h + .15, 0, w + .35, .3, d + .35, tetto); for (const v of [-1, 1]) { L(0, h + .5, v * (d / 2 + .06), w + .35, .5, .22, tetto); L(v * (w / 2 + .06), h + .5, 0, .22, .5, d, tetto); } }
+  poFondi(g, nome); poOcc(i, dd, w + .2, d + .2, .3); }
+poCasa(-19, -10, 5.6, 3.6, 4.4, 0xf2d9a6, 0xb5432f, 'falde', 0x6b4226, 'casaP23'); poCasa(-10, -13, 4.4, 5.4, 4.2, 0x9fc7e8, 0x2f4d78, 'punta', 0x2f4d78, 'casaG23');
+poCasa(10, -12, 6, 4, 4.6, 0xf4f1e8, 0x3f8f5b, 'piatto', 0x3f8f5b, 'casaM23'); poCasa(19, -9, 4.2, 6.4, 4, 0xf0a9a0, 0x6a4a8c, 'punta', 0x6a4a8c, 'casaL23');
+// la strada di terra battuta che scende dalla strada grande, e quella davanti alle case
+{ const g = new THREE.Group(), dS = Math.round(Math.abs(PO.jc - 14.5));
+  for (let d = -3; d >= -dS; d--) { const i = PO.ci, j = PO.jc + d; if (!terraK(i, j)) continue; box8(g, 3, .06, 1.02, wx(i), .035, wx(j), mt8(0xc9935a)); }
+  for (let i = -20; i <= 20; i++) poBx(g, 1.02, .06, 3, i, .04, -5.5, 0xc9935a);
+  const u = poFondi(g, 'strada23'); u.castShadow = false; u.raycast = () => {}; }
+// la balena che spruzza il faro: sta ferma nel mare e si muove piano
+const poBalena = new THREE.Group(), poSpruzzo = [];
+{ const g = poBalena, U = { tipo: 'balena23' }, blu = mt8(0x3d5f86), pancia = mt8(0xcfe0ee), B = (w, h, d, x, y, z, m) => box8(g, w, h, d, x, y, z, m, U);
+  g.position.set(poX(33), 0, poZ(19)); g.rotation.y = Math.atan2(poX(21) - poX(33), poZ(12) - poZ(19)); POB.add(g);
+  B(4.6, 2.4, 7, 0, .9, 0, blu); B(4.2, .8, 6.4, 0, .1, .3, pancia); B(3.6, 1.9, 2, 0, .8, 4.2, blu); B(1.6, 1.1, 2.4, 0, .9, -4.4, blu); B(4.6, .4, 1.5, 0, 1.6, -5.8, blu);
+  for (const x of [-2.35, 2.35]) { B(.1, .6, .6, x, 1.5, 3, mt8(0xffffff)); B(.12, .34, .34, x * 1.02, 1.45, 3.1, mt8(0x111111)); }
+  for (let k = 0; k < 26; k++) { const u = k / 25, f = new THREE.Mesh(new THREE.SphereGeometry(.35 + u * .55, 10, 8), new THREE.MeshLambertMaterial({ color: 0xdff4ff, emissive: 0x5a93b8, transparent: true, opacity: .72, depthWrite: false }));
+    f.position.lerpVectors(new THREE.Vector3(poX(31), 2.4, poZ(18)), new THREE.Vector3(poX(21.5), 12, poZ(12.3)), u); f.position.y += Math.sin(u * Math.PI) * 6.5; f.userData = { ...U }; f.userData.y0 = f.position.y; f.userData.k = k; POB.add(f); poSpruzzo.push(f); }
+  poCerchio(33, 19, 3.9); }
+// le cinque persone del porto: pescatore, pescivendola, marinaio, guardiano del faro e marinaia
+const poGente = [[-14.6, 9, 'male-a', 'idle', 0], [-7, -.3, 'female-d', 'emote-yes', Math.PI], [.4, 6, 'male-e', 'idle', 0], [8, -.4, 'male-c', 'idle', Math.PI], [13, 6, 'female-a', 'emote-yes', 0]].map(([i, d, m, az, giro], k) => {
+  const p = personaggio(m, PO.ci + i, PO.jc + d, giro, { tipo: 'persona23', c: k }); p.pronto.then(() => { p.anima(az); p.g.position.y = d > 0 ? .08 : .05; }); occCitta.add(`${Math.round(PO.ci + i)},${Math.round(PO.jc + d)},0`); return p; });
+aggiornaLibero();
+// le barche ondeggiano, la balena respira, il faro lampeggia
+{ let t = 0; effetti.push(dt => { t += dt; poBarche.forEach((g, k) => { g.position.y = .1 + Math.sin(t * 1.4 + k * 1.7) * .05; g.rotation.z = Math.sin(t * 1.1 + k) * .025; });
+  poBalena.position.y = Math.sin(t * .9) * .12; poBalena.rotation.x = Math.sin(t * .9 + 1) * .02;
+  poLampada.color.setHex(Math.sin(t * 3.2) > .1 ? 0xffe27a : 0xb89a3c);
+  for (const f of poSpruzzo) { const u = f.userData, v = poBalena.userData.spruzza > 0 ? 1 + Math.sin(t * 14 + u.k) * .18 : 1; f.scale.setScalar(v); } if (poBalena.userData.spruzza > 0) poBalena.userData.spruzza -= dt; return true; }); }
+poBalena.userData.spruzza = 0;
+// clic: cosa è, e le persone parlano; il mouse sopra mostra la scritta
+const poDist = () => Math.hypot(omino.pos.x - poX(0), omino.pos.z - poZ(0));
+const poDice = (k, ms = 3200) => dilloVoce(FRASI_N23[k], ms, 'narratore');
+const POTIPI = { banchina23: 'banchina', pontile23: 'pontile', barca23: 'barca', faro23: 'faro', balena23: 'balena', mercato23: 'mercato', casaP23: 'casaP', casaG23: 'casaG', casaM23: 'casaM', casaL23: 'casaL' };
+const clicVecchio23 = clic;
+clic = function (x, y) { if (MU.aperta || MU.inCorso || LR.dentro || GR.dentro || MNL.aperta || STR.aperta || tut >= 0 || piazzando || poDist() > 90) return clicVecchio23(x, y);
+  const h = colpo(x, y), t = h && h.object && h.object.userData.tipo;
+  if (t === 'persona23') { audio(); const k = h.object.userData.c, p = poGente[k]; window.gioco.registro.push('persona23:' + k); dilloVoce(FRASI_P23[k], 3200, poV[k]); p.anima('jump', true); setTimeout(() => p.anima(k === 1 || k === 4 ? 'emote-yes' : 'idle'), 900); return t; }
+  if (t === 'balena23') { audio(); window.gioco.registro.push('balena23'); poBalena.userData.spruzza = 1.6; pezzi(poX(31), 2.6, poZ(18), 16, 0xdff4ff, 4); poDice('balena', 3200); return t; }
+  if (t && POTIPI[t]) { audio(); window.gioco.registro.push(t); poDice(POTIPI[t], 2800); return t; }   // banchina e pontili sono il pavimento: il clic fa camminare
+  return clicVecchio23(x, y); };
+{ let sopra = false; const quale = e => { if (MU.aperta || poDist() > 90) return null; const h = colpo(e.clientX, e.clientY), t = h && (h.object.userData.po || h.object.userData.tipo); if (!t) return null;
+    if (t === 'persona23') return FRASI_P23[h.object.userData.c]; return POTIPI[t] ? FRASI_N23[POTIPI[t]] : null; };
+  renderer.domElement.addEventListener('pointermove', e => { const n = quale(e); if (n) { etEl.textContent = n; etEl.style.left = e.clientX + 'px'; etEl.style.top = (e.clientY - 16) + 'px'; etEl.style.display = 'block'; sopra = true; } else if (sopra) { sopra = false; etEl.style.display = 'none'; } });
+  renderer.domElement.addEventListener('contextmenu', e => { if (MU.aperta || poDist() > 90) return; const h = colpo(e.clientX, e.clientY), t = h && (h.object.userData.po || h.object.userData.tipo); if (!t) return; const n = quale(e); if (n) parla(n, t === 'persona23' ? poV[h.object.userData.c] : 'narratore'); }); }
+Object.assign(window.gioco, { porto: { PO, poCam, poGente, poBarche, poBalena, poX, poZ } });
+// ---------- fine settimana 23 ----------
 // ---------- gli alligatori nel fossato (utente 05/12/2026: «ci devi mettere gli alligatori dentro») ----------
 function alCorpo(n) {
   const g = new THREE.Group(); g.scale.setScalar(.95); scene.add(g); const U = { tipo: 'alligatore', n }, verde = mt8(0x3f6b2a), scuro = mt8(0x2c4d1c), pancia = mt8(0xb9b36a), bianco = mt8(0xffffff), nero = mt8(0x1b1b1b), bocca = mt8(0xd9566a);
