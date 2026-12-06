@@ -250,7 +250,7 @@ function aggiornaLibero() { let a0 = 0, a1 = NX - 1, b0 = 0, b1 = N - 1;
   for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const k = KEY(i, j);
     libero[k] = TERRA[k] && (stagno(i, j) ? blocchi.has(`${i},${j},-1`) : true) && !occupata(i, j, 0) && !occupata(i, j, 1) ? 1 : 0; } }
 const dentro = (i, j) => i >= I0 && j >= J0 && i < I1 && j < J1 && TERRA[KEY(i, j)] === 1;
-const cammina = (i, j) => dentro(i, j) && libero[KEY(i, j)] === 1;
+const cammina = (i, j) => dentro(i, j) && libero[KEY(i, j)] === 1, camminaT = cammina;
 // gli alberi della campagna nuova vanno in occAlbero prima del primo aggiornaLibero (sotto, con le decorazioni dell'isola)
 const MON = [-226, -64, -66, 3];   // la montagna della miniera (settimana 11): i, j della casella in alto a sinistra e in basso a destra; sale dalle colline del tunnel ovest (i da -190) fino a qui
 const MTI = -113, MI_APERT = [-114, -112], MI_POST = [-115, -111], ORO9 = [-110, -109, -108, -107];   // l'entrata della miniera: al centro della montagna, sul lato che guarda la strada (j = MON[3])
@@ -502,7 +502,7 @@ function musica() { // musichetta allegra, piano piano
   giro(); }
 
 // ---------- percorso (A* sulla griglia, mai tagliare gli angoli) ----------
-function piuVicina(i, j, daI, daJ) { // cella libera più vicina a (i, j); a parità, più vicina all'omino (cerca a cerchi che si allargano: l'isola è grande)
+function piuVicina(i, j, daI, daJ, cammina = camminaT) { // cella libera più vicina a (i, j); a parità, più vicina all'omino (cerca a cerchi che si allargano: l'isola è grande)
   i = Math.max(I0, Math.min(I1 - 1, i)); j = Math.max(J0, Math.min(J1 - 1, j));
   let best = null, bd = 1e9;
   for (let r = 0; r < Math.max(LX, LZ); r++) { if (best && r * r > bd + 2) break;
@@ -510,7 +510,7 @@ function piuVicina(i, j, daI, daJ) { // cella libera più vicina a (i, j); a par
       const d = (a - i) ** 2 + (b - j) ** 2 + ((a - daI) ** 2 + (b - daJ) ** 2) * 1e-4; if (d < bd) { bd = d; best = [a, b]; } } }
   return best; }
 // A* con la coda a mucchio: anche un clic lontano sull'isola si calcola subito
-function trova(si, sj, ti, tj) {
+function trova(si, sj, ti, tj, cammina = camminaT, costo = null) {
   const key = KEY, g = new Map([[key(si, sj), 0]]), da = new Map(), chiusi = new Set(), h = (i, j) => Math.hypot(i - ti, j - tj);
   const heap = [[h(si, sj), si, sj]], su = n => { while (n) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
   const giu = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let m = n; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
@@ -519,13 +519,33 @@ function trova(si, sj, ti, tj) {
     chiusi.add(k); if (chiusi.size > 60000) return null;
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { if (!di && !dj) continue; const a = i + di, b = j + dj;
       if (!cammina(a, b) || (di && dj && (!cammina(i + di, j) || !cammina(i, j + dj)))) continue; const kk = key(a, b); if (chiusi.has(kk)) continue;
-      const ng = g.get(k) + (di && dj ? 1.414 : 1); if (!g.has(kk) || ng < g.get(kk)) { g.set(kk, ng); da.set(kk, k); heap.push([ng + h(a, b), a, b]); su(heap.length - 1); } } }
+      const ng = g.get(k) + (di && dj ? 1.414 : 1) * (costo ? costo(a, b) : 1); if (!g.has(kk) || ng < g.get(kk)) { g.set(kk, ng); da.set(kk, k); heap.push([ng + h(a, b), a, b]); su(heap.length - 1); } } }
   return null; }
+// ---------- l'acqua vera (utente 06/12/2026: «i personaggi o anche il carattere devono poter finire nell'acqua… non camminare sull'acqua, ma finire proprio dentro l'acqua»)
+// fiume, stagni e mare vicino alla costa: si entra, si affonda fino al busto, si nuota piano con gli schizzi e si esce dalla riva. Il fossato del castello no (ci sono gli alligatori).
+const NUOTO = new Int8Array(LX * LZ).fill(-1);   // -1 non ancora visto, 0 no, 1 fiume o stagno, 2 mare
+function nuotoT(i, j) { if (i < I0 || j < J0 || i >= I1 || j >= J1) return 0; const k = KEY(i, j); if (NUOTO[k] >= 0) return NUOTO[k]; let v = 0;
+  if (TERRA[k]) v = stagno(i, j) && !ponte(i, j) && !fosAcqua(i, j) && !occCitta.has(`${i},${j},0`) ? 1 : 0;
+  else if (!occCitta.has(`${i},${j},0`) && !occAlbero.has(`${i},${j},0`)) { for (let a = -5; a <= 5 && !v; a++) for (let b = -5; b <= 5; b++) { const x = i + a, z = j + b; if (x >= I0 && z >= J0 && x < I1 && z < J1 && TERRA[KEY(x, z)]) { v = 2; break; } } }
+  return NUOTO[k] = v; }
+const nuotoC = (i, j) => nuotoT(i, j) > 0 && !blocchi.has(`${i},${j},-1`) && !cammina(i, j);
+const camminaO = (i, j) => cammina(i, j) || nuotoC(i, j);
+const costoO = (i, j) => cammina(i, j) ? 1 : 4;   // nuotare costa di più: per andare lontano si preferisce il ponte, ma se l'acqua è la strada corta ci si tuffa
+const pelo = (i, j) => nuotoT(i, j) === 2 ? -.6 : -.28;   // il pelo dell'acqua: mare più basso, fiume e stagni
+function sottoAcqua(x, z) { const i = cella(x), j = cella(z); return nuotoC(i, j) ? pelo(i, j) - .42 : 0; }   // affonda fino al busto: fuori restano la testa e le spalle
+// gli schizzi: gocce che saltano e cerchi che si allargano sull'acqua
+const geoCerchio = new THREE.RingGeometry(.42, .52, 28);
+function cerchioAcqua(x, y, z, grande = 1) { const m = new THREE.Mesh(geoCerchio, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, y + .02, z); m.raycast = () => {}; scene.add(m); let t = 0;
+  effetti.push(dt => { t += dt; const u = t / 1.2; m.scale.setScalar(grande * (.6 + u * 2.4)); m.material.opacity = .75 * (1 - u); if (u >= 1) { scene.remove(m); m.material.dispose(); return false; } return true; }); }
+function schizzoAcqua(x, y, z, forte = 1) { pezzi(x, y + .1, z, Math.round(14 * forte), 0xe4f6ff, 3.6 * forte); pezzi(x, y + .1, z, Math.round(8 * forte), 0x7cc8f2, 2.6 * forte); cerchioAcqua(x, y, z, 1.2 * forte); setTimeout(() => cerchioAcqua(x, y, z, .8 * forte), 250);
+  if (Math.hypot(x - cam.position.x, z - cam.position.z) < 60) { tono(700, 140, .3, 'sine', .3 * forte); tono(1400, 300, .18, 'triangle', .1 * forte, .04); for (let r = 0; r < 4; r++) tono(1800 + Math.random() * 1600, 900, .06, 'sine', .05 * forte, .08 + r * .06); } }
+function gocciola(x, z) { pezzi(x, 1.1, z, 9, 0x7cc8f2, 1.2); }   // uscito dall'acqua: gocciola
 function cellaOmino() { let i = cella(omino.pos.x), j = cella(omino.pos.z); if (!cammina(i, j)) [i, j] = piuVicina(i, j, i, j); return [i, j]; }
 function vai(ti, tj, dopo = null) {
-  const [si, sj] = cellaOmino(); if (!cammina(ti, tj)) [ti, tj] = piuVicina(ti, tj, si, sj);
+  const qi = cella(omino.pos.x), qj = cella(omino.pos.z), ok = omino.cavallo ? cammina : camminaO;
+  const [si, sj] = ok(qi, qj) ? [qi, qj] : cellaOmino(); if (!ok(ti, tj)) [ti, tj] = piuVicina(ti, tj, si, sj, ok);
   omino.meta = [ti, tj];
-  const p = trova(si, sj, ti, tj);
+  const p = trova(si, sj, ti, tj, ok, omino.cavallo ? null : costoO);
   // nessuna strada (chiuso tra i blocchi): l'omino fa un salto grande e non resta mai chiuso dentro
   if (!p) { omino.percorso = []; omino.dopo = null; omino.saltone = { da: omino.pos.clone(), a: new THREE.Vector3(wx(ti), 0, wx(tj)), t: 0 }; girati(wx(ti), wx(tj)); anima('jump', true); boing(); return [ti, tj]; }
   omino.percorso = p.slice(1).map(([i, j]) => new THREE.Vector3(wx(i), 0, wx(j)));
@@ -573,6 +593,7 @@ function mela(al, ritardo, centro) { // una mela cade dalle foglie sulla testa d
 
 // azioni all'arrivo
 const AZIONI = {
+  nuota: d => { anima('idle'); if (Math.random() < .5 && nuotoT(d.i, d.j) === 1) setTimeout(() => { if (omino.inAcqua) pesce(d.i, d.j); }, 900); },   // arrivato in acqua: galleggia, e a volte un pesce salta lì vicino
   acqua: d => { girati(d.x, d.z); anima('attack-kick-right', true); omino.occupato = 1.6; setTimeout(() => pesce(d.i, d.j), 450); setTimeout(() => anima('emote-yes', true), 1500); setTimeout(() => anima('idle'), 2600); },
   mare: d => { girati(d.x, d.z); anima('emote-no', true); nono(); omino.occupato = 1.3; setTimeout(() => anima('idle'), 1300); },
   albero: d => { const al = alberi[d.n]; girati(al.g.position.x, al.g.position.z); anima('interact-right', true); omino.occupato = 1.8;
@@ -814,6 +835,8 @@ function clic(x, y) {
   if (t === 'animale') { const an = animali[hit.object.userData.a]; if (an && an.sopra) { oink(); return t; } if (an && !an.morto && an.salto <= 0 && REAZIONI[an.nome]) REAZIONI[an.nome](an); return t; }
   if (t === 'omino') { riallinea = .8; if (camLibera) tornaAlPersonaggio(); if (omino.percorso.length || omino.occupato > 0) return t; anima('jump', true); suona('sfx_jump', .4); omino.salto = .6; omino.occupato = .7; setTimeout(() => anima('idle'), 700); return t; }
   if (t === 'prato') { vai(i, j); return t; }
+  if (t === 'acqua' && !omino.cavallo && nuotoC(i, j)) { vai(i, j, { tipo: 'nuota', i, j }); return t; }   // l'acqua vera: ci si entra
+  if (t === 'mare' && !omino.cavallo) { const [a, b] = vai(i, j, { tipo: 'nuota', i, j }); if (nuotoC(a, b)) return t; }
   if (t === 'acqua') { vai(i, j, { tipo: 'acqua', x: p.x, z: p.z, i, j }); return t; }
   if (t === 'mare') { const [a, b] = vai(i, j, { tipo: 'mare', x: p.x, z: p.z }); return t; }
   if (t === 'albero') { const al = alberi[hit.object.userData.n]; vai(al.i + (cella(cam.position.x) > al.i ? 1 : -1), al.j + (cella(cam.position.z) > al.j ? 1 : 0), { tipo: 'albero', n: hit.object.userData.n }); return t; }
@@ -1346,7 +1369,8 @@ const FRASI_CITT = [
   { t: 'Ciao, costruttore!', a: 'saluta' }, { t: 'Che bella città!', a: 'saluta' }, { t: 'Buongiorno a te!', a: 'saluta' },
   { t: 'Mi fai il solletico!', a: 'solletico' }, { t: 'Non mi toccare!', a: 'solletico' }, { t: 'Ancora? Basta!', a: 'solletico' },
   { t: 'Guarda: una capriola!', a: 'capriola' }, { t: 'Faccio l’acrobata!', a: 'capriola' }, { t: 'Ta-dà!', a: 'capriola' },
-  { t: 'Che spavento!', a: 'spavento' }, { t: 'Uh! Mi hai spaventato!', a: 'spavento' }, { t: 'Mamma mia!', a: 'spavento' }];
+  { t: 'Che spavento!', a: 'spavento' }, { t: 'Uh! Mi hai spaventato!', a: 'spavento' }, { t: 'Mamma mia!', a: 'spavento' },
+  { t: 'Che caldo! Mi tuffo!', a: 'tuffo' }, { t: 'Splash! Faccio il bagno!', a: 'tuffo' }, { t: 'Un tuffo nel fiume!', a: 'tuffo' }];   // l'acqua vera: anche i cittadini ci finiscono dentro (utente 06/12/2026)
 let ultimaCitt = -1;
 function clicCittadino(n) { const q = cittadini[n]; if (!q || !q.o) return 'cittadino'; window.gioco.registro.push('cittadino:' + n);
   if (murato(q)) { gridaMurato(n, true); return 'cittadino'; }   // chiuso tra i mattoni: chiede solo di uscire
@@ -1365,6 +1389,20 @@ function clicCittadino(n) { const q = cittadini[n]; if (!q || !q.o) return 'citt
     solletico: async () => { q.anima('emote-no', true); for (let r = 0; r < 6; r++) tono(700 + Math.random() * 500, 500, .07, 'square', .06, r * .12); await anim(1.2, u => q.o.rotation.z = Math.sin(u * 40) * .12); },
     capriola: async () => { q.anima('jump', true); suona('sfx_jump', .35, 1.2); await anim(.8, u => { q.o.position.y = Math.sin(u * Math.PI) * 1.6; q.o.rotation.x = u * Math.PI * 2; }); q.o.rotation.x = 0; tadaa(); q.anima('emote-yes', true); await pausa(.9); },
     spavento: async () => { q.anima('jump', true); tono(900, 1600, .15, 'square', .12); await anim(.5, u => { q.o.position.y = Math.sin(u * Math.PI) * 1.2; q.o.scale.setScalar(sc0 * (1 + Math.sin(u * Math.PI) * .25)); }); q.o.scale.setScalar(sc0); q.o.position.y = 0; q.anima('crouch', true); await anim(1, u => q.o.rotation.z = Math.sin(u * 50) * .06); },
+    tuffo: async () => { const da = q.g.position.clone(), ci = cella(da.x), cj = cella(da.z); let w = null, bd = 1e9;   // va alla riva, si tuffa, nuota fino al busto, esce gocciolando e torna al suo posto
+      for (let a = ci - 9; a <= ci + 9; a++) for (let b = cj - 9; b <= cj + 9; b++) if (nuotoT(a, b) === 1 && nuotoC(a, b)) { const d = (a - ci) ** 2 + (b - cj) ** 2; if (d < bd) { bd = d; w = [a, b]; } }
+      let riva = null; if (w) { bd = 1e9; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (cammina(w[0] + a, w[1] + b)) { const d = (w[0] + a - ci) ** 2 + (w[1] + b - cj) ** 2; if (d < bd) { bd = d; riva = [w[0] + a, w[1] + b]; } } }
+      if (!riva) { q.anima('jump', true); suona('sfx_jump', .3); await anim(.5, u => q.o.position.y = Math.sin(u * Math.PI) * .8); return; }
+      const R = new THREE.Vector3(wx(riva[0]), 0, wx(riva[1])), W = new THREE.Vector3(wx(w[0]), 0, wx(w[1])), giu = sottoAcqua(W.x, W.z), pv = pelo(w[0], w[1]);
+      const vaA = async (a, b, n, v) => { q.o.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); q.anima(n); await anim(Math.max(.3, a.distanceTo(b) / v), u => q.g.position.lerpVectors(a, b, u)); };
+      await vaA(da, R, 'walk', 2.6);
+      q.o.rotation.y = Math.atan2(W.x - R.x, W.z - R.z); q.anima('jump', true); suona('sfx_jump', .35);
+      await anim(.6, u => { q.g.position.lerpVectors(R, W, u); q.o.position.y = Math.sin(u * Math.PI) * 1.3 + giu * u; }); schizzoAcqua(W.x, pv, W.z, 1.3);
+      q.anima('walk'); const g0 = q.o.rotation.y; await anim(3.2, u => { q.o.position.y = giu + Math.sin(u * 20) * .06; q.o.rotation.y = g0 + Math.sin(u * Math.PI * 2) * 1.2; if (Math.random() < .05) cerchioAcqua(W.x, pv, W.z, .8); });
+      q.o.rotation.y = Math.atan2(R.x - W.x, R.z - W.z); q.anima('jump', true);
+      await anim(.7, u => { q.g.position.lerpVectors(W, R, u); q.o.position.y = giu * (1 - u) + Math.sin(u * Math.PI) * .9; }); q.o.position.y = 0; gocciola(R.x, R.z);
+      q.anima('emote-no', true); dilloVoce('Brr! Che fredda!', 2200, 'cittadino' + n); await anim(1, u => { q.o.rotation.z = Math.sin(u * 40) * .1; if (Math.random() < .3) pezzi(R.x, 1.2, R.z, 1, 0x7cc8f2, 1.4); }); q.o.rotation.z = 0;
+      await vaA(R, da, 'walk', 2.6); q.g.position.copy(da); },
     scappa: async () => { const da = q.g.position.clone(), dx = da.x - omino.pos.x, dz = da.z - omino.pos.z, l = Math.hypot(dx, dz) || 1; let meta = null;
       for (const [a, b] of [[dx / l, dz / l], [-dz / l, dx / l], [dz / l, -dx / l]]) { let ok = 0; for (let s = 1; s <= 5; s++) { if (!cammina(cella(da.x + a * s), cella(da.z + b * s))) break; ok = s; } if (ok >= 3) { meta = new THREE.Vector3(da.x + a * ok, 0, da.z + b * ok); break; } }
       if (!meta) { q.anima('crouch', true); await pausa(1.5); return; }
@@ -2030,7 +2068,7 @@ const orol = new THREE.Clock(); let tempo = 0, chiusoDa = 0, ultimoControllo = 0
 function regione(si, sj) { const vis = new Set([KEY(si, sj)]), q = [[si, sj]]; while (q.length && vis.size < 60) { const [i, j] = q.pop();
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = KEY(i + a, j + b); if (cammina(i + a, j + b) && !vis.has(k)) { vis.add(k); q.push([i + a, j + b]); } } } return vis; }
 function controllaChiuso(dt) { ultimoControllo += dt; if (ultimoControllo < .5) return; const passato = ultimoControllo; ultimoControllo = 0;
-  if (omino.saltone || omino.percorso.length) { chiusoDa = 0; return; }
+  if (omino.saltone || omino.percorso.length || omino.inAcqua) { chiusoDa = 0; return; }
   const [si, sj] = cellaOmino(), r = regione(si, sj); if (r.size >= 60) { chiusoDa = 0; return; }
   chiusoDa += passato; if (chiusoDa < 2) return; chiusoDa = 0;
   let best = null, bd = 1e9; for (let a = si - 12; a <= si + 12; a++) for (let b = sj - 12; b <= sj + 12; b++) if (cammina(a, b) && !r.has(KEY(a, b))) { const d = (a - si) ** 2 + (b - sj) ** 2; if (d < bd) { bd = d; best = [a, b]; } }
@@ -2080,12 +2118,19 @@ function ciclo() { const dt = Math.min(orol.getDelta(), .05); tempo += dt;
     if (omino.saltone) { const s = omino.saltone; s.t += dt; const u = Math.min(1, s.t / (s.dur || .9)); omino.pos.lerpVectors(s.da, s.a, u); omino.o.position.y = Math.sin(u * Math.PI) * (s.alt === undefined ? 4.5 : s.alt);
       if (u >= 1) { omino.saltone = null; omino.o.position.y = 0; anima('idle'); suona('sfx_bump', .3, 1.2); if (s.fine) s.fine(); } }
     else if (omino.occupato > 0) omino.occupato -= dt;
-    else if (omino.percorso.length) { const meta = omino.percorso[0], d = meta.clone().sub(omino.pos); d.y = 0; const l = d.length(), passoV = 3.6 * dt * (omino.cavallo ? (omino.velC || 3) : 1);
+    else if (omino.percorso.length) { const meta = omino.percorso[0], d = meta.clone().sub(omino.pos); d.y = 0; const l = d.length(), passoV = 3.6 * dt * (omino.cavallo ? (omino.velC || 3) : omino.inAcqua ? .55 : 1);
       if (l <= passoV) { omino.pos.copy(meta); omino.percorso.shift(); } else { omino.pos.addScaledVector(d, passoV / l); omino.giroVoluto = Math.atan2(d.x, d.z); }
-      if (omino.pos.distanceTo(ultimoPasso) > .45) { ultimoPasso.copy(omino.pos); impronta(); }
+      if (omino.pos.distanceTo(ultimoPasso) > (omino.inAcqua ? .7 : .45)) { ultimoPasso.copy(omino.pos); if (omino.inAcqua) { cerchioAcqua(omino.pos.x, pelo(cella(omino.pos.x), cella(omino.pos.z)), omino.pos.z, .8); if (Math.random() < .5) pezzi(omino.pos.x, pelo(cella(omino.pos.x), cella(omino.pos.z)) + .1, omino.pos.z, 4, 0xe4f6ff, 1.6); } else impronta(); }
       if (!omino.percorso.length) { anello.visible = false; const a = omino.dopo; omino.dopo = null; if (a && AZIONI[a.tipo]) AZIONI[a.tipo](a); else anima('idle'); } }
     if (omino.giroVoluto !== undefined) { let dg = omino.giroVoluto - omino.giro; dg = Math.atan2(Math.sin(dg), Math.cos(dg)); omino.giro += dg * Math.min(1, dt * 12); }
-    omino.o.position.x = omino.pos.x; omino.o.position.z = omino.pos.z; if (!omino.saltone) omino.o.position.y = omino.cavallo || 0; omino.o.rotation.y = omino.giro;
+    { const sotto = omino.cavallo ? 0 : sottoAcqua(omino.pos.x, omino.pos.z), ora = !!sotto, pv = pelo(cella(omino.pos.x), cella(omino.pos.z));   // l'acqua vera: dentro si affonda fino al busto
+      if (ora && !omino.inAcqua) { schizzoAcqua(omino.pos.x, pv, omino.pos.z, omino.saltone ? 1.5 : 1); window.gioco.registro.push('in-acqua'); }
+      if (!ora && omino.inAcqua) { gocciola(omino.pos.x, omino.pos.z); omino.goccia = 2.5; window.gioco.registro.push('fuori-acqua'); }
+      omino.inAcqua = ora; if (omino.goccia > 0) { omino.goccia -= dt; if (Math.random() < dt * 5) pezzi(omino.pos.x, .9, omino.pos.z, 1, 0x7cc8f2, .3); }
+      omino.imm = (omino.imm || 0) + (sotto - (omino.imm || 0)) * Math.min(1, dt * (sotto < (omino.imm || 0) ? 5 : 9));
+      if (ora && !omino.percorso.length && !omino.saltone) { omino.tCerchio = (omino.tCerchio || 0) + dt; if (omino.tCerchio > 1.4) { omino.tCerchio = 0; cerchioAcqua(omino.pos.x, pv, omino.pos.z, .7); } } }
+    omino.o.position.x = omino.pos.x; omino.o.position.z = omino.pos.z; if (!omino.saltone) omino.o.position.y = (omino.cavallo || 0) + omino.imm + (omino.inAcqua ? Math.sin(tempo * 2.6) * .06 : 0); omino.o.rotation.y = omino.giro;
+    { const pc = omino.inAcqua && omino.percorso.length ? .25 : 0; if (pc || omino.piega) { omino.o.rotation.x = pc; omino.piega = pc; } }   // nuota un po' in avanti (tocca la piega solo in acqua: le altre scene la usano)
     if (omino.testa > 0) { omino.testa -= dt * 2.5; omino.o.scale.set(2 + omino.testa * .5, 2 - omino.testa * .7, 2 + omino.testa * .5); } else omino.o.scale.setScalar(2);
     omino.mixer.update(dt);
     // la vista segue l'omino (non durante il volo della leva: la vista resta sul pannello)
@@ -2758,7 +2803,7 @@ addEventListener('contextmenu', e => { if (hudSopra(e.target, true)) e.preventDe
 window.gioco = { altMonti: (i, j) => altMonti(i, j), montH, omino, libero, cammina, cellaOmino, clic, colpo, bersaglio, cam, controls, blocchi, metti, togli, scegli, carica, salva, elenco, strumento: () => strumento, scegliOmino, iniziaTutorial, tutorial: () => tut, stella: () => stella, tutEvento, invito, wx, pronto: Promise.all([caricato, animaliPronti]).then(() => true), alberi, animali, registro: [], carro, STR, prova, apriStriscia, chiudiStriscia, aggiungiFreccia, togliFreccia, PACCHI, esitoCella, clicCarro, statoCarro, mettiCarro, muratore, fornaio, CARTELLI, clicCartello, clicMacchina, strada, CS, mac: () => mac, cartelloAttivo: () => cartelloAttivo, apriFornaio, cantiere, pulcinoLadro, festa, minCartello, nuoviCartelli, muro, azione, coperta, chioccia: () => chioccia, lente: () => prova(true), stellaCarro: () => stellaCarro, filaGiusta: c => filaGiusta(c) };
 Object.assign(window.gioco, { pent, PENT, clicPentolone, mescolaP, buttaDentro, trasforma, magiaGrande, quizP: () => quizP, SCIMMIE, STREGHE, clicStrega, zuffa, scimmiaTira, cittadini, clicCittadino, FRASI_CITT, renderer, KEY, terraK, costa, foresta, deserto, trova, piuVicina, vai, I0, I1, J0, J1 });
 Object.assign(window.gioco, { vesp, clicVesp, travolgi8, C8, carro8, parti8, clicCarro8, vendiPesce, mercante8 });
-Object.assign(window.gioco, { CARTELLI, gruppiCartelli, scena: scene, mercante, bancoG, M, clicBanco, apriMercato, guadagna, vetrina, piazzaQui, clicLampione, MAC, azioneMerce, aggPaneBanco });
+Object.assign(window.gioco, { acquaCella: (i, j) => { const inB = i >= I0 && i < I1 && j >= J0 && j < J1; return inB && TERRA[KEY(i, j)] ? (stagno(i, j) && !ponte(i, j) ? 'acqua' : '') : 'mare'; }, cella, vai, nuotoT, nuotoC, cittadini, clicCittadino, CARTELLI, gruppiCartelli, scena: scene, mercante, bancoG, M, clicBanco, apriMercato, guadagna, vetrina, piazzaQui, clicLampione, MAC, azioneMerce, aggPaneBanco });
 
 // ---------- settimana 9: la gelateria rosa (mini-PDF approvato dall'utente 27/11/2026: «La settimana 9 va bene") ----------
 // Fuori: casetta a mattoni rosa (scelta A) alle caselle 69-73 per 6-10, porta a sud verso la strada del mercante, cono gigante sul tetto.
