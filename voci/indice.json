@@ -884,7 +884,13 @@
 "Aiuto! L’aglio!": "e-d34128940d.mp3",
 "Oh no! Il mio mantello!": "e-a417d749b7.mp3",
 "Chi ha spento la luce?": "e-38299f5971.mp3",
-"Questo è il mio castello. Torna a trovarmi.": "e-be1a354d92.mp3"
+"Questo è il mio castello. Torna a trovarmi.": "e-be1a354d92.mp3",
+"Pussa via, umano!": "e-f5850dbd9b.mp3",
+"Non toccarmi il mantello!": "e-1b13ea4c8c.mp3",
+"Ti mordo il naso! Scherzo… forse.": "e-974bc16168.mp3",
+"Smettila, umano! Sono un conte!": "e-ff6adb6be1.mp3",
+"Ancora tu? Vai a giocare altrove!": "e-a9f545b614.mp3",
+"Grrr! Faccio pauraaa?": "e-eec5078bea.mp3"
 },
 "vanhelsing": {
 "Io sono Van Helsing! Difendo le mucche.": "e-d64d08b408.mp3",
@@ -955,12 +961,12 @@
 "La fiera degli animali è aperta!": "e-cda240b8e6.mp3"
 },
 "ubriaco": {
-"Привет, друзья!": "60d14dc6bd.mp3",
-"Ой, где мой дом?": "03da674c5a.mp3",
-"Спокойной ночи!": "4a07a36cc1.mp3",
-"Ой, кто крутит землю?": "4f8425f2b0.mp3",
-"Какой красивый фонарь!": "c1ae53e503.mp3",
-"Извините, я только чуть-чуть!": "2ab2c92ce5.mp3"
+"Привет, друзья!": "e-a4a4a6b538.mp3",
+"Ой, где мой дом?": "e-0d537bcad8.mp3",
+"Спокойной ночи!": "e-c60c7f16a1.mp3",
+"Ой, кто крутит землю?": "e-63b4bc8378.mp3",
+"Какой красивый фонарь!": "e-5ddc5ebcc3.mp3",
+"Извините, я только чуть-чуть!": "e-ddb4362cef.mp3"
 },
 "turista": {
 "はい、チーズ！": "b6c3f3978e.mp3",
