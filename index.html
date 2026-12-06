@@ -4173,7 +4173,7 @@ Object.assign(window.gioco, { esitoCella, occCitta, LV, VOLO, levaG, chiaveG, se
 // ----- muoversi nel mondo con le frecce, senza seguire l'omino (utente 30/11/2026: "mi vorrei poter muovere nel mondo anche senza seguire il personaggio, ma con le frecce, così posso muovermi anche al di là del personaggio, per il mondo") -----
 // le frecce spostano la vista (centro e camera insieme) nella direzione in cui si guarda; il bottone giallo con l'omino, o il clic sull'omino, riporta la vista al personaggio
 var camLibera = false;
-const TASTI_VISTA = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }, frecceGiu = new Set();
+const TASTI_VISTA = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }, frecceGiu = new Set(), frecceT = {};   /* frecceT: quando è arrivato l'ultimo segnale di ogni freccia */
 const BORDO_V = { x0: wx(I0) + 20, x1: wx(I1) - 20, z0: wx(J0) + 20, z1: wx(J1) - 20 };   // la vista resta dentro la mappa
 function ascolto() { return (camLibera || VOLO.on) ? controls.target : omino.pos; }   // voci e fumetti: si sente chi sta dove si guarda
 { const st = document.createElement('style'); st.textContent = '#torna{position:fixed;right:18px;bottom:18px;width:68px;height:68px;border-radius:50%;background:#FFC300;border:4px solid #2C2C2C;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:7;animation:tornaLuce 1.6s ease-in-out infinite}#torna svg{width:40px;height:40px}@keyframes tornaLuce{0%,100%{box-shadow:0 0 0 0 rgba(255,195,0,.55)}50%{box-shadow:0 0 0 10px rgba(255,195,0,0)}}body.gel #torna,body.lab #torna{display:none!important}'; document.head.appendChild(st); }
@@ -4186,10 +4186,12 @@ function tornaAlPersonaggio() { if (!camLibera) return; camLibera = false; frecc
 tornaEl.addEventListener('click', e => { e.stopPropagation(); tornaAlPersonaggio(); });
 tornaEl.addEventListener('pointerdown', e => e.stopPropagation());
 const frecceFerme = () => { const a = document.activeElement; return !omino.o || STR.aperta || GR.dentro || LR.dentro || MNL.aperta || document.body.classList.contains('gel') || document.body.classList.contains('lab') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
-addEventListener('keydown', e => { if (!TASTI_VISTA[e.key]) return; e.preventDefault(); if (frecceFerme()) return; frecceGiu.add(e.key);
+addEventListener('keydown', e => { if (!TASTI_VISTA[e.key]) return; e.preventDefault(); if (frecceFerme()) return; frecceGiu.add(e.key); frecceT[e.key] = performance.now();
   if (VOLO.on) lasciaVolo(); else camVolo = null; riallinea = 0;
   if (!camLibera) { camLibera = true; iconaTorna(); tornaEl.style.display = 'flex'; window.gioco.registro.push('frecce'); } });
-addEventListener('keyup', e => frecceGiu.delete(e.key)); addEventListener('blur', () => frecceGiu.clear());
+addEventListener('keyup', e => frecceGiu.delete(e.key)); addEventListener('blur', () => frecceGiu.clear()); document.addEventListener('visibilitychange', () => frecceGiu.clear());
+/* freccia «rimasta premuta» (utente 06/12/2026: «come se premessi le frecce, ma io non le premo»): se il segnale di rilascio si perde, il tasto resterebbe giù per sempre; ma un tasto davvero tenuto giù rinnova il segnale ogni frazione di secondo, quindi uno senza segnali da 1,3 secondi si considera rilasciato */
+effetti.push(() => { if (frecceGiu.size) { const ora = performance.now(); for (const k of [...frecceGiu]) if (ora - (frecceT[k] || 0) > 1300) frecceGiu.delete(k); } return true; });
 /* la vista mossa con le frecce scavalca colline e montagne, mai dentro la roccia (utente 05/12/2026: «sono dentro le montagne») */
 effetti.push(dt => { if (camLibera && !camVolo && !VOLO.on) { const t = controls.target, d = (Math.max(.8, suoloQui(t.x, t.z) + .8) - t.y) * Math.min(1, dt * 5); t.y += d; cam.position.y += d; } return true; });
 const avF = new THREE.Vector3(), dxF = new THREE.Vector3();
