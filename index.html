@@ -8,7 +8,7 @@
 #zaino .slot{width:62px;height:62px;border-radius:10px;background:#5a5a5a;border:4px solid #5a5a5a;display:flex;align-items:center;justify-content:center;cursor:pointer;box-sizing:border-box}
 #zaino .slot:hover{background:#6c6c6c}#zaino .slot.sel{border-color:#FFC300;background:#6c6c6c}
 #zaino img{width:46px;height:46px;image-rendering:pixelated;pointer-events:none}
-#maestro{position:fixed;right:10px;top:10px;display:flex;gap:6px}
+#maestro{position:fixed;right:88px;top:10px;display:flex;gap:6px}
 #maestro button{position:relative;overflow:hidden;font:11px 'Segoe UI',Arial,sans-serif;color:#2C2C2C;background:rgba(255,255,255,.6);border:1px solid #bbb;border-radius:6px;padding:3px 7px;cursor:pointer}#maestro button i{position:absolute;left:0;bottom:0;height:3px;width:0;background:#6E7C6D}
 #scelta{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(168,221,255,.5);z-index:5}
 #scelta .riga{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;background:rgba(44,44,44,.92);padding:18px;border-radius:18px}
@@ -198,6 +198,8 @@ const poZona = (i, j) => (Math.abs(i - PO.ci) < 29 && j - PO.jc > -26 && j - PO.
 const poCam = new Set();   // caselle sul mare dove si cammina: banchina e tre pontili
 const KR = { ci: -41, cj: -101, primo: 17, KU: -4, KV: 43 };   // settimana 24: centro della fattoria (posto B), prima casella di mare, kraken
 const krZona = (i, j) => i >= KR.ci - 14 && i <= KR.ci + 24 && j >= KR.cj - 19 && j <= KR.cj + 9;   // senza alberi né fiori: fattoria, fienile e pontile
+const OF = { ci: 85, cj: 95 };   // settimana 25: l'officina del robot (posto B, utente 07/12/2026: «costruisci l'officina nel posto B tra città e porto»); porta verso nord, la città
+const ofZona = (i, j) => i >= OF.ci - 21 && i <= OF.ci + 21 && j >= OF.cj - 17 && j <= OF.cj + 14;   // senza alberi né fiori
 // foresta delle streghe (vuota per ora, radura al centro) a nord-est, deserto dei cowboy a sud-ovest, prato libero per case e pompieri a sud della città
 const FOR = [160, -41, 62, 52], DES = [-80, 102, 62, 47];   // più grandi (utente 27/11/2026: "La foresta e la cosa dei cowboy, espandile perché sono un po' piccoline")
 const ellisse = (i, j, [ci, cj, ri, rj], r = 0) => ((i - ci) / ri) ** 2 + ((j - cj) / rj) ** 2 < 1 + r * (rumI(i / 5, j / 5, 61) - .5);
@@ -296,7 +298,7 @@ const CASA13 = (() => { if (!VULC) return null; const dx = 40 - VULC[0], dz = 14
 const ALBERI_ISOLA = [], CACTUS = [];
 const zonaCentrale = (i, j) => i >= 7 && i <= 25 && j >= -31 && j <= -9;   // il posto della centrale elettrica sul fiume a nord (settimana 19): niente alberi né piante
 const prateria = (i, j) => ((i + 70) / 20) ** 2 + ((j - 120) / 14) ** 2 < 1 || ((i + 72) / 36) ** 2 + ((j - 231) / 22) ** 2 < 1 || (j > 126 && j < 222 && Math.abs(i + 72 + (j - 126) * .12) < 5);   // villaggio, terreno di caccia lontano e la pista tra i due: senza cactus   // la zona di caccia degli indiani, intorno all'accampamento (utente 02/12/2026)
-for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || poZona(i, j) || krZona(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j) || zonaVH(i, j) || dracH(i, j) > 0 || (dracBox(i, j) && !loboF(i, j) && dracTerra(i, j))) continue;
+for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { if (vecchio(i, j) || !TERRA[KEY(i, j)] || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || poZona(i, j) || krZona(i, j) || ofZona(i, j) || costa(i, j) || fiumeC(i, j) || Math.abs(j - 14.5) < 4 || zonaCase(i, j) || (i >= MON[0] - 3 && i <= MON[2] + 3 && j >= MON[1] - 3 && j <= MON[3] + 1) || (VULC && vulcD(i, j) < VULC[2] * .95) || (VULC && CASA13 && Math.hypot(i - CASA13[0], j - CASA13[1]) < 10) || (i >= -123 && i <= -103 && j >= MON[3] && j <= 12) || valle14(i, j) || zonaVH(i, j) || dracH(i, j) > 0 || (dracBox(i, j) && !loboF(i, j) && dracTerra(i, j))) continue;
   if (fiume2C(i, j) || fiume2C(i, j - 1) || fiume2C(i, j + 1) || fiume2C(i, j - 2) || fiume2C(i, j + 2) || (i >= PONTE2[0] - 3 && i <= PONTE2[1] + 3 && Math.abs(j - yF2(PONTE2[0])) < 7)) continue;
   if (i >= -4 && i <= NX + 3 && j >= -4 && j <= N + 3) continue;                       // attorno alla città di prima un giro di prato pulito
   if (PONTI.some(p => Math.abs(j - p - .5) < 4 && Math.abs(i - 31 - offF(j)) < 6)) continue;   // i ponti restano liberi
@@ -411,7 +413,7 @@ const buco = mats => { for (const m of [].concat(mats)) m.onBeforeCompile = sh =
   // fiori, ciuffi e sassi sul prato; nel deserto cactus, cespugli secchi e sassi rossicci
   const funghi = [], stelo = [], petali = [], centri = [], ciuffiI = [], sassi = [], rossi = [], secchi = [], cac = [];
   const occ = new Set(ALBERI_ISOLA.flatMap(([i, j]) => [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => KEY(i + a, j + b)))));
-  for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { const k = KEY(i, j); if (vecchio(i, j) || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || poZona(i, j) || krZona(i, j) || !TERRA[k] || stagno(i, j) || ponte(i, j) || Math.abs(j - 14.5) < 1.6 || occ.has(k) || occAlbero.has(`${i},${j},0`)) continue;
+  for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) { const k = KEY(i, j); if (vecchio(i, j) || zonaCentrale(i, j) || dgZona(i, j) || pzZona(i, j) || poZona(i, j) || krZona(i, j) || ofZona(i, j) || !TERRA[k] || stagno(i, j) || ponte(i, j) || Math.abs(j - 14.5) < 1.6 || occ.has(k) || occAlbero.has(`${i},${j},0`)) continue;
     const r = hs(i, j, 91), ox = wx(i) + (hs(i, j, 92) - .5) * .6, oz = wx(j) + (hs(j, i, 92) - .5) * .6;
     if (deserto(i, j)) { if (r < .012) for (const [a, h] of [[-.12, .3], [0, .42], [.12, .26]]) secchi.push([i, j, ox + a, h / 2, oz + a * .4, .06, h, .06, 0xc9a35a]);   // ciuffi secchi sottili, non quadrati
       else if (r < .0155 && !prateria(i, j) && rumore(i / 8, j / 8, 99) > .55) { const t = 0xe0a878; rossi.push([i, j, ox, .3, oz, 1.1, .6, .9, t, r * 80], [i, j, ox + .35, .7, oz - .1, .6, .4, .55, 0xeab98a, r * 80]); }   // poche rocce chiare a gruppi, color sabbia rossa
@@ -8187,6 +8189,144 @@ clic = function (x, y) { if (K24.aperta || K24.va) return 'kraken-in-corso'; if 
   renderer.domElement.addEventListener('contextmenu', e => { if (K24.aperta || K24.va || MU.aperta || k24Dist() > 110) return; const h = colpo(e.clientX, e.clientY), t = h && (h.object.userData.po || h.object.userData.tipo); if (!t) return; const n = quale(e); if (n) parla(n, t === 'persona24' ? k24V[h.object.userData.c] : 'narratore'); }); }
 Object.assign(window.gioco, { kraken: { terraK, KRG, K24, KR, KB, KRK, KGAB, KPT, K24M, k24Gente, kArriva, kBarca, kTardi, kPiazza, kX, kZ, kEmerge, kImmergi, kBracForma, kBraccioVerso, kLayoutGabbia, kProssimo, vista: (t, c) => { camVolo = t ? { t: V3(...t), c: V3(...c) } : null; } } });
 // ---------- fine settimana 24 ----------
+// ---------- la posizione del personaggio (utente 07/12/2026: «in basso a sinistra la posizione del personaggio sulla X, Y e Z»): X verso est, Y in alto, Z verso sud, colori degli assi come in Unity e Roblox ----------
+{ const st = document.createElement('style'); st.textContent = '#posXYZ{position:fixed;left:12px;bottom:14px;z-index:3;pointer-events:none;display:flex;gap:6px;background:rgba(44,44,44,.85);border-radius:14px;padding:6px 10px;font:800 20px "Segoe UI",Arial,sans-serif;color:#fff;font-variant-numeric:tabular-nums}#posXYZ span{display:flex;align-items:center;gap:4px;min-width:74px}#posXYZ i{font-style:normal;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}';
+  document.head.appendChild(st); const el = document.createElement('div'); el.id = 'posXYZ';
+  el.innerHTML = '<span><i style="background:#d8382f">X</i><b></b></span><span><i style="background:#2f9e4f">Y</i><b></b></span><span><i style="background:#2f6fd0">Z</i><b></b></span>'; document.body.appendChild(el);
+  const nn = el.querySelectorAll('b'), strisciaEl = document.getElementById('striscia'); let ult = '';
+  effetti.push(() => { const t = Math.round(omino.pos.x) + '|' + Math.round(omino.pos.y) + '|' + Math.round(omino.pos.z); if (t !== ult) { ult = t; t.split('|').forEach((v, k) => { nn[k].textContent = v; }); }
+    const alto = strisciaEl && strisciaEl.style.display !== 'none' && getComputedStyle(strisciaEl).display !== 'none'; el.style.bottom = alto ? (strisciaEl.offsetHeight + 26) + 'px' : '14px'; return true; }); }
+// ---------- settimana 25: l'officina del robot (posto B, utente 07/12/2026: «costruisci l'officina nel posto B tra città e porto»): capannone con l'ingranaggio, robot grande, torre di blocchi con la gru, robot piccolo davanti alla porta ----------
+const FRASI_N25 = { officina: 'L\'officina del robot. Qui il robot impara le mosse.', robotG: 'Il robot grande. Sa fare tante cose.', torre: 'La torre di blocchi. La gru la costruisce.', gru: 'La gru alza i blocchi.', piazzale: 'Il piazzale dell\'officina.', porta: 'La porta gialla e nera dell\'officina.', robotP: 'Beep! Sono il robot. Presto mi insegni una mossa!', imp1: 'Insegna la mossa al robot: prima salta, poi gira.', nome: 'Dai un nome alla mossa. Scegli un disegno.', via: 'Premi il bottone verde: il robot fa la mossa!', bravo1: 'Bravo! Adesso il robot sa la mossa.', imp2: 'Chiama la mossa col suo nome, tre volte.', bravo2: 'Tre volte con tre blocchi. È più corto!', imp3: 'La gru ha una mossa: posa un blocco. Chiamala quattro volte.', sale: 'La torre sale da sola!', festa: 'Evviva! La città fa festa!', no: 'Non va qui. Guarda il blocco che brilla.', gia: 'Il robot sa già la mossa col suo nome. Usa quella!', finita: 'La torre è finita. Evviva il robot!' };
+for (const v of Object.values(FRASI_N25)) FRASI_G16_TUTTE.add(v);
+const OFG = new THREE.Group(); OFG.name = 'officina25'; scene.add(OFG);
+const oX = u => wx(OF.ci - u), oZ = v => wx(OF.cj - v);   // u: celle verso ovest guardando fuori dalla porta (x locale), v: celle verso nord, davanti alla porta
+function oOcc(u, v, w, d, r = .3) { const x = OF.ci - u, z = OF.cj - v; for (let a = Math.floor(x - w / 2 - 1); a <= Math.ceil(x + w / 2 + 1); a++) for (let b = Math.floor(z - d / 2 - 1); b <= Math.ceil(z + d / 2 + 1); b++) if (Math.abs(a - x) <= w / 2 + r && Math.abs(b - z) <= d / 2 + r) occCitta.add(`${a},${b},0`); }
+function oPezzo(fai, tipo) { const g = new THREE.Group(); g.position.set(wx(OF.ci), 0, wx(OF.cj)); g.rotation.y = Math.PI; const b = (w, h, d, x, y, z, c) => box8(g, w, h, d, x, y, z, mt8(c)); fai(b, g);
+  nFondi(g, OFG); const u = OFG.children.at(-1); u.userData = { tipo }; u.name = 'officina25'; u.receiveShadow = true; return u; }
+// il piazzale di lastre
+oPezzo(b => { for (let x = -17; x <= 17; x += 3.4) for (let z = -2; z <= 12; z += 3.4) b(3.3, .14, 3.3, x, .06, z, ((x + z) / 3.4 | 0) % 2 ? 0xb9bcbf : 0xa9adb0); }, 'piazzale25');
+// il capannone, la porta, le finestre e l'ingranaggio sulla facciata
+oPezzo((b, g) => {
+  b(18, .5, 10.4, 0, .25, -5, 0x7f8388); b(17.4, 6, 9.8, 0, 3.4, -5, 0x9fb4c9);
+  for (let k = 0; k < 3; k++) { b(5.4, .5, 10.6, -5.8 + k * 5.8, 6.7, -5, 0x35506e); b(5.4, 1.5, .4, -5.8 + k * 5.8, 7.5, -5, 0x9fd8ff); }
+  for (const x of [-7, -4.6, 4.6, 7]) { b(1.6, 1.6, .2, x, 3.2, .05, 0x9fd8ff); b(1.9, .2, .35, x, 2.35, .08, 0xffffff); }
+  b(6.2, .5, .5, 0, 5, .12, 0x7f8388);
+  const e = new THREE.Group(); e.position.set(0, 7.9, .2); g.add(e); const gi = (par) => { box8(par, 3.6, 1.1, .4, 0, 0, 0, mt8(0xffc300)); box8(par, 1.1, 3.6, .4, 0, 0, 0, mt8(0xffc300)); }; gi(e); const r = new THREE.Group(); r.rotation.z = Math.PI / 4; e.add(r); gi(r); box8(e, 1.5, 1.5, .5, 0, 0, .02, mt8(0x35506e));
+}, 'officina25');
+oPezzo(b => { b(5.4, 4.6, .3, 0, 2.6, .05, 0x2a2d31); for (let k = 0; k < 9; k++) b(.62, 4.6, .34, -2.5 + k * .62, 2.6, .08, k % 2 ? 0xffc300 : 0x2a2d31); }, 'porta25');
+oOcc(0, -5, 18, 10.4, .2);
+// il robot grande di blocchi, il maestro
+oPezzo(b => { const gr = 0xc9ccd0, sc = 0x6e7580, o = (x, y, z) => [x, y, z];
+  const T = (w, h, d, x, y, z, c) => b(w, h, d, -11 + x, y, 5 + z, c);
+  T(1.2, 2, 1.4, -.9, 1, 0, sc); T(1.2, 2, 1.4, .9, 1, 0, sc); T(3.8, .5, 1.8, 0, 2.2, 0, gr); T(3.6, 3.4, 2.4, 0, 4.1, 0, gr); T(1.8, 1.8, .2, 0, 4.3, 1.25, 0x35506e); T(.5, .5, .24, -.4, 4.5, 1.28, 0xffc300); T(.5, .5, .24, .4, 4.5, 1.28, 0x2fbf6a); T(.5, .5, .24, 0, 3.95, 1.28, 0xd8382f);
+  T(1, 3, 1, -2.4, 4.4, 0, sc); T(1, 3, 1, 2.4, 4.4, 0, sc); T(1.2, 1.2, 1.2, -2.4, 2.7, 0, 0xffc300); T(1.2, 1.2, 1.2, 2.4, 2.7, 0, 0xffc300);
+  T(2.6, 2.2, 2.2, 0, 7.1, 0, gr); T(.6, .6, .26, -.65, 7.4, 1.14, 0xffffff); T(.6, .6, .26, .65, 7.4, 1.14, 0xffffff); T(.3, .3, .28, -.65, 7.4, 1.16, 0x111111); T(.3, .3, .28, .65, 7.4, 1.16, 0x111111); T(1.3, .3, .26, 0, 6.5, 1.14, 0x35506e);
+  T(.22, 1.2, .22, 0, 8.7, 0, sc); T(.7, .7, .7, 0, 9.5, 0, 0xd8382f); }, 'robotG25');
+oOcc(11, -5, 6.6, 2.8, .2);
+// la torre di blocchi (quattro piani) sulla piattaforma gialla e la gru col blocco che aspetta
+oPezzo(b => { const T = (w, h, d, x, y, z, c) => b(w, h, d, 10 + x, y, 6 + z, c);
+  T(7, .35, 7, 0, .18, 0, 0xffc300);
+  for (const [x, z, c] of [[2.6, 2.6, 0x2fbf6a], [1.2, -2.8, 0xd8382f], [-2.6, 2.6, 0x2f6fd0]]) T(1.3, 1.3, 1.3, x, 1, z, c); }, 'torre25');
+oPezzo(b => { const T = (w, h, d, x, y, z, c) => b(w, h, d, 10 + x, y, 6 + z, c); T(.6, 12, .6, 3.6, 6, 0, 0x6b6e72); T(7.4, .5, .6, .2, 11.8, 0, 0x6b6e72); T(1.2, 1, 1.2, 3.4, 11.2, 0, 0xffc300); }, 'gru25');
+oOcc(-10, -6, 7, 7, .2);
+// due lanterne ai lati della porta
+oPezzo((b, g) => { for (const x of [-4.2, 4.2]) { b(.3, 3.4, .3, x, 1.7, 3.4, 0x2c2c2c); box8(g, .9, .9, .9, x, 3.6, 3.4, new THREE.MeshBasicMaterial({ color: 0xffe27a })); } }, 'piazzale25');
+// il robot piccolo davanti alla porta (quello della gelateria) e un cartello con l'ingranaggio per chi arriva da nord
+let ofRobot = null;
+{ const p = personaggio('robot', OF.ci + 2, OF.cj - 7, 0, { tipo: 'robot25' }); ofRobot = p; p.pronto.then(() => { p.anima('idle'); p.g.scale.setScalar(1.25); }); occCitta.add(`${OF.ci + 2},${OF.cj - 7},0`); }
+aggiornaLibero();
+const OF_TIPI = { officina25: 'officina', piazzale25: 'piazzale', porta25: 'porta', robotG25: 'robotG', torre25: 'torre', gru25: 'gru' };
+const ofDist = () => Math.hypot(omino.pos.x - wx(OF.ci), omino.pos.z - wx(OF.cj));
+const ofDice = k => dilloVoce(FRASI_N25[k], 3000, 'narratore');
+const clicVecchio25 = clic;
+clic = function (x, y) { if (MU.aperta || MU.inCorso || LR.dentro || GR.dentro || MNL.aperta || STR.aperta || tut >= 0 || piazzando || K24.aperta || K24.va || ofDist() > 110) return clicVecchio25(x, y);
+  const h = colpo(x, y), t = h && h.object && h.object.userData.tipo;
+  if (t === 'robot25' || t === 'robotG25' || t === 'porta25') { audio(); window.gioco.registro.push(t); return o25Clic(t); }
+  if (t && OF_TIPI[t]) { audio(); window.gioco.registro.push(t); ofDice(OF_TIPI[t]); return t; }
+  return clicVecchio25(x, y); };
+{ let sopra = false; const quale = e => { if (MU.aperta || K24.aperta || K24.va || ofDist() > 110) return null; const h = colpo(e.clientX, e.clientY), t = h && h.object.userData.tipo; if (!t) return null; if (t === 'robot25') return FRASI_N25.robotP; return OF_TIPI[t] ? FRASI_N25[OF_TIPI[t]] : null; };
+  renderer.domElement.addEventListener('pointermove', e => { const n = quale(e); if (n) { etEl.textContent = n; etEl.style.left = e.clientX + 'px'; etEl.style.top = (e.clientY - 16) + 'px'; etEl.style.display = 'block'; sopra = true; } else if (sopra) { sopra = false; etEl.style.display = 'none'; } }); }
+Object.assign(window.gioco, { officina: { OF, OFG, ofRobot } });
+// ----- le tre lezioni del robot: 34 insegna una mossa e le dà un nome, 35 la chiama col suo nome, 36 la gru costruisce la torre e la città fa festa -----
+const R25 = Object.assign({ fase: 0, nome: '⭐', torre: 2 }, (() => { try { return JSON.parse(localStorage.getItem('citta-s25')) || {}; } catch (e) { return {}; } })());
+const salva25 = () => { try { localStorage.setItem('citta-s25', JSON.stringify({ fase: R25.fase, nome: R25.nome, torre: R25.torre })); } catch (e) {} };
+Object.assign(R25, { aperta: false, va: false });
+const o25Dice = (k, ms = 3600) => dilloVoce(FRASI_N25[k], ms, 'narratore');
+const o25Libera = () => k24Libera() && !R25.va && !R25.aperta;
+// i sei piani della torre (pezzi separati: la gru li posa uno alla volta) e il carico che viaggia
+const O25COL = [0xd8382f, 0x2f6fd0, 0x2fbf6a, 0xf08a24, 0x8e44ad, 0xffc300], OT = [], o25P = (xl, zl) => [wx(OF.ci) - xl, wx(OF.cj) - zl];
+for (let k = 0; k < 6; k++) { const [x, z] = o25P(10, 6); const m = box8(OFG, 3 - k * .1, 1.5, 3 - k * .1, x, .35 + .75 + k * 1.5, z, mt8(O25COL[k]), { tipo: 'torre25' }); m.visible = k < R25.torre; OT.push(m); }
+const OC = box8(OFG, 1.3, 1.3, 1.3, 0, 0, 0, mt8(0x8e44ad), { tipo: 'gru25' }), OCAVO = box8(OFG, .1, 1, .1, 0, 0, 0, mt8(0x2c2c2c), { tipo: 'gru25' }); OC.visible = OCAVO.visible = false;
+const o25Carico = (x, y, z) => { OC.position.set(x, y, z); const top = y + .65, h = Math.max(.1, 11.55 - top); OCAVO.position.set(x, top + h / 2, z); OCAVO.scale.y = h; };
+async function o25Posa(k) { const [px, pz] = o25P(12.6, 8.6), [tx, tz] = o25P(10, 6), yT = .35 + .75 + k * 1.5;
+  OC.material = mt8(O25COL[k]); OC.scale.set((3 - k * .1) / 1.3, 1, (3 - k * .1) / 1.3); OC.visible = OCAVO.visible = true; o25Carico(px, 1, pz); tono(300, 500, .2, 'square', .1);
+  await anim(.8, u => o25Carico(px, 1 + 9.2 * kFacile(u), pz)); await anim(1.1, u => o25Carico(px + (tx - px) * kFacile(u), 10.2, pz + (tz - pz) * kFacile(u)));
+  await anim(.9, u => o25Carico(tx, 10.2 + (yT - 10.2) * kFacile(u), tz)); OC.visible = OCAVO.visible = false; OT[k].visible = true; R25.torre = Math.max(R25.torre, k + 1); tono(160, 100, .25, 'triangle', .2); pezzi(tx, yT, tz, 8, O25COL[k], 3); }
+// la mossa del robot piccolo: salta e gira
+async function o25Mossa() { const r = ofRobot.g, y0 = 0; ofRobot.anima('jump', true); tono(400, 800, .25, 'square', .12);
+  await anim(.55, u => { r.position.y = Math.sin(u * Math.PI) * 1.6; }); r.position.y = y0; tono(600, 300, .2, 'sine', .1); const g0 = r.rotation.y; await anim(.7, u => { r.rotation.y = g0 + kFacile(u) * Math.PI * 2; }); r.rotation.y = g0; ofRobot.anima('idle'); }
+async function o25Festa() { const [cx, cz] = o25P(0, 6); window.gioco.registro.push('festa25'); o25Dice('festa', 5000); tadaa();
+  const cols = [0xd8382f, 0xffc300, 0x2fbf6a, 0x3b8fe0, 0xe36bd1, 0xffffff];
+  for (let n = 0; n < 16; n++) { const a = n * 2.4, d = 6 + (n % 5) * 5; setTimeout(() => { const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * .6, y = 12 + (n % 4) * 3; tono(900 - (n % 5) * 80, 120, .45, 'sawtooth', .08); pezzi(x, y, z, 26, cols[n % 6], 9); pezzi(x, y, z, 12, cols[(n + 2) % 6], 5); }, n * 260); }
+  await pausa(4.6); }
+// il pannello: caselle da riempire con i blocchi che brillano uno alla volta
+const o25Pan = document.createElement('div'); o25Pan.id = 'o25P'; document.body.appendChild(o25Pan);
+{ const st = document.createElement('style'); st.textContent = `#o25P{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:35;display:none;flex-direction:column;align-items:center;gap:14px;background:#F4F5E4;border:6px solid #FFC300;border-radius:26px;padding:16px 26px;box-shadow:0 10px 0 rgba(0,0,0,.25);max-width:96vw}
+  #o25P .riga{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}#o25P .fl{font:700 34px 'Segoe UI',sans-serif;color:#2C2C2C}#o25P .tit{font:800 34px 'Segoe UI Emoji','Segoe UI',sans-serif;color:#2C2C2C}
+  #o25P .s,#o25P .b{width:76px;height:76px;border-radius:18px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:42px 'Segoe UI Emoji',sans-serif}
+  #o25P .s{border:5px dashed #2C2C2C;background:#fff3c4}#o25P .s i{font-style:normal;opacity:.2;filter:grayscale(1)}#o25P .s.pieno{border:6px solid #2C2C2C;background:var(--c)}#o25P .s.pieno i{opacity:1;filter:none}
+  #o25P .s.prossimo{animation:o25Luce 1.1s ease-in-out infinite}#o25P .b{border:6px solid #2C2C2C;background:var(--c);cursor:pointer}#o25P .b.prossimo{animation:o25Lampo .8s ease-in-out infinite;border-color:#FFC300}#o25P .b.no{animation:o25No .35s}
+  #o25P .b.spento{opacity:.3;pointer-events:none}#o25P .dim{opacity:.4;font:36px 'Segoe UI Emoji',sans-serif}
+  #o25P button.go{font:800 40px 'Segoe UI Emoji',sans-serif;border:6px solid #2C2C2C;border-radius:20px;padding:6px 40px;background:#9cdc8d;color:#2C2C2C;cursor:pointer;opacity:.35;pointer-events:none}#o25P button.go.pronto{opacity:1;pointer-events:auto;animation:o25Lampo .9s ease-in-out infinite}
+  #o25P .x{position:absolute;right:-14px;top:-14px;font:800 26px 'Segoe UI',sans-serif;width:46px;height:46px;border-radius:50%;border:5px solid #2C2C2C;background:#fff;cursor:pointer;padding:0}
+  #o25P.corsa .ban,#o25P.corsa button.go,#o25P.corsa .x{display:none}
+  @keyframes o25Lampo{0%,100%{box-shadow:0 0 0 3px rgba(255,195,0,.3);transform:scale(1)}50%{box-shadow:0 0 0 14px rgba(255,195,0,.55);transform:scale(1.07)}}@keyframes o25Luce{0%,100%{background:#fff3c4}50%{background:#ffe27a}}@keyframes o25No{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}`; document.head.appendChild(st); }
+const O25BL = { salta: { ico: '⬆️', col: '#a9d3f5' }, gira: { ico: '🔄', col: '#d8bdf0' }, posa: { ico: '🏗️', col: '#f6d77a' } };
+function o25Fase(n) {   // n = 1, 2 o 3: cosa chiede la lezione
+  if (n === 1) return { att: ['salta', 'gira'], vassoio: ['gira', 'salta'], intro: 'imp1', nomina: true, bravo: 'bravo1' };
+  if (n === 2) return { att: ['nome', 'nome', 'nome'], vassoio: ['nome', 'salta'], intro: 'imp2', bravo: 'bravo2', confronto: true };
+  return { att: ['posa', 'posa', 'posa', 'posa'], vassoio: ['gira', 'posa'], intro: 'imp3', bravo: 'sale' }; }
+const o25Blocco = id => id === 'nome' ? { ico: R25.nome, col: '#f6d77a' } : O25BL[id];
+function o25Scena(n) { const F = o25Fase(n); return new Promise(res => {
+  const mess = []; let nomeScelto = !F.nomina, via = false;
+  const disegna = () => { const p = mess.length;
+    o25Pan.className = ''; o25Pan.innerHTML = (F.confronto ? `<div class="riga dim">⬆️🔄 ⬆️🔄 ⬆️🔄 &nbsp;→&nbsp; ${R25.nome} ${R25.nome} ${R25.nome}</div>` : '')
+      + (F.nomina ? `<div class="riga"><span class="tit">🤖 mossa ${nomeScelto ? R25.nome : '❓'} =</span></div>` : n === 3 ? `<div class="riga"><span class="tit">🤖 mossa 🏗️ = la gru posa un blocco</span></div>` : '')
+      + `<div class="riga">${F.att.map((a, k) => `${k ? '<span class="fl">➜</span>' : ''}<div class="s${k < p ? ' pieno' : p === k ? ' prossimo' : ''}" style="--c:${o25Blocco(a).col}"><i>${o25Blocco(a).ico}</i></div>`).join('')}</div>`
+      + (p < F.att.length ? `<div class="riga ban">${F.vassoio.map(id => `<div class="b${id === F.att[p] ? ' prossimo' : ''}" data-b="${id}" style="--c:${o25Blocco(id).col}">${o25Blocco(id).ico}</div>`).join('')}</div>`
+        : !nomeScelto ? `<div class="riga ban">${['⭐', '🌈', '🍀'].map(ic => `<div class="b prossimo" data-nome="${ic}" style="--c:#f6d77a">${ic}</div>`).join('')}</div>` : '')
+      + `<button class="go${p === F.att.length && nomeScelto ? ' pronto' : ''}">▶</button><button class="x">✕</button>`;
+    o25Pan.querySelectorAll('.b[data-b]').forEach(e => e.addEventListener('click', () => scegli(e.dataset.b, e)));
+    o25Pan.querySelectorAll('.b[data-nome]').forEach(e => e.addEventListener('click', () => { R25.nome = e.dataset.nome; nomeScelto = true; tono(700, 900, .2, 'triangle', .12); o25Dice('via', 3600); disegna(); }));
+    o25Pan.querySelector('.go').addEventListener('click', () => { if (mess.length === F.att.length && nomeScelto && !via) { via = true; o25Pan.classList.add('corsa'); res('via'); } });
+    o25Pan.querySelector('.x').addEventListener('click', () => res('chiudi')); };
+  const scegli = (id, el) => { if (mess.length >= F.att.length) return; if (id !== F.att[mess.length]) { el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); o25Dice(id === 'salta' && n === 2 ? 'gia' : 'no', 3600); return; }
+    mess.push(id); tono(500 + mess.length * 120, 700 + mess.length * 120, .15, 'triangle', .14); window.gioco.registro.push('robot-blocco:' + n + ':' + mess.length); if (mess.length === F.att.length) o25Dice(F.nomina ? 'nome' : 'via', 3800); disegna(); };
+  disegna(); o25Pan.style.display = 'flex'; o25Dice(F.intro, 4200); }); }
+async function o25Lezione(n) { if (R25.va || !o25Libera() || R25.fase !== n - 1) return; R25.va = true; R25.aperta = true; MU.aperta = true; k24Scena(true); window.gioco.registro.push('robot-lezione:' + n); let fine = '';
+  try { const q = ofRobot.g.position; camVolo = { t: V3(q.x, -3, q.z - 2), c: V3(q.x + 2, 15, q.z - 40) }; await pausa(.9);
+    const esito = await o25Scena(n); fine = esito;
+    if (esito === 'via') { if (n < 3) { await o25Mossa(); if (n === 2) { await pausa(.3); await o25Mossa(); await pausa(.3); await o25Mossa(); } o25Dice(o25Fase(n).bravo, 3600); await pausa(2.2); }
+      else { o25Dice('sale', 3400); for (let k = R25.torre; k < 6; k++) { await o25Posa(k); await pausa(.25); } o25Dice('finita', 3200); await pausa(1.6); await o25Festa(); ofRobot.anima('jump', true); setTimeout(() => ofRobot.anima('idle'), 1600); }
+      R25.fase = n; if (n === 3) R25.torre = 6; salva25(); } }
+  finally { o25Pan.style.display = 'none'; o25Pan.className = ''; R25.aperta = false; R25.va = false; MU.aperta = false; k24Scena(false); } }
+AZIONI.robot25 = () => { girati(ofRobot.g.position.x, ofRobot.g.position.z); anima('idle'); if (R25.fase < 3) o25Lezione(R25.fase + 1); else o25Giocaancora(); };
+async function o25Giocaancora() { if (R25.va || !o25Libera()) return; R25.va = true; k24Scena(true); try { const q = ofRobot.g.position; camVolo = { t: V3(q.x, 2, q.z - 2), c: V3(q.x + 2, 15, q.z - 40) }; await pausa(.8); await o25Mossa(); await o25Festa(); } finally { R25.va = false; k24Scena(false); } }
+function o25Clic(t) { if (R25.fase >= 3 && t !== 'robot25') { ofDice(t === 'robotG25' ? 'robotG' : 'porta'); return t; }
+  if (ofDist() < 26) { AZIONI.robot25(); return t; } vai(OF.ci + 2, OF.cj - 9, { tipo: 'robot25' }); return t; }
+// la freccia verso il robot, finché c'è una lezione da fare
+effetti.push(() => { const voglio = R25.fase < 3 && !R25.aperta && !R25.va && k24Libera() && ofDist() < 90;
+  if (voglio && (!invito.visible || manina.userData.su !== 4.7)) { mettiAnello(OF.ci + 2, OF.cj - 7); invito.position.set(wx(OF.ci + 2), .2, wx(OF.cj - 7)); manina.userData.obj = null; manina.position.x = wx(OF.ci + 2); manina.position.z = wx(OF.cj - 7); manina.userData.su = 4.7; invito.visible = manina.visible = true; R25.frec = true; }
+  if (!voglio && R25.frec && manina.userData.su === 4.7) { R25.frec = false; invito.visible = manina.visible = false; } return true; });
+Object.assign(window.gioco.officina, { R25, o25Lezione, o25Festa, o25Posa, o25Mossa, OT });
+// ---------- fine settimana 25 (officina) ----------
+// ---------- la bussola (utente 07/12/2026: «una bussola, sempre presente nel gioco, in alto a destra, che indichi nord, sud, est e ovest»): la N guarda il nord vero del mondo (dove sta il sole, in alto sulla mappa) e gira con la vista ----------
+{ const st = document.createElement('style'); st.textContent = '#bussola{position:fixed;right:12px;top:10px;width:68px;height:68px;z-index:3;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}#bussola svg{width:100%;height:100%;display:block}'; document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'bussola';
+  el.innerHTML = '<svg viewBox="-50 -50 100 100"><circle r="47" fill="rgba(44,44,44,.88)" stroke="#fff" stroke-width="3"/><g id="bussolaRosa" font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="17" text-anchor="middle"><path d="M0-30L7 0L0 6L-7 0Z" fill="#d8382f"/><path d="M0 30L7 0L0 6L-7 0Z" fill="#f4f5e4"/><text y="-31" fill="#ff8a7a">N</text><text y="42" fill="#fff">S</text><text x="36" y="6" fill="#fff">E</text><text x="-36" y="6" fill="#fff">O</text></g><circle r="3.4" fill="#ffc300"/></svg>';
+  document.body.appendChild(el); const rosa = el.querySelector('#bussolaRosa'); let ultimo = 9;
+  effetti.push(() => { const th = Math.atan2(cam.position.x - controls.target.x, cam.position.z - controls.target.z); if (Math.abs(th - ultimo) > .002) { ultimo = th; rosa.setAttribute('transform', `rotate(${(th * 180 / Math.PI).toFixed(1)})`); } return true; }); }
 // ---------- gli alligatori nel fossato (utente 05/12/2026: «ci devi mettere gli alligatori dentro») ----------
 function alCorpo(n) {
   const g = new THREE.Group(); g.scale.setScalar(.95); scene.add(g); const U = { tipo: 'alligatore', n }, verde = mt8(0x3f6b2a), scuro = mt8(0x2c4d1c), pancia = mt8(0xb9b36a), bianco = mt8(0xffffff), nero = mt8(0x1b1b1b), bocca = mt8(0xd9566a);
