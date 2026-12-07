@@ -7782,12 +7782,12 @@ function poCerchio(cx, cd, ra) { const x = PO.ci + cx, z = PO.jc + cd; for (let 
     for (let d = 2; d <= l; d += 4) for (const x of [-1.7, 1.7]) poBx(g, .35, 1, .35, i + x, .1, d + 1, 0x6b4a2a); }
   poFondi(g, 'collina', 'pontile23'); }
 // quattro barche: ogni tanto una salpa verso un porto lontano, esce di scena e dopo un po' ritorna al suo posto
-const poBarche = [], poRotte = [];
+const poBarche = [], poRotte = [], poVia = { quando: 0 };   // poVia: una sola barca alla volta lascia il porto, con una pausa fra una e l'altra (utente 07/12/2026: «sembra una regata… una si allontana, una rimane»)
 for (const [i, dd, scafo, vela, giro, largo] of [[-10.4, 8, 0xd8382f, 0xffffff, .12, -70], [4.6, 11, 0x2f6fd0, 0xffe08a, -.2, 40], [8.4, 5.5, 0x2f9e4f, 0xffffff, .3, 110], [-20, 12, 0xffc300, 0xf0a9a0, 1.2, -150]]) {
   const g = new THREE.Group(), U = { tipo: 'barca23' }; g.position.set(poX(i), .1, poZ(dd)); g.rotation.y = giro; POB.add(g); const B = (w, h, d, x, y, z, c) => box8(g, w, h, d, x, y, z, mt8(c), U);
   B(2.4, .7, 4.6, 0, .25, 0, scafo); B(1.6, .6, .9, 0, .3, 2.7, scafo); B(2.55, .18, 4.75, 0, .66, 0, 0xffffff); B(.24, 4.4, .24, 0, 2.8, -.2, 0x6b4a2a); for (let k = 0; k < 4; k++) B(2.6 - k * .6, .75, .1, 0, 2 + k * .76, -.05, vela);
   poBarche.push(g); poCerchio(i, dd, 2.2);
-  poRotte.push({ g, casa: [poX(i), poZ(dd)], giro, via: [[poX(i), poZ(24)], [poX(i + largo), poZ(190)]], stato: 'ormeggiata', t: 3 + poBarche.length * 4, k: 0, v: 5.5, ang: giro }); }
+  poRotte.push({ g, casa: [poX(i), poZ(dd)], giro, via: [[poX(i), poZ(24)], [poX(i + largo), poZ(190)]], stato: 'ormeggiata', t: poBarche.length === 1 ? 4 : 40 + poBarche.length * 25, k: 0, v: 5.5, ang: giro }); }
 // il faro in cima a uno scoglio, con la lampada che lampeggia
 const poLampada = new THREE.MeshBasicMaterial({ color: 0xffe27a });
 { const g = new THREE.Group(), c = (i, y, dd, w, h, d, col) => poBx(g, w, h, d, i, y, dd, col);
@@ -7866,11 +7866,11 @@ function poRotta(r, dt, punti, sonoQui) {   // muove r.g lungo i punti; true qua
 { let t = 0; effetti.push(dt => { t += dt; const qui = poDist() < 110;
   // barche
   poRotte.forEach((r, n) => { const m = r.g;
-    if (r.stato === 'ormeggiata') { m.position.y = .1 + Math.sin(t * 1.4 + n * 1.7) * .05; m.rotation.z = Math.sin(t * 1.1 + n) * .025; r.t -= dt; if (r.t < 0 && qui) { r.stato = 'parte'; r.k = 0; r.ang = r.giro; m.rotation.z = 0; m.position.y = .1; if (poDist() < 70) tono(220, 330, .4, 'sine', .12); } }
+    if (r.stato === 'ormeggiata') { m.position.y = .1 + Math.sin(t * 1.4 + n * 1.7) * .05; m.rotation.z = Math.sin(t * 1.1 + n) * .025; r.t -= dt; if (r.t < 0 && qui && t > poVia.quando && poRotte.every(o => o === r || o.stato === 'ormeggiata')) { r.stato = 'parte'; r.k = 0; r.ang = r.giro; m.rotation.z = 0; m.position.y = .1; if (poDist() < 70) tono(220, 330, .4, 'sine', .12); } }
     else if (r.stato === 'parte') { if (poRotta(r, dt, r.via, qui)) { r.stato = 'lontano'; r.t = 5 + n * 3; m.visible = false; } }
     else if (r.stato === 'lontano') { r.t -= dt; if (r.t < 0) { r.stato = 'torna'; r.k = 0; m.visible = true; m.position.set(r.via[1][0], .1, r.via[1][1]); r.ang = Math.PI; } }
     else if (r.stato === 'torna') { if (poRotta(r, dt, [r.via[0], r.casa], qui)) { r.stato = 'assesta'; r.t = 1.6; } }
-    else if (r.stato === 'assesta') { r.t -= dt; r.ang = poAng(r.ang, r.giro, dt * 3); m.rotation.y = r.ang; if (r.t < 0) { r.stato = 'ormeggiata'; r.t = 14 + n * 6; } } });
+    else if (r.stato === 'assesta') { r.t -= dt; r.ang = poAng(r.ang, r.giro, dt * 3); m.rotation.y = r.ang; if (r.t < 0) { r.stato = 'ormeggiata'; r.t = 60 + Math.random() * 60; poVia.quando = t + 15 + Math.random() * 20; } } });
   // galeone
   { const r = poGal, m = poGaleone;
     if (r.stato === 'lontano') { r.t -= dt; if (r.t < 0 && qui) { r.stato = 'arriva'; r.k = 0; m.visible = true; m.position.set(r.via[2][0], .15, r.via[2][1]); r.ang = Math.PI; m.rotation.y = r.ang; if (poDist() < 120) tono(95, 80, 1.1, 'sawtooth', .12); } }
