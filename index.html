@@ -8136,7 +8136,7 @@ async function kBarca() { if (K24.va || !k24Libera()) return;
   try { await kSali(); kVista(kV3(KB.position.x, 2, KB.position.z + 14), kV3(KB.position.x + 5, 24, KB.position.z + 14 + 26)); k24Dice('blocchi', 4200);
     const esito = await kPannello(); if (esito !== 'via') { await kScendi(); fine = esito; }
     else { K24.lotta = true; k24Pan.classList.add('corsa'); k24Pan.style.display = 'flex'; kLuce(-1); K24.aperta = false; k24H.style.display = 'none';
-    await kNava(kV3(kX(0), 0, kZ(27)), 8); kAFronte(); await kLotta(inGabbia); await kRitorno(inGabbia); } }
+    await kNava(kV3(kX(KB_DOCK[0]), 0, kZ(27.5)), 8); await kNava(kV3(kX(0), 0, kZ(20)), 8); kAFronte(); await kLotta(inGabbia); await kRitorno(inGabbia); } }
   finally { k24Pan.style.display = 'none'; k24Pan.className = ''; k24C.style.display = 'none'; K24.sulBarca = false; omino.cavallo = 0; K24.va = false; K24.lotta = false; if (fine !== 'tardi') k24Scena(false); }
   if (fine === 'tardi') { K24.deveTardi = true; await kTardi(); K24.deveTardi = false; } }
 // ----- la lotta: ♾️ guarda, ❓ c'è un tentacolo?, 🔱 lancia, 🪙 tre colpi -----
@@ -8162,7 +8162,7 @@ async function kRitorno(inGabbia) { const c = inGabbia ? K24M.find(q => q.st ===
   await anim(1.1, u => { const q = KB.localToWorld(kV3(0, .8, 0)); c.o.position.set(a0.x + (q.x - a0.x) * u, a0.y + (q.y - a0.y) * u + Math.sin(u * Math.PI) * 5, a0.z + (q.z - a0.z) * u); c.o.rotation.y += .08; });
   if (inGabbia) c.o.scale.setScalar(K_MS); c.st = 'barca'; pezzi(KB.position.x, 1, KB.position.z, 22, 0xdff4ff, 5); plop(); K24.stato = 'giu'; kImmergi();
   k24C.style.display = 'none'; kVista(kV3(KB.position.x, 2, KB.position.z), kV3(KB.position.x + 6, 22, KB.position.z + 26)); k24Dice(inGabbia ? 'libera' : 'salvata', 3600);
-  await kNava(kV3(kX(KB_DOCK[0]), 0, kZ(KB_DOCK[1])), 8); KB.rotation.y = Math.PI; K24.sulBarca = false; omino.cavallo = 0; await kScendi();
+  await kNava(kV3(kX(KB_DOCK[0]), 0, kZ(27.5)), 8); await kNava(kV3(kX(KB_DOCK[0]), 0, kZ(KB_DOCK[1])), 8); KB.rotation.y = Math.PI; K24.sulBarca = false; omino.cavallo = 0; await kScendi();
   if (inGabbia) { K24.prigioniere = Math.max(0, K24.prigioniere - 1); kLayoutGabbia(); } else { K24.preso = false; K24.mucca = null; } K24.salvate++; salva24();
   c.st = 'cammina'; kVista(kV3(kX(8), 1, kZ(14)), kV3(kX(14), 22, kZ(14) + 30)); await kVaiMucca(c, [[15, 19], [15, 12], [4, 8], [0, 7], [0, 3]], 3); c.st = 'pascola'; c.o.scale.setScalar(K_MS); c.attesa = 3; c.giro = c.o.rotation.y;
   window.gioco.registro.push('kraken-salvata'); CS.stelle.kraken24 = (CS.stelle.kraken24 || 0) + 1; salvaCS(); mnVolaStelle(1, kV3(kX(0), 4, kZ(5))); { const im = [...document.querySelectorAll('img.volante')].at(-1); if (im) im.style.width = im.style.height = '120px'; }
