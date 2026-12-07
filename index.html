@@ -7787,7 +7787,7 @@ for (const [i, dd, scafo, vela, giro, largo] of [[-10.4, 8, 0xd8382f, 0xffffff, 
   const g = new THREE.Group(), U = { tipo: 'barca23' }; g.position.set(poX(i), .1, poZ(dd)); g.rotation.y = giro; POB.add(g); const B = (w, h, d, x, y, z, c) => box8(g, w, h, d, x, y, z, mt8(c), U);
   B(2.4, .7, 4.6, 0, .25, 0, scafo); B(1.6, .6, .9, 0, .3, 2.7, scafo); B(2.55, .18, 4.75, 0, .66, 0, 0xffffff); B(.24, 4.4, .24, 0, 2.8, -.2, 0x6b4a2a); for (let k = 0; k < 4; k++) B(2.6 - k * .6, .75, .1, 0, 2 + k * .76, -.05, vela);
   poBarche.push(g); poCerchio(i, dd, 2.2);
-  poRotte.push({ g, casa: [poX(i), poZ(dd)], giro, via: [[poX(i), poZ(24)], [poX(i + largo), poZ(190)]], stato: 'ormeggiata', t: 6 + poBarche.length * 13, k: 0, v: 3.4, ang: giro }); }
+  poRotte.push({ g, casa: [poX(i), poZ(dd)], giro, via: [[poX(i), poZ(24)], [poX(i + largo), poZ(190)]], stato: 'ormeggiata', t: 3 + poBarche.length * 4, k: 0, v: 5.5, ang: giro }); }
 // il faro in cima a uno scoglio, con la lampada che lampeggia
 const poLampada = new THREE.MeshBasicMaterial({ color: 0xffe27a });
 { const g = new THREE.Group(), c = (i, y, dd, w, h, d, col) => poBx(g, w, h, d, i, y, dd, col);
@@ -7867,10 +7867,10 @@ function poRotta(r, dt, punti, sonoQui) {   // muove r.g lungo i punti; true qua
   // barche
   poRotte.forEach((r, n) => { const m = r.g;
     if (r.stato === 'ormeggiata') { m.position.y = .1 + Math.sin(t * 1.4 + n * 1.7) * .05; m.rotation.z = Math.sin(t * 1.1 + n) * .025; r.t -= dt; if (r.t < 0 && qui) { r.stato = 'parte'; r.k = 0; r.ang = r.giro; m.rotation.z = 0; m.position.y = .1; if (poDist() < 70) tono(220, 330, .4, 'sine', .12); } }
-    else if (r.stato === 'parte') { if (poRotta(r, dt, r.via, qui)) { r.stato = 'lontano'; r.t = 22 + n * 9; m.visible = false; } }
+    else if (r.stato === 'parte') { if (poRotta(r, dt, r.via, qui)) { r.stato = 'lontano'; r.t = 5 + n * 3; m.visible = false; } }
     else if (r.stato === 'lontano') { r.t -= dt; if (r.t < 0) { r.stato = 'torna'; r.k = 0; m.visible = true; m.position.set(r.via[1][0], .1, r.via[1][1]); r.ang = Math.PI; } }
     else if (r.stato === 'torna') { if (poRotta(r, dt, [r.via[0], r.casa], qui)) { r.stato = 'assesta'; r.t = 1.6; } }
-    else if (r.stato === 'assesta') { r.t -= dt; r.ang = poAng(r.ang, r.giro, dt * 3); m.rotation.y = r.ang; if (r.t < 0) { r.stato = 'ormeggiata'; r.t = 28 + n * 11; } } });
+    else if (r.stato === 'assesta') { r.t -= dt; r.ang = poAng(r.ang, r.giro, dt * 3); m.rotation.y = r.ang; if (r.t < 0) { r.stato = 'ormeggiata'; r.t = 14 + n * 6; } } });
   // galeone
   { const r = poGal, m = poGaleone;
     if (r.stato === 'lontano') { r.t -= dt; if (r.t < 0 && qui) { r.stato = 'arriva'; r.k = 0; m.visible = true; m.position.set(r.via[2][0], .15, r.via[2][1]); r.ang = Math.PI; m.rotation.y = r.ang; if (poDist() < 120) tono(95, 80, 1.1, 'sawtooth', .12); } }
@@ -8736,6 +8736,290 @@ setTimeout(() => { const vecchio = clic; clic = function (x, y) { if (!(STR.aper
 var uccEt = false;
 setTimeout(() => Object.assign(window.gioco, { gelClienti: { GELC, gelClienti, gelGiro }, ubriaco: { UBR, ubr, ubrGiro, clicUbriaco }, panorama: { PAN, clicTurista }, cappelli: { CAPPELLI } }));
 Object.assign(window.gioco, { vita: { VIVI, VIVE_MUCCHE, carro8, dentroCarro, carroBox, aggCarroBox } });
+// ---------- settimana 27: il sottomarino e il fondale (utente 07/12/2026: «Ok, costruisci» · «Sì, B e A»: sottomarino al capo del pontile di mezzo, fondale A di giorno e colorato) ----------
+// Il sottomarino giallo e arancione a strisce aspetta al porto in fondo al pontile di mezzo, nell'acqua libera (nessuna barca ci passa). Un clic: l'omino va al pontile, un secondo di buio, poi il fondale (scena a parte, costruita la prima volta).
+// Sul fondale: 10 pesci rari per l'album (una scenetta di 2 secondi ciascuno), il forziere con le monete, il granchio gigante e la tana del kraken con la prigione. Chi il kraken ha preso (K24.prigioniere) sta nella gabbia:
+// si libera con un programma del sottomarino «🔁 finché 👁 tentacolo → 🫧 bolla». Prova: ?sottomarino apre il fondale con due mucche in prigione (solo in memoria, non salva).
+// Questo pezzo si scrive in strumenti/pezzi/sottomarino-gioco.js e si mette nel gioco con strumenti/metti-pezzo.py (tra questa riga e «fine settimana 27»).
+const S27_CHIAVE = 'citta-s27';
+const S27 = { pesci: [], visto: false, liberi: 0 };
+try { Object.assign(S27, JSON.parse(localStorage.getItem(S27_CHIAVE) || '{}')); } catch (e) {}
+const salva27 = () => { if (PROVA_S27) return; try { localStorage.setItem(S27_CHIAVE, JSON.stringify({ pesci: S27.pesci, visto: S27.visto, liberi: S27.liberi })); } catch (e) {} };
+const PROVA_S27 = /[?&]sottomarino/.test(location.search);
+const FRASI_S27 = { invito: 'Un sottomarino! Clicca per tuffarti!', giu: 'Giù, giù, giù, tra le bolle!', bello: 'Quanti pesci e quanti coralli!', raro: 'Che pesce raro! Entra nel tuo album!', tutti: 'Hai tutti i pesci rari! Sei un esploratore del mare!',
+  forziere: 'Un forziere pieno di monete!', granchio: 'Che granchio enorme!', gabbia: 'Il kraken ha chiuso gli amici in una gabbia!', gabbiaVuota: 'La gabbia è aperta e vuota.', tenta: 'Un tentacolo! Il programma lo manda via!',
+  err1: 'Un tentacolo solo! Gli altri restano.', err2: 'Il sottomarino guarda, ma non lancia niente!', err3: 'Tre bolle non bastano: ripeti con finché!', bravo: 'Tutti i tentacoli sono andati via!', liberi: 'Sono liberi! Evviva!', pieno: 'Basta blocchi, il sottomarino è pieno!', esci: 'Torna in superficie',
+  n_fin: 'Finché vedi un tentacolo', n_bolla: 'Lancia una bolla', n_prova: 'Prova', n_rifai: 'Togli tutto' };
+const FRASI_S27S = new Set(Object.values(FRASI_S27));
+const S27D = { dentro: false, gen: 0, libera: false, prog: [], errori: 0, occ: false, aiuto: null, va: false };
+
+// ===== proposta settimana 27: il sottomarino giallo e arancione a strisce (oblò tondi, elica, periscopio). Solo THREE puro: vale nel gioco e nella scena di prova. =====
+// Guarda verso +x. Origine al centro dello scafo. Lungo 12, alto 3,5 (senza torretta). Non è il sottomarino grigio dei soldati.
+const sottomarinoGiallo = (g) => {
+  const M = (c, em) => new THREE.MeshStandardMaterial({ color: c, roughness: .42, metalness: .08, emissive: c, emissiveIntensity: em === undefined ? .3 : em });
+  const GI = 0xffc928, AR = 0xf0801a, BI = 0xfff6e0, VE = 0x9fe4ff, SC = 0x6b3d10;
+  const add = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  const cil = (r, len, col, x) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 24), M(col)); m.rotation.z = Math.PI / 2; return add(m, x, 0, 0); };
+  const R = 1.75;
+  for (let k = 0; k < 9; k++) cil(R, 1.1, k % 2 ? AR : GI, -4.4 + k * 1.1);          // lo scafo a strisce gialle e arancioni
+  const muso = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 16), M(GI)); muso.scale.set(1.05, 1, 1); add(muso, 5.05, 0, 0);
+  const coda = new THREE.Mesh(new THREE.ConeGeometry(R, 2.8, 24), M(AR)); coda.rotation.z = Math.PI / 2; add(coda, -6.3, 0, 0);
+  // oblò tondi: anello bianco e vetro azzurro, quattro per lato
+  for (const z of [-1, 1]) for (const x of [-3, -.9, 1.3, 3.5]) {
+    const an = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .22, 20), M(BI)); an.rotation.x = Math.PI / 2; add(an, x, .15, z * (R - .02));
+    const ve = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .26, 20), M(VE, .55)); ve.rotation.x = Math.PI / 2; add(ve, x, .15, z * (R + .02)); }
+  // la torretta con il portello e il periscopio
+  const tor = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 1.7), M(GI)); add(tor, .6, R + .55, 0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(2.8, .35, 1.9), M(AR)), .6, R + 1.45, 0);
+  const por = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .12, 16), M(BI)); add(por, .6, R + 1.68, 0);
+  for (const z of [-1, 1]) { const ob = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .2, 16), M(VE, .55)); ob.rotation.x = Math.PI / 2; add(ob, .6, R + .6, z * .85); }
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, 2.1, 10), M(AR)), 1.5, R + 2.55, 0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.8, .2, .2), M(AR)), 1.82, R + 3.5, 0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.15, .5, .5), M(VE, .5)), 2.2, R + 3.5, 0);
+  // pinne arancioni dietro e ai lati
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.6, .18), M(AR)), -6.2, 0, 0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.6, .18, 2.6), M(AR)), -6.2, 0, 0);
+  for (const z of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(1.5, .2, 1.3), M(AR)), 3.2, -1.2, z * 2.1);
+  // l'elica: mozzo e quattro pale
+  const el = new THREE.Group(); el.position.set(-7.9, 0, 0); g.add(el);
+  const mz = new THREE.Mesh(new THREE.SphereGeometry(.38, 14, 10), M(SC)); el.add(mz);
+  for (let k = 0; k < 4; k++) { const pa = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.7, .5), M(SC)); const gr = new THREE.Group(); gr.rotation.x = k * Math.PI / 2; pa.position.y = 1.05; pa.rotation.y = .5; gr.add(pa); el.add(gr); }
+  g.userData.elica = el;
+  return g;
+};
+
+// ----- al porto: il sottomarino in fondo al pontile di mezzo, nell'acqua libera (nessuna barca ci passa) (si vede solo quando il bambino è vicino: il gioco non pesa di più) -----
+const sub27P = new THREE.Group(); sottomarinoGiallo(sub27P); sub27P.scale.setScalar(.7); sub27P.rotation.y = Math.PI / 2;
+sub27P.position.set(poX(0), .5, poZ(21.5)); sub27P.visible = false; scene.add(sub27P);
+sub27P.traverse(o => { if (o.isMesh) o.userData.tipo = 'sub27'; });
+const presaS27 = new THREE.Mesh(geo, matPresaC); presaS27.scale.set(5.2, 4.2, 8.4); presaS27.position.set(sub27P.position.x, 1.8, sub27P.position.z); presaS27.userData = { tipo: 'sub27' }; presaS27.visible = false; scene.add(presaS27);
+const frecciaS27 = new THREE.Group(); { const g = new THREE.MeshBasicMaterial({ color: 0xffc300, toneMapped: false, fog: false }); boxG(frecciaS27, .5, .9, .5, 0, .75, 0, g); const p = boxG(frecciaS27, .9, .9, .5, 0, .1, 0, g); p.rotation.z = Math.PI / 4; }
+frecciaS27.rotation.z = Math.PI; frecciaS27.traverse(o => { o.raycast = () => {}; }); frecciaS27.visible = false; scene.add(frecciaS27); frecciaS27.position.set(sub27P.position.x, 5, sub27P.position.z);
+function s27Clic() { audio(); window.gioco.registro.push('sottomarino-clic');
+  const [a, b] = cammina(PO.ci, PO.jc + 16) ? [PO.ci, PO.jc + 16] : piuVicina(PO.ci, PO.jc + 16, PO.ci, PO.jc + 16); vai(a, b, { tipo: 'sub27' }); return 'sottomarino-clic'; }
+AZIONI.sub27 = () => { girati(sub27P.position.x, sub27P.position.z); anima('idle'); omino.occupato = .9; setTimeout(entraS27, 350); };
+
+// ----- il fondale: scena a parte -----
+const sceneF = new THREE.Scene(); sceneF.background = new THREE.Color(0x39c6dc); sceneF.fog = new THREE.FogExp2(0x39c6dc, .011);
+sceneF.add(new THREE.HemisphereLight(0xd8f8ff, 0x3a9ab8, 2.1)); { const sl = new THREE.DirectionalLight(0xfff4d0, 2.4); sl.position.set(-10, 40, -10); sceneF.add(sl); }
+const camF = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 220);
+const ctrlF = new OrbitControls(camF, renderer.domElement); ctrlF.enabled = false; ctrlF.enableDamping = true; ctrlF.enablePan = false;
+Object.assign(ctrlF, { minDistance: 16, maxDistance: 40, minPolarAngle: .6, maxPolarAngle: 1.45 });
+const POSA_CAM_F = () => { const stretto = innerWidth / innerHeight < 1.4; camF.fov = stretto ? 64 : 50; camF.updateProjectionMatrix(); ctrlF.target.set(2, 4.5, -2); camF.position.set(2, 12, stretto ? 46 : 36); camF.lookAt(ctrlF.target); ctrlF.update(); };
+const mixF = [], f27H = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+const f27mm = (c, em, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6, emissive: em ? c : 0x000000, emissiveIntensity: em || 0 }, o));
+const f27put = (g, geo2, mat, x, y, z) => { const m = new THREE.Mesh(geo2, mat); m.position.set(x, y, z); g.add(m); return m; };
+const f27bx = (g, w, h, d, x, y, z, c, em) => f27put(g, new THREE.BoxGeometry(w, h, d), f27mm(c, em), x, y, z);
+const f27gr = (x, y, z, par = sceneF) => { const g = new THREE.Group(); g.position.set(x, y, z); par.add(g); return g; };
+const f27col = [0xff5f8a, 0xff9a2a, 0xb35cff, 0xffd23a, 0x2fd0a0, 0xff6a4a];
+// i pesci rari (id, nome, colore del cerchio nell'album, dove nuota): costruiti con pochi blocchi, ognuno con la sua scenetta di 2 secondi
+const RARI27 = [
+  ['palloncino', 'Pesce Palloncino', 0xff8fb8, [-22, 8, -6]], ['baffone', 'Pesce Baffone', 0x6b8aa8, [-2, 4, -12]], ['semaforo', 'Pesce Semaforo', 0xe84c3d, [12, 9, 4]], ['pigiama', 'Pesce Pigiama', 0x6ec0ff, [-16, 3.5, 10]],
+  ['ciambella', 'Pesce Ciambella', 0xff9a2a, [-1, 11.5, 14]], ['fragola', 'Pesce Fragola', 0xe03a3a, [-26, 4, 2]], ['occhialone', 'Pesce Occhialone', 0x4cc36a, [18, 4.5, 12]], ['stella', 'Pesce Stella Ballerina', 0xa04bd8, [-8, 10, -2]],
+  ['lampadina', 'Pesce Lampadina', 0xffe14a, [0, 11, 6]], ['biscotto', 'Pesce Biscotto', 0x9a6a3a, [10, 3.2, -14]]];
+function f27Rare(id, g) { const M = (c, e) => f27mm(c, e === undefined ? .25 : e), B = (w, h, d, x, y, z, c, e) => f27put(g, new THREE.BoxGeometry(w, h, d), M(c, e), x, y, z), S = (r, x, y, z, c, e, sc) => { const m = f27put(g, new THREE.SphereGeometry(r, 14, 10), M(c, e), x, y, z); if (sc) m.scale.set(...sc); return m; };
+  const occhi = (x, y, z) => { for (const q of [-1, 1]) { B(.26, .26, .08, x, y, z * q, 0xffffff, 0); B(.12, .12, .1, x + .04, y, z * q + .01 * q, 0x111111, 0); } };
+  if (id === 'palloncino') { S(1, 0, 0, 0, 0xff8fb8, .3); for (let k = 0; k < 7; k++) S(.16, Math.cos(k * 2.4) * .95, Math.sin(k * 3.1) * .9, Math.sin(k * 1.7) * .5 + (k % 2 ? .5 : -.5), 0xffffff, .1); B(.3, .9, .12, -1.15, 0, 0, 0xff6a9a); occhi(.82, .25, .42); }
+  else if (id === 'baffone') { B(2.2, .9, .8, 0, 0, 0, 0x6b8aa8); B(.4, .9, .12, -1.3, 0, 0, 0x5a7a98).rotation.z = .3; occhi(1.05, .2, .42); for (const q of [-1, 1]) { B(.9, .12, .12, 1.15, -.15, .3 * q, 0x111111, 0).rotation.z = .3; B(.3, .12, .12, 1.7, -.02, .3 * q, 0x111111, 0).rotation.z = .9; } B(.8, .12, 1, .1, .5, 0, 0x2a2a2a, 0); B(.55, .4, .6, .1, .75, 0, 0x2a2a2a, 0); }
+  else if (id === 'semaforo') { B(.7, 2.4, .6, 0, 0, 0, 0x333333, 0); for (const [y, c] of [[.8, 0xe84c3d], [0, 0xffd23a], [-.8, 0x3fcf5f]]) { const m = B(.62, .68, .64, 0, y, 0, c, .35); m.userData.luce = 1; } B(.3, .5, .1, -.55, 0, 0, 0x555555, 0); occhi(.34, 0, .32); }
+  else if (id === 'pigiama') { S(.9, 0, 0, 0, 0x6ec0ff, .25, [1.3, 1, .8]); for (let k = -2; k <= 2; k++) B(.14, 1.8, .84, k * .45, 0, 0, 0xffffff, .2); B(.4, .8, .12, -1.5, 0, 0, 0x6ec0ff); occhi(.9, .2, .4); const cap = f27put(g, new THREE.ConeGeometry(.6, 1.1, 10), M(0xe84c3d), 0, 1.3, 0); cap.rotation.z = -.5; cap.position.x = .2; S(.2, -.4, 1.6, 0, 0xffffff, .2); }
+  else if (id === 'ciambella') { const t = f27put(g, new THREE.TorusGeometry(.95, .5, 12, 20), M(0xff9a2a), 0, 0, 0); t.rotation.y = Math.PI / 2; const gl = f27put(g, new THREE.TorusGeometry(.95, .4, 12, 20), M(0xff6fae), 0, .1, 0); gl.rotation.y = Math.PI / 2; for (let k = 0; k < 8; k++) B(.2, .08, .08, .6, Math.cos(k * 1.1) * .95, Math.sin(k * 1.1) * .95, [0xffffff, 0x3fa7ff, 0xffe14a, 0x3fcf5f][k % 4], .3).position.z = (k % 2 ? .35 : -.35); occhi(.2, .85, .38); }
+  else if (id === 'fragola') { const c = f27put(g, new THREE.ConeGeometry(1, 2, 4), M(0xe03a3a), 0, 0, 0); c.rotation.z = Math.PI; c.rotation.y = Math.PI / 4; for (let k = 0; k < 8; k++) B(.14, .14, .14, Math.cos(k * 2.1) * .55, .5 - (k % 4) * .3, Math.sin(k * 2.1) * .55, 0xffe14a, .3); for (const k of [-1, 0, 1]) B(.2, .6, .1, k * .3, 1.2, 0, 0x3fcf5f).rotation.z = k * .5; occhi(.65, .5, .5); }
+  else if (id === 'occhialone') { S(.9, 0, 0, 0, 0x4cc36a, .25, [1.4, 1, .8]); B(.3, .9, .1, -1.6, 0, 0, 0x4cc36a); for (const q of [-1, 1]) { const o = f27put(g, new THREE.TorusGeometry(.38, .07, 8, 16), M(0x222222, 0), 1.0, .3, .5 * q); const v = f27put(g, new THREE.CylinderGeometry(.34, .34, .05, 16), M(0xcfefff, .2), 1.0, .3, .5 * q); v.rotation.x = Math.PI / 2; o.userData.occ = 1; v.userData.occ = 1; } }
+  else if (id === 'stella') { for (let k = 0; k < 5; k++) { const b = B(.5, .35, 1.5, 0, 0, 0, 0xa04bd8); b.rotation.y = k * Math.PI * 2 / 5; b.position.set(Math.sin(k * 1.2566) * .65, 0, Math.cos(k * 1.2566) * .65); } S(.5, 0, 0, 0, 0xc075f0, .3); f27put(g, new THREE.ConeGeometry(.9, .7, 12), M(0xff9fd0), 0, -.45, 0); occhi(.35, .15, .3); }
+  else if (id === 'lampadina') { S(.9, 0, .2, 0, 0xffe14a, .6, [1, 1.15, 1]); f27put(g, new THREE.CylinderGeometry(.4, .4, .5, 10), M(0x8a8a8a, 0), 0, -.9, 0); const l = B(.15, .5, .15, 0, 1.25, 0, 0xffe14a, 1.2); l.userData.luce = 1; B(.4, .9, .12, -1.05, 0, 0, 0xffd23a); occhi(.72, .3, .38); }
+  else if (id === 'biscotto') { B(1.8, 1.6, 1.4, 0, 0, 0, 0x9a6a3a); for (let k = 0; k < 7; k++) B(.2, .2, .2, Math.cos(k * 2.5) * .55, Math.sin(k * 1.9) * .5, .72, 0x3a2412, 0); B(.7, .7, 1.6, .9, .85, 0, 0x39c6dc, 0); occhi(.88, -.1, .45); }
+  g.traverse(o => { o.userData.tipoF = 'raro'; o.userData.id = id; }); }
+// la scenetta: u va da 0 a 1 in due secondi
+function f27Scena(id, g, u, base) { const s = Math.sin(u * Math.PI), sp = k => g.children.filter(c => c.userData[k]);
+  g.position.copy(base.p); g.rotation.set(0, base.ry, 0); g.scale.setScalar(base.s);
+  if (id === 'palloncino') { g.scale.setScalar(base.s * (1 + s * .7)); g.position.y += s * 3; g.rotation.y += u * Math.PI * 4; }
+  else if (id === 'baffone') { g.rotation.z = -Math.sin(u * Math.PI * 2) * .45; }
+  else if (id === 'semaforo') { const k = Math.floor(u * 6); sp('luce').forEach((m, n) => { m.material.emissiveIntensity = k < 3 ? (n === k ? 1.4 : .05) : (k % 2 ? 1.4 : .05); }); }
+  else if (id === 'pigiama') { g.scale.set(base.s * (1 + s * .35), base.s * (1 + s * .25), base.s); }
+  else if (id === 'ciambella') { g.rotation.z = -u * Math.PI * 4; g.position.x += Math.sin(u * Math.PI) * 4; }
+  else if (id === 'fragola') { g.children.forEach(c => { if (c.material && c.material.color && c.material.color.getHex() === 0xe03a3a) c.material.emissiveIntensity = .25 + s * 1; }); g.rotation.z = Math.sin(u * 20) * .08; }
+  else if (id === 'occhialone') { sp('occ').forEach(m => { m.position.y = .3 - s * .45 + (u > .7 ? (u - .7) * 1.5 : 0); }); }
+  else if (id === 'stella') { g.rotation.y += u * Math.PI * 4; g.position.y += s * 1.2; }
+  else if (id === 'lampadina') { sp('luce').forEach(m => { m.material.emissiveIntensity = Math.sin(u * 14) > 0 ? 2.2 : .2; }); g.scale.setScalar(base.s * (1 + s * .25)); }
+  else if (id === 'biscotto') { g.rotation.z = Math.sin(u * 30) * .12 * (1 - u); g.children.forEach(c => { if (c.material && c.material.color && c.material.color.getHex() === 0x9a6a3a) c.material.emissiveIntensity = s * .9; }); } }
+const bolleF = [];
+function f27Bolle(x, y, z, n, col = 0xffffff, s = .3, vy = 3) { for (let k = 0; k < n; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(s * (.5 + Math.random()), 8, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .75 })); m.position.set(x + (Math.random() - .5) * 1.6, y + Math.random() * .8, z + (Math.random() - .5) * 1.6); m.raycast = () => {}; sceneF.add(m); bolleF.push({ m, v: vy * (.6 + Math.random() * .8), t: 0, vx: (Math.random() - .5) * .8 }); } }
+let fondoFatto = false, fSub = null, fPersona = null, f27Tent = [], f27Cella = null, f27Mucche = [], f27Forziere = null, f27Granchio = null, f27PescioliF = [], f27Porta = null;
+const f27Raro = {};
+async function faiFondale() { if (fondoFatto) return; fondoFatto = true;
+  // la sabbia: un blocco solo con dune basse, più sassolini
+  f27put(sceneF, new THREE.BoxGeometry(110, 3, 90), f27mm(0xe9d49a), 0, -1.5, -2);
+  for (let k = 0; k < 40; k++) { const x = -42 + f27H(k, 1) * 84, z = -30 + f27H(k, 2) * 60; if (x > 3 && z < 4) continue; if (Math.abs(x + 11) < 9 && Math.abs(z - 4) < 7) continue; f27bx(sceneF, 3 + f27H(k, 3) * 5, .4 + f27H(k, 4) * .5, 3 + f27H(k, 5) * 4, x, .15, z, 0xdfc684); }
+  for (let k = 0; k < 26; k++) { const x = -40 + f27H(k, 7) * 80, z = -28 + f27H(k, 8) * 56; const s = .4 + f27H(k, 9) * .7; f27bx(sceneF, s, s * .7, s, x, s * .3, z, 0x8d9296).rotation.y = k; }
+  const sup = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshBasicMaterial({ color: 0xd8fbff, transparent: true, opacity: .7, side: THREE.DoubleSide })); sup.rotation.x = Math.PI / 2; sup.position.y = 22; sup.raycast = () => {}; sceneF.add(sup);
+  for (let k = 0; k < 9; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6 + f27H(k, 5) * 2.4, 26), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .15, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.position.set(-22 + k * 5, 12, -8 + f27H(k, 9) * 16); m.rotation.z = -.25; m.rotation.y = f27H(k, 3) * .6; m.raycast = () => {}; sceneF.add(m); }
+  // i coralli, le alghe, le stelle marine (esclusa la zona del sottomarino e quella della tana)
+  const libero = (x, z) => !(Math.abs(x + 11) < 11 && Math.abs(z - 4) < 9) && !(x > 1 && z < 6);
+  for (let k = 0; k < 20; k++) { const x = -34 + f27H(k, 1) * 56, z = -16 + f27H(k, 2) * 30; if (!libero(x, z)) continue; const c = f27col[k % 6], t = k % 4, g = f27gr(x, 0, z);
+    if (t === 0) { const h = 2.4 + f27H(k, 3) * 2, m = f27mm(c, .12); f27put(g, new THREE.BoxGeometry(.7, h, .7), m, 0, h / 2, 0); for (const [dx, a] of [[.55, .7], [-.5, -.8]]) { const l = h * .5, b = f27put(g, new THREE.BoxGeometry(.45, l, .45), m, dx, h * .62, 0); b.rotation.z = -a * Math.sign(dx); f27put(g, new THREE.BoxGeometry(.6, .6, .6), m, dx * 2.1, h * .62 + l * .46, 0); } }
+    else if (t === 1) { const m = f27mm(c, .1); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const h = Math.max(0, Math.round(1.5 - Math.hypot(a, b) * .8)); for (let q = 0; q < h; q++) f27put(g, new THREE.BoxGeometry(.9, .9, .9), m, a, q + .45, b); } }
+    else if (t === 2) { const m = f27mm(c, .2); for (let q = 0; q < 5; q++) { const h = 1.6 + f27H(x + q, z) * 2.4; f27put(g, new THREE.CylinderGeometry(.34, .3, h, 10), m, (q % 3 - 1) * .8, h / 2, (q >> 1) * .7 - .6); } }
+    else { f27bx(g, .3, .9, .3, 0, .45, 0, c); f27put(g, new THREE.BoxGeometry(3, 2.6, .2), f27mm(c, .25, { transparent: true, opacity: .9 }), 0, 2.2, 0); } }
+  for (let k = 0; k < 14; k++) { const x = -34 + f27H(k, 7) * 22, z = -18 + f27H(k, 8) * 9; if (!libero(x, z)) continue; const g = f27gr(x, 0, z), h = 4 + k % 4; for (let q = 0; q < h; q++) { const m = f27put(g, new THREE.BoxGeometry(.5 - q * .01, 1, .26), f27mm(0x2fbf6a), Math.sin(q * .55 + k) * .55, q + .5, 0); m.rotation.z = Math.cos(q * .55 + k) * .22; } }
+  for (let k = 0; k < 9; k++) { const x = -26 + f27H(k, 5) * 36, z = -6 + f27H(k, 6) * 18; if (!libero(x, z)) continue; const g = f27gr(x, .2, z); g.rotation.y = k; for (let q = 0; q < 5; q++) f27bx(g, .28, .22, .95, Math.sin(q * 1.2566) * .4, 0, Math.cos(q * 1.2566) * .4, 0xff8a30, .3).rotation.y = q * Math.PI * 2 / 5; }
+  // pesci piccoli che nuotano in branco
+  for (let k = 0; k < 16; k++) { const g = f27gr(-18 + (k % 8) * 1.9, 7 + (k >> 3) * 1.4, -8 + (k >> 2) * 1.2); const c = [0xff7a1a, 0x2f8fe0, 0xffd23a, 0xff5f8a][k % 4]; f27bx(g, 1.1, .62, .34, 0, 0, 0, c, .15); f27bx(g, .45, .4, .34, .65, 0, 0, c, .15); f27bx(g, .2, .75, .12, -.7, 0, 0, 0xffffff, .15).rotation.z = .25; f27bx(g, .18, .64, .36, .12, 0, 0, 0xffffff, .15);
+    for (const q of [-1, 1]) f27bx(g, .2, .2, .04, .45, .1, q * .18, 0xffffff); f27PescioliF.push({ g, ph: k, x0: g.position.x, z0: g.position.z }); }
+  // i pesci rari
+  for (const [id, nome, , [x, y, z]] of RARI27) { const g = f27gr(x, y, z); f27Rare(id, g); const s = id === 'semaforo' || id === 'biscotto' ? 1.15 : 1.4; g.scale.setScalar(s); f27Raro[id] = { g, id, nome, p: new THREE.Vector3(x, y, z), s, ry: 0, ph: f27H(x, z) * 6, raggio: 2.4 + f27H(z, x) * 2.2, vel: .25 + f27H(z, y) * .25, scena: false }; }
+  // la tana del kraken: arco di roccia a blocchi (una mesh sola), tentacoli viola, occhi, prigione, forziere, granchio
+  const TX = 15, TZ = -9, pietra = [];
+  for (let x = -10; x <= 10; x++) for (let y = 0; y < 12; y++) { const bordo = Math.abs(x) >= 7 || y >= 9, arco = Math.hypot(x / 9.6, (y - .3) / 9.4) < 1.1; if (bordo && arco && f27H(x * 2 + y, 4) > .12) pietra.push([TX + x, y + .5, TZ, y > 5 ? 0x8c9094 : 0x7a7d80]); }
+  for (let x = -9; x <= 9; x++) for (let z = -6; z <= 0; z++) { const n = 3 + Math.round(f27H(x, z) * 3 - Math.abs(x) * .22); for (let y = 0; y < n; y++) if (Math.abs(x) > 4 || z < -3) pietra.push([TX + x, y + .5, TZ + z - 1, 0x8c9094]); }
+  { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .8 }), pietra.length), d = new THREE.Object3D(); pietra.forEach(([x, y, z, c], n) => { d.position.set(x, y, z); d.updateMatrix(); im.setMatrixAt(n, d.matrix); im.setColorAt(n, new THREE.Color(c)); }); im.raycast = () => {}; sceneF.add(im); }
+  f27bx(sceneF, 12.6, 9, .4, TX, 4.5, TZ - .6, 0x140a1e, 0);
+  for (const s of [-1, 1]) { const oc = f27put(sceneF, new THREE.SphereGeometry(1.5, 18, 14), f27mm(0xfff6d0, .6), TX + s * 3, 6.4, TZ - .1); f27put(sceneF, new THREE.SphereGeometry(.7, 14, 10), f27mm(0x180818), TX + s * 3 - s * .1, 6.3, TZ + 1.25); const pa = f27bx(sceneF, 3.3, .9, 1.2, TX + s * 3, 7.7, TZ + .2, 0x6a2d86); pa.rotation.z = -s * .25; oc.userData.tipoF = pa.userData.tipoF = 'tana'; }
+  { const lt = new THREE.PointLight(0xffa24a, 26, 20); lt.position.set(TX, 3, TZ + 3); sceneF.add(lt); }
+  for (const [dx, sg, hh] of [[-7.4, -1, 15], [7.6, 1, 14], [-3.6, -1, 11], [4.2, 1, 12]]) { const g = f27gr(TX + dx, 0, TZ + .2); g.userData.sg = sg; for (let k = 0; k < hh; k++) f27put(g, new THREE.BoxGeometry(Math.max(.55, 1.7 - k * .085), .8, Math.max(.55, 1.7 - k * .085)), f27mm(k % 2 ? 0x8e44ad : 0x9b59c9, .2), sg * Math.sin(k * .3) * 1.8, k * .62 + .4, k * .14);
+    for (let k = 1; k < 8; k += 2) f27put(g, new THREE.SphereGeometry(.22, 8, 6), f27mm(0xf6dff8, .3), sg * Math.sin(k * .3) * 1.8, k * .62 + .4, k * .14 + .8); g.traverse(o => { o.userData.tipoF = 'tentacolo'; }); f27Tent.push({ g, vivo: true, ph: dx }); }
+  // la gabbia della prigione, col lucchetto giallo e la porta che si apre
+  f27Cella = f27gr(TX, 0, TZ + 3.4); { const fe = f27mm(0x9aa3ad, .15, { metalness: .4, roughness: .4 }), g = f27Cella;
+    f27put(g, new THREE.BoxGeometry(6.4, .3, 4.2), fe, 0, .15, 0); f27put(g, new THREE.BoxGeometry(6.6, .35, 4.4), fe, 0, 4.5, 0);
+    for (let k = -3; k <= 3; k++) f27put(g, new THREE.CylinderGeometry(.1, .1, 4.3, 8), fe, k * .98, 2.3, -2); for (const x of [-3.2, 3.2]) for (let k = -1; k <= 1; k++) f27put(g, new THREE.CylinderGeometry(.1, .1, 4.3, 8), fe, x, 2.3, k * 1.4);
+    f27Porta = f27gr(-3, 0, 2, g); for (let k = 0; k <= 6; k++) f27put(f27Porta, new THREE.CylinderGeometry(.1, .1, 4.3, 8), fe, k * .98, 2.3, 0); f27Porta.userData.lucchetto = [f27bx(f27Porta, .7, .8, .3, 2.9, 2.2, .25, 0xffc300, .5), f27put(f27Porta, new THREE.TorusGeometry(.22, .06, 8, 12), f27mm(0xffc300, .5), 2.9, 2.8, .25)]; }
+  // il forziere con le monete
+  f27Forziere = f27gr(TX - 3.2, 0, TZ + .3); { const g = f27Forziere; f27bx(g, 1.6, .9, 1.1, 0, .45, 0, 0x8a5a2a); f27put(g, new THREE.CylinderGeometry(.55, .55, 1.6, 12, 1, false, 0, Math.PI), f27mm(0xa8743f), 0, .95, 0).rotation.z = Math.PI / 2; f27bx(g, .3, .35, .12, 0, .8, .56, 0xffc300, .6);
+    for (let k = 0; k < 9; k++) f27put(g, new THREE.CylinderGeometry(.22, .22, .06, 12), f27mm(0xffc300, 1.1), -1.1 + (k % 3) * .55 - .3, .05 + (k > 5 ? .08 : 0), 1 + (k >> 2) * .35).rotation.x = .2; { const l = new THREE.PointLight(0xffd54a, 8, 6); l.position.set(0, 1.4, .7); g.add(l); } g.traverse(o => { o.userData.tipoF = 'forziere'; }); }
+  // il granchio gigante di guardia
+  f27Granchio = f27gr(TX - 8.5, 0, TZ + 3.4); f27Granchio.rotation.y = .9; f27Granchio.scale.setScalar(1.05); { const g = f27Granchio, R = f27mm(0xe0452c, .12), RS = f27mm(0xb83320);
+    f27put(g, new THREE.BoxGeometry(3.6, 1.5, 2.6), R, 0, 1.55, 0); f27put(g, new THREE.BoxGeometry(3.2, .5, 2.2), RS, 0, 2.4, 0);
+    for (const s of [-1, 1]) { f27put(g, new THREE.BoxGeometry(.5, .5, 1.6), R, s * 1.4, 2.2, 1.4); f27put(g, new THREE.SphereGeometry(.34, 10, 8), f27mm(0xffffff), s * 1.4, 2.8, 2.2); f27put(g, new THREE.SphereGeometry(.15, 8, 6), f27mm(0x111111), s * 1.4, 2.82, 2.5);
+      f27put(g, new THREE.BoxGeometry(1.8, .6, .6), R, s * 2.9, 1.75, 1.6); const pa = f27gr(s * 3.6, 2.3, 2.5, g); pa.rotation.y = s * .3; pa.userData.lato = s; f27put(pa, new THREE.BoxGeometry(1.9, 1.5, 1.2), R, 0, 0, 0); f27put(pa, new THREE.BoxGeometry(1.3, .5, .8), RS, .1 * s, .8, .4);
+      for (let k = 0; k < 3; k++) f27put(g, new THREE.BoxGeometry(1.7, .3, .3), RS, s * 2.5, .9, -.8 + k * .8).rotation.z = s * -.5; }
+    g.traverse(o => { o.userData.tipoF = 'granchio'; }); }
+  // le mucche in prigione: tante quante il kraken ne ha prese (K24.prigioniere); le cloni dal file della fattoria
+  await gla.loadAsync(A + 'animali/animal-cow.glb').then(gl => { macchieMucca(gl.scene); for (let k = 0; k < 3; k++) { const o = gl.scene.clone(true); o.scale.setScalar(2.2); o.position.set(TX - 1.7 + k * 1.8, 0, TZ + 3.6 + (k % 2 ? .5 : -.4)); o.rotation.y = 2.8 + k; o.visible = false; o.traverse(m => { if (m.isMesh) m.userData.tipoF = 'prigioniero'; }); sceneF.add(o); f27Mucche.push(o); } });
+  // il sottomarino del bambino (grande, con la signora sulla torretta) e il suo faro
+  fSub = new THREE.Group(); fSub.position.set(-11, 6, 4); fSub.rotation.y = -.45; sceneF.add(fSub); sottomarinoGiallo(fSub); fSub.traverse(o => { if (o.isMesh) o.userData.tipoF = 'sub'; }); fSub.userData.casa = fSub.position.clone();
+  fPersona = { g: new THREE.Group(), az: {}, ora: null }; fPersona.g.position.set(.1, 3.25, 0); fSub.add(fPersona.g);
+  fPersona.pronto = glG.loadAsync(A + 'omini/character-female-b.glb').then(gl => { const o = gl.scene; o.scale.setScalar(2.3); o.traverse(m => { if (m.isMesh) m.userData.tipoF = 'sub'; }); fPersona.g.add(o); const mx = new THREE.AnimationMixer(o); mixF.push(mx); for (const c of gl.animations) fPersona.az[c.name] = mx.clipAction(c); if (fPersona.az.idle) fPersona.az.idle.play(); });
+  { const lf = new THREE.PointLight(0xffe9a8, 14, 24); lf.position.set(8, 1, 0); fSub.add(lf); }
+  f27Mucche.forEach(c => { c.visible = false; }); await fPersona.pronto; }
+// ----- la barra con l'album dei pesci rari e il programma del sottomarino -----
+{ const st = document.createElement('style'); st.textContent = `
+body.s27dentro #zaino,body.s27dentro #striscia,body.s27dentro #cartellone,body.s27dentro .frecciaDom,body.s27dentro .freccia8,body.s27dentro #maestro,body.s27dentro #casetta,body.s27dentro #fumetto,body.s27dentro #ricettaP,body.s27dentro #pesci8,body.s27dentro #sm,body.s27dentro #posXYZ{display:none!important}
+#f27Al{position:fixed;left:50%;transform:translateX(-50%);top:12px;display:none;gap:6px;background:rgba(44,44,44,.85);border-radius:16px;padding:8px 10px;z-index:7;align-items:center}body.s27dentro #f27Al{display:flex}
+#f27Al i{display:block;width:26px;height:26px;border-radius:50%;background:#7a8590;border:3px solid #fff;box-sizing:border-box;transition:transform .25s}#f27Al i.preso{box-shadow:0 0 0 3px #FFC300}#f27Al i.nuovo{transform:scale(1.7)}
+#f27Nome{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:#fff;color:#2c2c2c;font:800 28px 'Segoe UI',Arial,sans-serif;padding:8px 22px;border-radius:16px;border:5px solid #FFC300;display:none;z-index:8;pointer-events:none}
+#f27Bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:14px;background:rgba(44,44,44,.92);border-radius:18px;padding:12px 18px;z-index:7;user-select:none;align-items:center}
+body.s27dentro.s27prog #f27Bar{display:flex}
+#f27Bar .bt{position:relative;min-width:96px;height:96px;border-radius:16px;background:#3b4a5e;border:5px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:42px;white-space:nowrap;box-shadow:0 5px 0 rgba(0,0,0,.35);padding:0 10px;color:#fff}
+#f27Bar .bt.fin{background:#2f6fd8;min-width:190px;font-size:36px}#f27Bar .bt.ok{border-color:#2fbf4f!important;box-shadow:0 0 0 4px #2fbf4f}#f27Bar .bt.err{border-color:#e03a3a!important;box-shadow:0 0 0 4px #e03a3a;animation:trema .4s}
+#f27Bar .bt.acceso{border-color:#FFC300;animation:luce 1s ease-in-out infinite}#f27Bar .bt.spento{opacity:.3;pointer-events:none}
+#f27Bar .fila{display:flex;gap:10px;align-items:center;min-width:120px;min-height:106px;border-radius:16px;border:4px dashed #8fa0b4;padding:4px 10px}#f27Bar .dentro{display:flex;gap:4px;align-items:center;margin-left:6px;border:4px dashed #bcd2ff;border-radius:12px;min-width:76px;min-height:70px;padding:0 4px}
+#f27Bar .prova{background:#34d45e;border-color:#d4ffe0;font-size:40px}#f27Bar .rifai{background:#d9601a;min-width:80px}
+#f27Esci{position:fixed;right:14px;top:14px;width:70px;height:70px;border-radius:18px;background:#FFC300;border:5px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.3);display:none;cursor:pointer;z-index:7;align-items:center;justify-content:center;box-sizing:border-box}
+#f27Esci svg{width:44px;height:44px;pointer-events:none}body.s27dentro #f27Esci{display:flex}#f27Esci.vai{animation:luce .8s ease-in-out infinite;transform:scale(1.12)}
+#f27Velo{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9;transition:opacity .35s}`; document.head.appendChild(st); }
+const f27AlEl = document.createElement('div'); f27AlEl.id = 'f27Al'; RARI27.forEach(([id, nome, col]) => { const i = document.createElement('i'); i.dataset.id = id; i.dataset.nome = nome; f27AlEl.appendChild(i); }); document.body.appendChild(f27AlEl);
+const f27NomeEl = document.createElement('div'); f27NomeEl.id = 'f27Nome'; document.body.appendChild(f27NomeEl);
+const f27BarEl = document.createElement('div'); f27BarEl.id = 'f27Bar'; document.body.appendChild(f27BarEl);
+const f27EsciEl = document.createElement('button'); f27EsciEl.id = 'f27Esci'; f27EsciEl.title = ''; f27EsciEl.innerHTML = esciEl.innerHTML; document.body.appendChild(f27EsciEl);
+const f27VeloEl = document.createElement('div'); f27VeloEl.id = 'f27Velo'; document.body.appendChild(f27VeloEl);
+NOMI_HUD.f27Esci = () => FRASI_S27.esci;
+const f27Dice = (k, ms = 3200) => { if (S27D.dentro) dilloVoce(FRASI_S27[k], ms, 'narratore'); };
+function f27Album(nuovo) { f27AlEl.querySelectorAll('i').forEach(i => { const [, , col] = RARI27.find(r => r[0] === i.dataset.id), preso = S27.pesci.includes(i.dataset.id); i.style.background = preso ? '#' + col.toString(16).padStart(6, '0') : '#7a8590'; i.classList.toggle('preso', preso); i.classList.toggle('nuovo', i.dataset.id === nuovo); if (i.dataset.id === nuovo) setTimeout(() => i.classList.remove('nuovo'), 1500); }); }
+// il programma: due posti, «finché vedi un tentacolo» con dentro la bolla, e «Prova»
+const f27Prog = { fin: false, dentro: 0, fuori: 0 };
+const f27Max = 3;
+function f27Disegna() { const b = f27BarEl; b.innerHTML = ''; const mk = (cl, txt, f, nome) => { const d = document.createElement('div'); d.className = 'bt ' + cl; d.textContent = txt; if (nome) d.dataset.nome = nome; d.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); f(); }); return d; };
+  const pal = document.createElement('div'); pal.style.cssText = 'display:flex;gap:10px'; const bF = mk('fin', '🔁👁🐙', () => f27Aggiungi('fin'), 'n_fin'), bB = mk('', '🫧', () => f27Aggiungi('bolla'), 'n_bolla'); pal.append(bF, bB);
+  const fila = document.createElement('div'); fila.className = 'fila';
+  if (f27Prog.fin) { const f = mk('fin ora', '🔁👁🐙', () => f27Togli('fin')), din = document.createElement('div'); din.className = 'dentro'; for (let k = 0; k < f27Prog.dentro; k++) din.appendChild(mk('', '🫧', () => f27Togli('dentro'))); fila.append(f, din); }
+  for (let k = 0; k < f27Prog.fuori; k++) fila.appendChild(mk('', '🫧', () => f27Togli('fuori')));
+  const pr = mk('prova', '▶', f27Prova, 'n_prova'), rf = mk('rifai', '↺', f27Rifai, 'n_rifai'); const vuoto = !f27Prog.fin && !f27Prog.fuori;
+  b.append(pal, fila, pr, rf);
+  // la luce va solo sul passo obbligato: prima «finché», poi la bolla dentro, poi ▶
+  const prossimo = S27D.aiuto || (!f27Prog.fin ? 'fin' : (f27Prog.dentro < 1 ? 'bolla' : 'prova')); bF.classList.toggle('acceso', prossimo === 'fin'); bB.classList.toggle('acceso', prossimo === 'bolla'); pr.classList.toggle('acceso', prossimo === 'prova' && !vuoto); pr.classList.toggle('spento', vuoto); rf.classList.toggle('spento', vuoto); }
+function f27Aggiungi(t) { if (S27D.occ || S27D.va) return; if (t === 'fin') { if (f27Prog.fin) return; f27Prog.fin = true; } else if (f27Prog.fin && f27Prog.dentro < 1) f27Prog.dentro++; else if (!f27Prog.fin && f27Prog.fuori < f27Max) f27Prog.fuori++; else { f27Dice('pieno', 2400); return; } tono(520, 640, .1, 'square', .15); f27Disegna(); }
+function f27Togli(d) { if (S27D.occ || S27D.va) return; if (d === 'fin') { f27Prog.fin = false; f27Prog.dentro = 0; } else f27Prog[d] = Math.max(0, f27Prog[d] - 1); f27Disegna(); }
+function f27Rifai() { if (S27D.occ || S27D.va) return; f27Prog.fin = false; f27Prog.dentro = 0; f27Prog.fuori = 0; f27Disegna(); }
+const f27Ori = [Math.PI / 2, -Math.PI / 2, Math.PI / 2, -Math.PI / 2];
+function f27Spari(tent) { return new Promise(res => { const a = fSub.position.clone().add(new THREE.Vector3(7, 1.6, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), fSub.rotation.y)), b = new THREE.Vector3(); tent.g.getWorldPosition(b); b.y = 6;
+    const bo = new THREE.Mesh(new THREE.SphereGeometry(.8, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85 })); bo.raycast = () => {}; sceneF.add(bo); tono(700, 1300, .2, 'sine', .22);
+    anim(.7, u => bo.position.lerpVectors(a, b, u).y += Math.sin(u * Math.PI) * 1.2).then(async () => { sceneF.remove(bo); f27Bolle(b.x, b.y, b.z, 12, 0xffffff, .4, 4); tono(300, 120, .3, 'sawtooth', .18); await f27Ritira(tent); res(); }); }); }
+async function f27Ritira(t) { t.vivo = false; const sg = t.g.userData.sg; await anim(.9, u => { t.g.rotation.z = sg * u * .9; t.g.scale.y = 1 - u * .95; t.g.position.y = -u * 1.5; }); t.g.visible = false; }
+async function f27Prova() { if (S27D.occ || S27D.va || (!f27Prog.fin && !f27Prog.fuori)) return; S27D.va = true; f27BarEl.classList.add('occ'); const g = S27D.gen; window.gioco.registro.push('sottomarino-prova');
+  const vivi = () => f27Tent.filter(t => t.vivo); const a0 = fSub.position.clone();
+  await anim(1.2, u => { fSub.position.x = a0.x + 9 * u; fSub.position.y = 6 - 1.2 * u; fSub.rotation.y = -.45 + .45 * u; }); if (g !== S27D.gen) return;
+  let errore = null;
+  if (f27Prog.fin && f27Prog.dentro >= 1) { while (vivi().length && g === S27D.gen) { const t = vivi()[0]; await f27Spari(t); await pausa(.25); } }
+  else if (f27Prog.fin) { await pausa(1.4); errore = 'err2'; }
+  else { for (let k = 0; k < f27Prog.fuori && vivi().length && g === S27D.gen; k++) { await f27Spari(vivi()[0]); await pausa(.25); } if (vivi().length) errore = f27Prog.fuori >= f27Max ? 'err3' : 'err1'; }
+  if (g !== S27D.gen) return;
+  
+  if (errore) { S27D.errori++; f27BarEl.querySelectorAll('.bt:not(.prova):not(.rifai)').forEach(b => b.classList.add('err')); nono(); f27Dice(errore, 3600); await tentSbatte(); await pausa(.8);
+    { const p1 = fSub.position.clone(); await anim(1, u => fSub.position.lerpVectors(p1, a0, u)); } fSub.rotation.y = -.45; f27Prog.fin = false; f27Prog.dentro = 0; f27Prog.fuori = 0; S27D.va = false; if (S27D.errori >= 2) S27D.aiuto = !f27Prog.fin ? 'fin' : 'bolla'; f27BarEl.classList.remove('occ'); f27Disegna(); return; }
+  S27D.aiuto = null; f27BarEl.querySelectorAll('.bt:not(.prova):not(.rifai)').forEach(b => b.classList.add('ok')); tadaa(); f27Dice('bravo', 3000); await pausa(1.4); if (g !== S27D.gen) return; await f27Libera(); }
+async function tentSbatte() { for (const t of f27Tent.filter(q => q.vivo)) { const g = t.g; await anim(.35, u => { g.rotation.z = Math.sin(u * Math.PI) * -g.userData.sg * .5; }); } }
+async function f27Libera() { const n = PROVA_S27 ? 2 : Math.max(0, K24.prigioniere), g = S27D.gen; await anim(1.2, u => { f27Porta.rotation.y = -u * 1.6; f27Porta.userData.lucchetto.forEach(o => o.visible = u < .3); }); tono(300, 700, .4, 'triangle', .2); f27Dice('liberi', 3600);
+  const mu = f27Mucche.filter(o => o.visible); mu.forEach(o => { o.userData.sale = { x0: o.position.x, z0: o.position.z, t: 0 }; }); await anim(2.4, u => mu.forEach((o, k) => { o.position.x = o.userData.sale.x0 - u * (6 + k * 2); o.position.y = Math.abs(Math.sin(u * 14 + k)) * .5 + u * 10; o.rotation.y += .12; })); mu.forEach(o => { f27Bolle(o.position.x, o.position.y, o.position.z, 10, 0xffffff, .4, 4); o.visible = false; });
+  if (!PROVA_S27 && K24M && K24M.length) K24M.filter(c => c.st === 'gabbia').forEach(c => { c.st = 'pascola'; c.o.scale.setScalar(K_MS); c.o.position.set(kX(0), 0, kZ(3)); c.attesa = 3; c.giro = c.o.rotation.y; });
+  if (!PROVA_S27) { K24.salvate += n; K24.prigioniere = 0; salva24(); try { kLayoutGabbia(); } catch (e) {} } S27.liberi += n; salva27(); S27D.va = false; f27BarEl.classList.remove('occ'); document.body.classList.remove('s27prog'); f27Prog.fin = false; f27Prog.dentro = 0; f27Prog.fuori = 0; f27EsciEl.classList.add('vai'); window.gioco.registro.push('sottomarino-liberi'); }
+// ----- entrare e uscire -----
+function entraS27() { if (S27D.dentro || MD.dentro || LR.dentro || GR.dentro || MNL.aperta) return; f27VeloEl.style.opacity = 1;
+  setTimeout(async () => { if (STR.aperta) chiudiStriscia(); scegli('cammina'); await faiFondale(); S27D.dentro = true; S27D.gen++; S27D.va = false; S27D.occ = false; S27D.errori = 0; S27D.aiuto = null; fSub.position.copy(fSub.userData.casa); fSub.rotation.set(0, -.45, 0);
+    const pr = PROVA_S27 ? 2 : K24.prigioniere; f27Mucche.forEach((o, k) => { o.visible = k < pr; o.position.y = 0; }); f27Porta.rotation.y = 0; f27Porta.userData.lucchetto.forEach(o => o.visible = true); f27Tent.forEach(t => { t.vivo = true; t.g.visible = true; t.g.scale.y = 1; t.g.rotation.z = 0; t.g.position.y = 0; });
+    document.body.classList.add('s27dentro'); document.body.classList.toggle('s27prog', pr > 0); controls.enabled = false; ctrlF.enabled = true; etEl.style.display = 'none'; f27EsciEl.classList.remove('vai'); f27Prog.fin = false; f27Prog.dentro = 0; f27Prog.fuori = 0; f27Disegna(); f27Album(); POSA_CAM_F();
+    frecciaS27.visible = false; S27.visto = true; salva27(); window.gioco.registro.push('sottomarino:dentro'); setTimeout(() => { f27VeloEl.style.opacity = 0; }, 650);
+    const gg = S27D.gen; setTimeout(() => { if (S27D.dentro && gg === S27D.gen) f27Dice('giu', 3000); }, 1300); setTimeout(() => { if (S27D.dentro && gg === S27D.gen) f27Dice(pr > 0 ? 'gabbia' : 'bello', 3400); }, 5200); }, 380); }
+function esciS27() { if (!S27D.dentro || S27D.va) return; f27VeloEl.style.opacity = 1; f27EsciEl.classList.remove('vai');
+  setTimeout(() => { S27D.dentro = false; S27D.gen++; S27D.occ = false; document.body.classList.remove('s27dentro', 's27prog'); fumetto.style.display = 'none'; controls.enabled = true; ctrlF.enabled = false; etEl.style.display = 'none';
+    const [a, b] = cammina(PO.ci, PO.jc + 15) ? [PO.ci, PO.jc + 15] : piuVicina(PO.ci, PO.jc + 15, PO.ci, PO.jc + 15);
+    omino.percorso = []; omino.pos.set(wx(a), 0, wx(b)); controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z - 19); controls.update(); girati(omino.pos.x, omino.pos.z - 5);
+    f27VeloEl.style.opacity = 0; window.gioco.registro.push('sottomarino:esci'); }, 380); }
+f27EsciEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); esciS27(); });
+f27BarEl.addEventListener('pointerover', e => { const d = e.target.closest && e.target.closest('[data-nome]'); if (d && e.pointerType !== 'touch') { const q = d.getBoundingClientRect(); etEl.textContent = FRASI_S27[d.dataset.nome]; etEl.style.transform = ''; etEl.style.left = (q.left + q.width / 2) + 'px'; etEl.style.top = (q.top - 14) + 'px'; etEl.style.display = 'block'; } else etEl.style.display = 'none'; });
+f27BarEl.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
+const parlaVecchiaS27 = parla; parla = function (t, chi) { if (S27D.dentro && !FRASI_S27S.has(t)) return; return parlaVecchiaS27(t, chi); };
+const dilloVecchioS27 = dilloVoce; dilloVoce = function (v, dur, chi) { if (S27D.dentro && !FRASI_S27S.has(v)) return; return dilloVecchioS27(v, dur, chi); };
+// ----- i clic sul fondale: pesci rari, forziere, granchio, tentacoli, la tana -----
+async function f27PrendiPesce(r) { if (r.scena) return; r.scena = true; const nuovo = !S27.pesci.includes(r.id); tono(880, 1320, .25, 'sine', .22); f27Bolle(r.g.position.x, r.g.position.y, r.g.position.z, 8, 0xffffff, .3, 3);
+  f27NomeEl.textContent = r.nome; f27NomeEl.style.display = 'block'; const base = { p: r.g.position.clone(), ry: r.g.rotation.y, s: r.s }; await anim(2, u => f27Scena(r.id, r.g, u, base)); r.g.position.copy(base.p); r.g.rotation.set(0, base.ry, 0); r.g.scale.setScalar(base.s);
+  r.g.children.forEach(c => { if (c.userData.luce) c.material.emissiveIntensity = .25; });
+  if (nuovo) { S27.pesci.push(r.id); salva27(); f27Album(r.id); tadaa(); f27Dice(S27.pesci.length === RARI27.length ? 'tutti' : 'raro', 3400); if (S27.pesci.length === RARI27.length) window.gioco.registro.push('sottomarino-album-completo'); } else f27Album();
+  setTimeout(() => { f27NomeEl.style.display = 'none'; }, 700); r.scena = false; }
+let f27Occ = false;
+function clicDentroS27(x, y) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camF);
+  const h = ray.intersectObjects(sceneF.children, true).find(q => q.object.userData.tipoF), t = h && h.object.userData.tipoF, id = h && h.object.userData.id;
+  if (t === 'raro' && f27Raro[id]) f27PrendiPesce(f27Raro[id]);
+  else if (t === 'forziere' && !f27Occ) { f27Occ = true; f27Dice('forziere', 2800); tono(1200, 1800, .25, 'triangle', .2); const g = f27Forziere; for (let k = 0; k < 10; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .08, 12), f27mm(0xffc300, 1.2)); m.position.set(g.position.x + (Math.random() - .5), 1.5, g.position.z + .6); m.raycast = () => {}; sceneF.add(m); const vx = (Math.random() - .5) * 4, vz = Math.random() * 3; anim(1.4, u => { m.position.set(g.position.x + vx * u, 1.5 + Math.sin(u * Math.PI) * 4, g.position.z + .6 + vz * u); m.rotation.x += .3; }).then(() => sceneF.remove(m)); } setTimeout(() => { f27Occ = false; }, 1500); }
+  else if (t === 'granchio' && !f27Occ) { f27Occ = true; f27Dice('granchio', 2800); tono(240, 320, .3, 'square', .16); const g = f27Granchio, pa = []; g.traverse(o => { if (o.userData.lato) pa.push(o); }); anim(1.4, u => { pa.forEach(p => { p.rotation.z = Math.sin(u * 20) * .6 * p.userData.lato; }); g.position.y = Math.abs(Math.sin(u * 12)) * .5; }).then(() => { pa.forEach(p => p.rotation.z = 0); g.position.y = 0; f27Occ = false; }); }
+  else if (t === 'tentacolo' && !S27D.va) { const tt = f27Tent.find(q => { let o = h.object; while (o) { if (o === q.g) return true; o = o.parent; } return false; }); if (tt && tt.vivo) { f27Dice('tenta', 2400); tono(200, 260, .25, 'sawtooth', .12); anim(.5, u => { tt.g.rotation.z = Math.sin(u * Math.PI * 3) * .25 * tt.g.userData.sg; }); } }
+  else if (t === 'tana') { tono(150, 130, .4, 'sawtooth', .12); }
+  else if (t === 'sub') { tono(300, 400, .2, 'triangle', .14); if (fPersona.az.jump) { fPersona.az.jump.reset().setLoop(THREE.LoopOnce).play(); fPersona.az.jump.clampWhenFinished = true; setTimeout(() => { fPersona.az.jump.stop(); if (fPersona.az.idle) fPersona.az.idle.play(); }, 1100); } }
+  return 'sottomarino:' + (t || 'niente'); }
+setTimeout(() => { const clicVecchioS27 = clic; clic = function (x, y) { if (S27D.dentro) return clicDentroS27(x, y);
+    if (!MD.dentro && !LR.dentro && !GR.dentro && !MNL.aperta && !STR.aperta && tut < 0 && !piazzando && sub27P.visible) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, cam); const hp = ray.intersectObject(presaS27, false)[0], hs = ray.intersectObject(sub27P, true)[0];
+      if (hp || hs) { const h = colpo(x, y); if (!h || (hp || hs).distance <= h.distance + 1.5 || h.object.userData.tipo === 'sub27') { if (strumento !== 'cammina') { nono(); return 'sottomarino-costruisci'; } return s27Clic(); } } }
+    return clicVecchioS27(x, y); }; window.gioco.clic = clic; }, 60);
+const renderVeroS27 = renderer.render.bind(renderer);
+renderer.render = (s, c) => S27D.dentro && s === scene ? renderVero(sceneF, camF) : renderVeroS27(s, c);
+effetti.push(dt => {
+  const vic = Math.hypot(omino.pos.x - sub27P.position.x, omino.pos.z - sub27P.position.z) < 70; sub27P.visible = vic; presaS27.visible = false;
+  if (vic) { sub27P.position.y = .5 + Math.sin(tempo * 1.3) * .08; sub27P.rotation.z = Math.sin(tempo * 1.1) * .03; const el = sub27P.userData.elica; if (el) el.rotation.x += dt * 2; }
+  const libero = sceltaOk(); const vicino = Math.hypot(omino.pos.x - sub27P.position.x, omino.pos.z - sub27P.position.z) < 28;
+  frecciaS27.visible = vic && !S27.visto && vicino && libero && !S27D.dentro; if (frecciaS27.visible) frecciaS27.position.y = 6 + Math.abs(Math.sin(tempo * 4)) * .7;
+  if (S27D.dentro) { if (Math.abs(camF.aspect - innerWidth / innerHeight) > .01) { camF.aspect = innerWidth / innerHeight; camF.updateProjectionMatrix(); POSA_CAM_F(); }
+    const t = performance.now() / 1000; for (const m of mixF) m.update(dt); ctrlF.update(); const p = camF.position; if (p.y < 1.5) p.y = 1.5; if (p.y > 20) p.y = 20; p.x = Math.max(-40, Math.min(40, p.x)); p.z = Math.max(-34, Math.min(50, p.z));
+    if (fSub) { if (!S27D.va) { fSub.position.y = fSub.userData.casa.y + Math.sin(t * 1.2) * .25; fSub.rotation.z = Math.sin(t * .9) * .03 - .04; } const el = fSub.userData.elica; if (el) el.rotation.x += dt * (S27D.va ? 14 : 4); }
+    for (const k in f27Raro) { const r = f27Raro[k]; if (r.scena) continue; const a = t * r.vel + r.ph; r.g.position.set(r.p.x + Math.cos(a) * r.raggio, r.p.y + Math.sin(a * 1.7) * .5, r.p.z + Math.sin(a) * r.raggio * .6); r.ry = -a - Math.PI / 2 + Math.PI; r.g.rotation.y = r.ry; }
+    for (const q of f27PescioliF) { const a = t * .5 + q.ph; q.g.position.x = q.x0 + Math.sin(a) * 3; q.g.position.z = q.z0 + Math.cos(a) * 1.6; q.g.rotation.y = Math.cos(a) > 0 ? Math.PI : 0; }
+    for (const q of f27Tent) if (q.vivo) { q.g.rotation.z = Math.sin(t * .9 + q.ph) * .12 * q.g.userData.sg; q.g.rotation.y = Math.sin(t * .6 + q.ph) * .1; }
+    if (Math.random() < dt * 1.5) f27Bolle(-20.5 + Math.random() * 4, 1, 6.5, 1, 0xffffff, .3, 3.5);
+    for (let k = bolleF.length - 1; k >= 0; k--) { const b = bolleF[k]; b.t += dt; b.m.position.y += b.v * dt; b.m.position.x += b.vx * dt; b.m.material.opacity = Math.max(0, .75 - b.t * .12); if (b.m.position.y > 21 || b.t > 6) { sceneF.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bolleF.splice(k, 1); } }
+    S27D.fermo = (S27D.va || S27D.occ) ? 0 : (S27D.fermo || 0) + dt; if (S27D.fermo > 14 && document.body.classList.contains('s27prog') && !S27D.aiuto) { S27D.aiuto = !f27Prog.fin ? 'fin' : 'bolla'; f27Disegna(); }
+    return true; }
+  return true; });
+function sceltaOk() { return sceltaEl.style.display === 'none' && tut < 0 && !STR.aperta && !MNL.aperta && !LR.dentro && !GR.dentro && !MD.dentro && !!omino.o; }
+Object.assign(window.gioco, { s27: { S27, S27D, entra: entraS27, esci: esciS27, clicEntrata: s27Clic, prova: f27Prova, aggiungi: f27Aggiungi, prog: f27Prog, rari: f27Raro, sceneF, camF, port: sub27P, presa: presaS27, salva: salva27, disegni: () => renderer.info.render.calls } });
+// ---------- fine settimana 27 ----------
 // ---------- settimana 11c: dentro la miniera (T034, missione C «vai finché» scelta dall'utente 07/12/2026: «È molto meglio il vai finché… È molto meglio la C») ----------
 // Si entra dall'ingresso di legno della miniera (dopo la Lezione 9: «Dentro la miniera vale come premio dopo le Lezioni 7, 8 e 9»), un secondo di buio, poi la grotta: una scena a parte costruita solo la prima volta che si entra.
 // Il blocco nuovo «🔁 finché 👁 💎»: un ciclo che si ferma da solo. Tre livelli (un carrello; tre carrelli, un programma solo; due «finché» con la curva), poi le montagne russe tra i cristalli, rifacibili.
