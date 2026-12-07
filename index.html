@@ -8018,7 +8018,7 @@ const kSuMucca = c => { const q = c.o.position; return [q.x + MEZZO - KR.ci, KR.
   if (K24.sulBarca) { omino.pos.set(KB.position.x, 0, KB.position.z); omino.giro = omino.giroVoluto = KB.rotation.y; omino.percorso = []; ultimoPasso.copy(omino.pos); }
   for (const c of K24M) if (c.st === 'barca') { c.o.position.set(KB.position.x, KB.position.y + .8 + Math.sin(t * 3 + c.n) * .03, KB.position.z); c.o.rotation.y = KB.rotation.y + Math.PI / 2; }
   // il kraken: ondeggia e muove i tentacoli quando è fuori
-  if (KRK.visible) { if (K24.stato === 'su' || K24.stato === 'tiene') KRK.position.y = Math.sin(t * .8) * .25;
+  if (KRK.visible) { if (!K24.anima && (K24.stato === 'su' || K24.stato === 'tiene')) KRK.position.y = Math.sin(t * .8) * .25;
     kTent.forEach((g, n) => { g.rotation.y = (n < 2 ? n : n + 1) / 8 * Math.PI * 2 + Math.sin(t * .9 + n * 1.3) * .14; g.position.y = Math.sin(t * 1.3 + n) * .22; });
     if (K24.stato === 'tiene') { kBrac.position.y = Math.sin(t * 1.3) * .22; if (K24.mucca && K24.mucca.st === 'tenuta' && K24.bTip) kMuccaInPunta(); } }
   // le cime che escono dall'acqua oscillano; se nessuno le colpisce tornano giù
@@ -8041,9 +8041,9 @@ const kSuMucca = c => { const q = c.o.position; return [q.x + MEZZO - KR.ci, KR.
   if (!voglio && K24.frec && manina.userData.su === 4.6) { K24.frec = false; invito.visible = manina.visible = false; }
   return true; }); }
 // ----- il kraken sale dal mare e scende -----
-async function kEmerge() { KRK.visible = true; K24.stato = 'su'; tono(70, 40, 1.8, 'sawtooth', .2); pezzi(KRK.position.x, 0, KRK.position.z, 34, 0xdff4ff, 7); for (let k = 0; k < 4; k++) setTimeout(() => cerchioAcqua(KRK.position.x + (k - 1.5) * 4, -.28, KRK.position.z + 3, 3 + k), k * 300);
-  await anim(3, u => KRK.position.y = -18 * (1 - kFacile(u))); KRK.position.y = 0; }
-async function kImmergi() { K24.stato = 'giu'; tono(60, 35, 1.6, 'sawtooth', .18); const y0 = KRK.position.y; await anim(2.6, u => KRK.position.y = y0 - (18 + y0) * kFacile(u)); pezzi(KRK.position.x, 0, KRK.position.z, 24, 0xdff4ff, 6); KRK.visible = false; K24.stato = 'sotto'; }
+async function kEmerge() { K24.anima = true; KRK.position.y = -18; KRK.visible = true; K24.stato = 'su'; tono(70, 40, 1.8, 'sawtooth', .2); pezzi(KRK.position.x, 0, KRK.position.z, 34, 0xdff4ff, 7); for (let k = 0; k < 4; k++) setTimeout(() => cerchioAcqua(KRK.position.x + (k - 1.5) * 4, -.28, KRK.position.z + 3, 3 + k), k * 300);
+  await anim(3.4, u => { KRK.position.y = -18 * (1 - kFacile(u)); if (u > .45 && u < .98 && Math.random() < .12) { pezzi(KRK.position.x + (Math.random() - .5) * 18, 0, KRK.position.z + (Math.random() - .5) * 18, 4, 0xdff4ff, 4); cerchioAcqua(KRK.position.x + (Math.random() - .5) * 20, -.28, KRK.position.z + (Math.random() - .5) * 20, 3); } }); KRK.position.y = 0; K24.anima = false; }
+async function kImmergi() { K24.anima = true; K24.stato = 'giu'; tono(60, 35, 1.6, 'sawtooth', .18); const y0 = KRK.position.y; await anim(2.6, u => KRK.position.y = y0 - (18 + y0) * kFacile(u)); pezzi(KRK.position.x, 0, KRK.position.z, 24, 0xdff4ff, 6); KRK.visible = false; K24.stato = 'sotto'; K24.anima = false; }
 async function kBraccioVerso(x, z, alza, ext, lift, sec) { const R = Math.atan2(x - KRK.position.x, z - KRK.position.z); kBrac.rotation.y = R; const a0 = K24.bAlza ?? 0, e0 = K24.bExt ?? .3, l0 = K24.bLift ?? 0;
   await anim(sec, u => { const k = kFacile(u); K24.bAlza = a0 + (alza - a0) * k; K24.bExt = e0 + (ext - e0) * k; K24.bLift = l0 + (lift - l0) * k; K24.bTip = kBracForma(K24.bAlza, K24.bExt, K24.bLift); if (K24.mucca && K24.mucca.st === 'tenuta') kMuccaInPunta(); }); }
 function kMuccaInPunta() { const [r, y] = K24.bTip, c = K24.mucca; c.o.position.set(0, y + .3, r + .6); c.o.rotation.set(0, 0, Math.sin(performance.now() / 160) * .35); }
@@ -8736,6 +8736,424 @@ setTimeout(() => { const vecchio = clic; clic = function (x, y) { if (!(STR.aper
 var uccEt = false;
 setTimeout(() => Object.assign(window.gioco, { gelClienti: { GELC, gelClienti, gelGiro }, ubriaco: { UBR, ubr, ubrGiro, clicUbriaco }, panorama: { PAN, clicTurista }, cappelli: { CAPPELLI } }));
 Object.assign(window.gioco, { vita: { VIVI, VIVE_MUCCHE, carro8, dentroCarro, carroBox, aggCarroBox } });
+// ---------- settimana 11c: dentro la miniera (T034, missione C «vai finché» scelta dall'utente 07/12/2026: «È molto meglio il vai finché… È molto meglio la C») ----------
+// Si entra dall'ingresso di legno della miniera (dopo la Lezione 9: «Dentro la miniera vale come premio dopo le Lezioni 7, 8 e 9»), un secondo di buio, poi la grotta: una scena a parte costruita solo la prima volta che si entra.
+// Il blocco nuovo «🔁 finché 👁 💎»: un ciclo che si ferma da solo. Tre livelli (un carrello; tre carrelli, un programma solo; due «finché» con la curva), poi le montagne russe tra i cristalli, rifacibili.
+// Un clic per blocco (un clic sul blocco nella fila lo toglie), aiuto dopo 2 errori, errore rosso e giusto verde, scena buffa all'errore. Prova: ?minieradentro apre l'entrata subito.
+// Questo pezzo si scrive in strumenti/pezzi/miniera-dentro-gioco.js e si mette nel gioco con strumenti/metti-pezzo.py (tra questa riga e «fine dentro la miniera»).
+const MD_CHIAVE = 'citta-miniera-dentro';
+const MDS = { fatti: {}, entrato: false, benvenuto: false, guida1: false, giri: 0 };
+try { Object.assign(MDS, JSON.parse(localStorage.getItem(MD_CHIAVE) || '{}')); } catch (e) {}
+const salvaMDS = () => { try { localStorage.setItem(MD_CHIAVE, JSON.stringify(MDS)); } catch (e) {} };
+const PROVA_MD = /[?&]minieradentro/.test(location.search);
+const mdAperta = () => PROVA_MD || !!MN.premio;
+const FRASI_MD = { invito: 'La miniera è aperta! Clicca l’entrata!', chiusa: 'La miniera è chiusa. Prima i cartelli del minatore!', benvenuto: 'Benvenuto nella mia grotta! Scegli un carrello.',
+  l1: 'Porta il carrello fino al cristallo, e poi stop!', l2: 'Tre carrelli, tre cristalli! Ognuno si ferma al suo.', l3: 'Prima fino al muro, poi gira, poi al cristallo!',
+  t1: 'Questo è il blocco finché. Mettilo qui!', t2: 'Ora metti la freccia dentro.', t3: 'Ora premi Prova!',
+  cri: 'Ehi, il carrello non si è fermato! Riproviamo?', muro: 'Sbadabam! Chi ha messo questa roccia qui?', binari: FRASI_MIN.binari, presto: 'Ha girato prima del muro! Ci riproviamo insieme?', corto: 'Si è fermato presto! Il cristallo è più avanti.', gira: 'Mi gira la testa!', fermo: 'Il carrello non si muove!',
+  pieno: 'Basta blocchi, il carrello è pieno!', aiuto: FRASI_MIN.aiuto, bravo: FRASI_MIN.bravo, si1: 'Che occhio! Neanche io da giovane ero così bravo.', si2: 'Fermo al cristallo giusto! Ti regalo il mio piccone!',
+  si3: 'Evviva! Proprio davanti al cristallo!', giro: 'Tieniti il cappello: si va sulle montagne russe!', giro2: 'Uaaaah! Il mio cappello vola viaaa!', giro3: 'Che discesa! Ancora, ancora!', chiusoLiv: 'Prima il carrello di prima!',
+  m1: 'Qui sotto è sempre buio!', m2: 'Che bei cristalli, eh?', m3: FRASI_MIN.c2, pipi: 'Non svegliare il pipistrello!', esci: 'Esci dalla miniera',
+  n_su: 'Avanti', n_gira: 'Gira', n_rip: 'Ripeti quattro volte', n_fcri: 'Vai finché vedi il cristallo', n_fmuro: 'Vai finché vedi il muro', n_prova: 'Prova', n_rifai: 'Togli tutto', n_via: 'Torna ai carrelli',
+  n_l1: 'Un carrello', n_l2: 'Tre carrelli', n_l3: 'La curva', n_giro: 'Montagne russe' };
+const FRASI_MDP = ['Chi fa baccano? Dormivo a testa in giù!', 'Uffa, carrelli rumorosi! Io cambio grotta!'];   // il pipistrello che si sveglia (frasi di Anna Maria, EIN-747), voce sua
+const FRASI_MDS = new Set([...Object.values(FRASI_MD), ...FRASI_MDP]);
+const MD = { dentro: false, gen: 0, blocca: false, liv: null, prog: [], col: {}, errori: 0, aiuto: null, aiutoDetto: false, fermo: 0, va: false, giro: false, guida: false, passoGuida: 0, invitoDetto: false, corrente: null };
+const MD_MAX = 5;   // blocchi al massimo nella fila: contare le frecce non basta mai, serve «finché»
+
+// ----- fuori: l'entrata si clicca (presa invisibile davanti alla bocca buia) e la prima volta l'anello giallo -----
+const presaMD = new THREE.Mesh(geo, matPresaC); presaMD.scale.set(3.6, 7.4, 1.6); presaMD.position.set(wx(MTI), 3.7, wx(MON[3]) + .2);   /* alta fino alla freccia: anche chi clicca la freccia o l'anello entra */ presaMD.userData = { tipo: 'entrataM' }; presaMD.visible = false; scene.add(presaMD);   /* invisibile: non costa disegni, il raggio del clic la trova lo stesso */
+const anelloMD = new THREE.Mesh(new THREE.RingGeometry(.55, .78, 32), new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+anelloMD.position.set(wx(MTI), 3.6, wx(MON[3]) + .9); anelloMD.visible = false; anelloMD.raycast = () => {}; scene.add(anelloMD);
+// la freccia gialla grande che salta sopra l'entrata, come quella dei cartelli (bambino ignaro 07/12/2026: seguiva la freccia del cartello e non vedeva l'entrata)
+const frecciaMD = new THREE.Group(); { const g = new THREE.MeshBasicMaterial({ color: 0xffc300, toneMapped: false, fog: false });   /* accesa come le frecce dei cartelli */ boxG(frecciaMD, .5, .9, .5, 0, .75, 0, g); const p = boxG(frecciaMD, .9, .9, .5, 0, .1, 0, g); p.rotation.z = Math.PI / 4; p.scale.set(1, 1, 1); } frecciaMD.traverse(o => { o.raycast = () => {}; }); frecciaMD.position.set(wx(MTI), 5, wx(MON[3]) + .9); frecciaMD.scale.setScalar(1.7); frecciaMD.visible = false; scene.add(frecciaMD);
+
+// ----- dentro: la grotta (scena a parte, costruita la prima volta che si entra) -----
+const sceneM = new THREE.Scene(); sceneM.background = new THREE.Color(0x2f4a44); sceneM.fog = new THREE.Fog(0x2f4a44, 22, 44);
+sceneM.add(new THREE.HemisphereLight(0xd8fff4, 0x5a6a60, 2.1));   /* luce verde acqua come nella proposta: grotta allegra, non buia */
+const camM = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .05, 120);
+const ctrlM = new OrbitControls(camM, renderer.domElement); ctrlM.enabled = false; ctrlM.enableDamping = true; ctrlM.enablePan = false;
+Object.assign(ctrlM, { minDistance: 7, maxDistance: 15, minPolarAngle: .45, maxPolarAngle: 1.22 });
+const POSA_CAM_M = () => { const stretto = innerWidth / innerHeight < 1.4; camM.fov = stretto ? 62 : 50; camM.updateProjectionMatrix(); ctrlM.target.set(0, 0, -1); camM.position.set(0, 5.5, 8); camM.lookAt(ctrlM.target); ctrlM.update(); };
+const mixM = [];
+const mdHash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+const mdSala = (x, z) => { const dx = x / 13, dz = z / 10, r = Math.sqrt(dx * dx + dz * dz); return r < 1 + (mdHash(x * 1.7, z * 2.3) - .5) * .14; };
+const mdGalleria = (x, z) => Math.abs(x) <= 2 && z < -7 && z >= -24;
+const mdVuoto = (x, z) => mdSala(x, z) || mdGalleria(x, z);
+let grottaFatta = false, minatoreM = null, pipiM = null, ruM = null;
+const matCri = {};
+function mdCristallo(par, x, z, col, h = 1.2, s = 1) { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); par.add(g);
+  const mat = matCri[col] ||= new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 1.05 });
+  [[0, 0, h, 0], [.28, .12, h * .65, .35], [-.25, -.1, h * .55, -.4], [.05, -.3, h * .45, .2]].forEach(([dx, dz, hh, t]) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, hh * .75, 6), mat), m = new THREE.Mesh(new THREE.CylinderGeometry(0, .16, hh * .25, 6), mat);
+    c.position.set(dx, hh * .375, dz); m.position.set(dx, hh * .875, dz); for (const o of [c, m]) { o.rotation.z = t; o.rotation.x = t * .5; g.add(o); } });
+  g.userData.tipoM = 'cristallo'; g.traverse(o => { o.userData.tipoM = 'cristallo'; }); return g; }
+function mdLanterna(x, y, z) { const nero = mt8(0x3a3a3a); boxG(sceneM, .06, 1.2, .06, x, y + .6, z, nero); boxG(sceneM, .5, .08, .5, x, y + .05, z, nero); boxG(sceneM, .5, .08, .5, x, y - .7, z, nero);
+  boxG(sceneM, .4, .5, .4, x, y - .4, z, new THREE.MeshBasicMaterial({ color: 0xffcf6a })); }
+function faiGrotta() { if (grottaFatta) return; grottaFatta = true;
+  const lot = {}, metti = (x, y, z, t) => (lot[t] ||= []).push([x, y, z]), ORE = ['stone_gold', 'stone_diamond', 'ore_gold'];
+  for (let x = -18; x <= 18; x++) for (let z = -26; z <= 14; z++) {
+    if (mdVuoto(x, z)) { metti(x, -1, z, mdHash(x * 2.1, z * 1.3) > .7 ? 'pav_ghiaia' : 'pav_pietra');
+      const sala = mdSala(x, z), h = sala ? 8 + Math.round(mdHash(x, z * 3) * 2) : 4; metti(x, h, z, 'greystone');
+      if (sala && mdHash(x * 5, z) > .9) { metti(x, h - 1, z, 'greystone'); if (mdHash(x, z * 7) > .5) metti(x, h - 2, z, 'greystone'); }   /* stalattiti */
+      continue; }
+    let vicino = false; for (let a = -2; a <= 2 && !vicino; a++) for (let b = -2; b <= 2; b++) if (mdVuoto(x + a, z + b)) { vicino = true; break; }
+    if (!vicino) continue;
+    const top = mdGalleria(x, z + 1) || mdGalleria(x + 1, z) || mdGalleria(x - 1, z) || mdGalleria(x + 2, z) || mdGalleria(x - 2, z) ? 5 : 11;
+    for (let y = -1; y < top; y++) { const t = mdHash(x * 3 + y, z * 5 - y) > .86 ? ORE[Math.floor(mdHash(x, y + z) * 3)] : (mdHash(y, x + z) > .5 ? 'greystone' : 'stone'); metti(x, y, z, t); } }
+  for (let k = 0; k < 40; k++) { const a = mdHash(k, 3) * 6.28, x = Math.round(Math.cos(a) * 11.5), z = Math.round(Math.sin(a) * 8.6); if (mdSala(x, z)) metti(x, 0, z, 'greystone'); }   /* massi lungo le pareti */
+  const d = new THREE.Object3D(); for (const t in lot) { const pav = t.startsWith('pav_'), a = lot[t], im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ map: tex(pav ? (t === 'pav_ghiaia' ? 'gravel_stone' : 'stone') : t), color: pav ? 0xb4c8c2 : 0xffffff }), a.length);   /* il pavimento più scuro delle pareti: è una grotta */
+    a.forEach(([x, y, z], n) => { d.position.set(x, y + .5, z); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.raycast = () => {}; sceneM.add(im); }
+  // sassolini sul pavimento: una sola mesh a istanze
+  { const sp = [], g = new THREE.BoxGeometry(1, 1, 1), im = new THREE.InstancedMesh(g, mt8(0x8a8a84), 40);
+    for (let k = 0; k < 40; k++) { const x = -12 + mdHash(k, 41) * 24, z = -9 + mdHash(k, 42) * 18; d.position.set(x, .08, z); d.scale.set(.2 + mdHash(k, 43) * .35, .12 + mdHash(k, 44) * .2, .2 + mdHash(k, 45) * .3); d.rotation.y = mdHash(k, 46) * 3; d.updateMatrix(); im.setMatrixAt(k, d.matrix); sp.push(k); }
+    d.scale.set(1, 1, 1); d.rotation.set(0, 0, 0); im.raycast = () => {}; sceneM.add(im); }
+  // le travi della galleria e la luce del giorno in fondo (da lì si è entrati)
+  { const legno = mt8(0x6b4a2a), legno2 = mt8(0x7a5432); for (let z = -22; z <= -8; z += 4) { boxG(sceneM, .45, 3.6, .45, -2.5, 1.8, z, legno); boxG(sceneM, .45, 3.6, .45, 2.5, 1.8, z, legno); boxG(sceneM, 5.6, .45, .5, 0, 3.6, z, legno2); } }
+  { const g = boxG(sceneM, 4.4, 4, .2, 0, 2, -24.4, new THREE.MeshBasicMaterial({ color: 0xbfb08a })); g.raycast = () => {}; }
+  // cristalli grandi lungo le pareti e lanterne appese
+  for (const [x, z, c, h, s] of [[-10, -3, 0x63e6ff, 1.6, 1.2], [10.5, -2, 0xc77dff, 1.4, 1.3], [-9, 5, 0xc77dff, 1.2, 1], [9, 6, 0x7dff9a, 1.5, 1.1], [-8.5, -6.5, 0x7dff9a, 1, .8], [7.5, -7, 0x63e6ff, 1.1, .9], [-8, -1, 0x7dff9a, 1, .9], [9, -3.5, 0x63e6ff, 1.2, 1], [-9, 2.5, 0x63e6ff, .9, .8]]) mdCristallo(sceneM, x, z, c, h, s);
+  for (const [x, z] of [[-5.5, -4], [5.5, -4], [-7, 4], [7.5, 4.5], [0, -14], [0, -20]]) mdLanterna(x, z < -7 ? 3.4 : 5.2, z);
+  for (const [x, y, z, c, i, r] of [[-5.5, 4.6, -4, 0xffb85a, 26, 16], [5.5, 4.6, -4, 0xffb85a, 26, 16], [-8.5, 1.5, -1, 0x7dff9a, 18, 10], [9, 1.5, -3.5, 0x63e6ff, 18, 10], [-3, 1.2, -7, 0xc77dff, 14, 9], [3, 1.2, 4, 0x63e6ff, 12, 9]]) { const p = new THREE.PointLight(c, i, r); p.position.set(x, y, z); sceneM.add(p); }
+  // il minatore col caschetto giallo, la cassetta d'oro e il piccone
+  minatoreM = persM('male-e', 6.6, -1.6, -.45, { tipoM: 'minatore' });
+  minatoreM.pronto.then(p => { const casco = new THREE.Group(); boxG(casco, .62, .26, .62, 0, 0, 0, mt8(0xFFC300)); boxG(casco, .7, .06, .7, 0, -.12, 0, mt8(0xFFC300)); boxG(casco, .14, .14, .06, 0, .02, .33, new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+    casco.scale.setScalar(1.25); casco.traverse(o => { o.userData.tipoM = 'minatore'; }); const testa = p.o.getObjectByName('head'); if (testa) { p.g.updateMatrixWorld(true); const w = new THREE.Vector3(); testa.getWorldPosition(w); casco.position.set(0, w.y + .62, 0); } else casco.position.y = 2.4; p.g.add(casco); });
+  boxG(sceneM, .8, .6, .8, 7.8, .3, -2.6, mt8(0x7a5432)); for (let k = 0; k < 3; k++) boxG(sceneM, .18, .18, .18, 7.6 + k * .2, .7, -2.7, new THREE.MeshLambertMaterial({ color: 0xffc300, emissive: 0x553300 }));
+  { const p = boxG(sceneM, .1, 1.1, .1, 8.4, .55, -1.2, mt8(0x6b4a2a)); p.rotation.z = .3; }
+  pipiM = mdPipi(-3.5, 5.4, -4);
+  mdPipi(5, 5.8, -5.5, .8);
+  // la sala piena: cumulo di sassi, cassa di pepite, piccone, barile e una torcia sui lati del pavimento
+  for (const [x, z, s] of [[-7, 1, 1], [-6.4, 1.6, .7], [-7.6, 1.8, .6], [6.5, 3, .8], [7.2, 3.4, .5]]) boxG(sceneM, s, s * .7, s, x, s * .35, z, new THREE.MeshLambertMaterial({ map: tex('greystone') }));
+  boxG(sceneM, .9, .7, .9, -7.5, .35, -3, mt8(0x7a5432)); for (let k = 0; k < 4; k++) boxG(sceneM, .2, .2, .2, -7.7 + (k % 2) * .35, .8, -3.1 + (k > 1 ? .3 : 0), new THREE.MeshLambertMaterial({ color: 0xffc300, emissive: 0x553300 }));
+  { const b = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, 1, 10), mt8(0x8a5a2b)); b.position.set(7.8, .5, 2); sceneM.add(b); boxG(sceneM, .84, .08, .84, 7.8, .85, 2, mt8(0x555555)); }
+  boxG(sceneM, .12, 1.4, .12, -9.4, .7, -4.5, mt8(0x6b4a2a)); boxG(sceneM, .3, .3, .3, -9.4, 1.5, -4.5, new THREE.MeshBasicMaterial({ color: 0xffb347 }));
+  mdCristallo(sceneM, 2.5, 4.5, 0x7dff9a, .8, .7); mdCristallo(sceneM, -2.6, 5, 0xc77dff, .7, .6);
+  faiMontagneRusse(); }
+function persM(nome, x, z, ry, dati = {}) { const p = { g: new THREE.Group(), az: {}, ora: null }; p.g.position.set(x, 0, z); p.g.rotation.y = ry; sceneM.add(p.g);
+  p.anima = (n, una) => { const a = p.az[n]; if (!a) return; if (p.ora && p.ora !== a) p.ora.fadeOut(.15); a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = !!una; a.fadeIn(.15).play(); p.ora = a; };
+  p.pronto = glG.loadAsync(A + 'omini/character-' + nome + '.glb').then(gl => { const o = gl.scene; o.scale.setScalar(2.2); o.traverse(m => { if (m.isMesh) m.userData = { ...dati }; }); p.g.add(o); p.o = o;
+    p.mixer = new THREE.AnimationMixer(o); mixM.push(p.mixer); for (const c of gl.animations) p.az[c.name] = p.mixer.clipAction(c); p.anima('idle'); return p; });
+  return p; }
+// il pipistrello: dorme appeso a testa in giù; quando il carrello sbatte si sveglia, gira per la grotta squittendo e torna a dormire
+function mdPipi(x, y, z, s = 1) { const g = new THREE.Group(), c = mt8(0x2b2340), ali = []; g.position.set(x, y, z); g.scale.setScalar(s * 1.6); sceneM.add(g);
+  boxG(g, .34, .3, .34, 0, 0, 0, c); boxG(g, .26, .22, .24, 0, -.24, 0, c); for (const q of [-1, 1]) { boxG(g, .07, .14, .07, q * .09, -.4, 0, c); boxG(g, .08, .08, .02, q * .065, -.27, .13, new THREE.MeshBasicMaterial({ color: 0xffd23a })); }
+  for (const q of [-1, 1]) { const a = new THREE.Group(); a.position.x = q * .17; boxG(a, .5, .3, .03, q * .25, 0, 0, new THREE.MeshLambertMaterial({ color: 0x4a2f6e })); g.add(a); ali.push([a, q]); }
+  const b = { g, casa: g.position.clone(), sveglio: false, t: 0 }; g.traverse(o => { o.userData.tipoM = 'pipistrello'; }); g.userData.bat = b;
+  effetti.push(dt => { if (!MD.dentro) return true; b.t += dt; ali.forEach(([a, q]) => a.rotation.y = b.sveglio ? q * Math.sin(b.t * 18) * .9 : q * .9); if (!b.sveglio) { g.rotation.z = Math.PI; g.rotation.y = Math.sin(b.t * .8) * .2; } return true; });
+  return b; }
+let pipiFrase = 0;
+async function mdSveglia(b = pipiM, parla = true) { if (!b || b.sveglio) return; b.sveglio = true; const g = b.g; g.rotation.z = 0; if (parla) setTimeout(() => { if (MD.dentro) dilloVoce(FRASI_MDP[pipiFrase++ % 2], 3000, 'pipistrello'); }, 3300);
+  for (let k = 0; k < 3; k++) tono(2600 + k * 300, 3400, .07, 'square', .06, k * .12);
+  await anim(3.2, u => { const a = u * Math.PI * 4; g.position.set(Math.cos(a) * 5.5, 5 + Math.sin(u * 30) * .3, Math.sin(a) * 4 - .5); g.rotation.y = -a; });
+  await anim(.8, u => g.position.lerpVectors(new THREE.Vector3(5.5, 5, -.5), b.casa, u)); g.position.copy(b.casa); b.sveglio = false; }
+// le montagne russe: il binario fa il giro della sala sopra i cristalli (sempre in vista: il bambino vede il premio che lo aspetta)
+const RU_CURVA = new THREE.CatmullRomCurve3([[-9.5, 3, 4], [-10.5, 5.5, -1], [-8, 7, -5.5], [-3, 3.2, -7.4], [2, 6.2, -7.6], [7.5, 3, -6], [10.5, 5, -1], [9.5, 2.6, 5], [5, 1.7, 7.2], [0, 1.4, 7.7], [-5.5, 1.8, 7.1]].map(p => new THREE.Vector3(...p)), true, 'catmullrom', .5);
+function faiMontagneRusse() { const N = 150, d = new THREE.Object3D(), plk = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, .1, .3), mt8(0xc08a50), N), rai = new THREE.InstancedMesh(new THREE.BoxGeometry(.1, .1, 1), mt8(0xe8eef2), N * 2), pil = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let k = 0; k < N; k++) { const u = k / N, p = RU_CURVA.getPointAt(u), q = RU_CURVA.getPointAt((k + 1) / N), dir = q.clone().sub(p), L = dir.length(); dir.normalize();
+    d.position.copy(p); d.lookAt(p.clone().add(dir)); d.scale.set(1, 1, 1); d.updateMatrix(); plk.setMatrixAt(k, d.matrix);
+    const lato = new THREE.Vector3().crossVectors(dir, up).normalize();
+    for (const [n, s] of [[0, -.5], [1, .5]]) { d.position.copy(p).addScaledVector(lato, s).addScaledVector(dir, L / 2).y += .1; d.lookAt(d.position.clone().add(dir)); d.scale.set(1, 1, L + .05); d.updateMatrix(); rai.setMatrixAt(k * 2 + n, d.matrix); }
+    if (k % 6 === 0 && Math.abs(p.x) > 1.5) pil.push(p); }
+  const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(.22, 1, .22), mt8(0x6b4a2a), pil.length);
+  pil.forEach((p, k) => { d.position.set(p.x, p.y / 2, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, p.y, 1); d.updateMatrix(); pm.setMatrixAt(k, d.matrix); });
+  for (const m of [plk, rai, pm]) { m.raycast = () => {}; sceneM.add(m); }
+  // il carrello rosso delle montagne russe, fermo all'inizio del giro
+  const car = new THREE.Group(); boxG(car, 1.3, .6, 1.5, 0, .45, 0, mt8(0xd8382f)); boxG(car, 1.42, .1, 1.62, 0, .8, 0, mt8(0x4a4a4a)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) boxG(car, .18, .3, .3, sx * .6, .12, sz * .5, mt8(0x2c2c2c));
+  car.traverse(o => { o.userData.tipoM = 'russe'; }); sceneM.add(car); ruM = { car, u: 0 }; mdRuPosa(0); }
+function mdRuPosa(u) { const p = RU_CURVA.getPointAt(u % 1), q = RU_CURVA.getPointAt((u + .004) % 1); ruM.car.position.copy(p).y += .1; ruM.car.lookAt(q.x, q.y + .1, q.z); }
+
+// ----- i tre livelli: binari, cristalli, muro e carrelli (gruppo rifatto a ogni livello) -----
+const DIR_M = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // 0 = avanti (verso il fondo della grotta), poi in senso orario: «gira» = gira a destra
+const kM = (x, z) => x + ',' + z;
+const LIVM = {
+  1: { carrelli: () => [{ x: 0, z: 2, d: 0 }], bin: () => mdLinea(0, 2, 0, -16), cri: L => { const m = 6 + Math.floor(Math.random() * 3); L.m = m; return [[0, 2 - m - 1, 0x63e6ff]]; }, muri: () => [],
+    blocchi: ['fcri', 'su'], sol: [{ t: 'fcri', in: [{ t: 'su' }] }], voce: 'l1', si: 'si1' },
+  2: { carrelli: () => [{ x: -4, z: 2, d: 0 }, { x: 0, z: 2, d: 0 }, { x: 4, z: 2, d: 0 }], bin: () => [...mdLinea(-4, 2, -4, -7), ...mdLinea(0, 2, 0, -9), ...mdLinea(4, 2, 4, -6)],
+    cri: () => [[-4, -4, 0x63e6ff], [0, -7, 0xc77dff], [4, -1, 0x7dff9a]], muri: () => [], blocchi: ['rip', 'fcri', 'su'], sol: [{ t: 'fcri', in: [{ t: 'su' }] }], voce: 'l2', si: 'si2' },
+  3: { carrelli: () => [{ x: -5, z: 2, d: 0 }], bin: () => [...mdLinea(-5, 2, -5, -4), ...mdLinea(-5, -4, 6, -4)], cri: () => [[4, -4, 0xc77dff]], muri: () => [[-5, -5]],
+    blocchi: ['fmuro', 'fcri', 'su', 'gira'], sol: [{ t: 'fmuro', in: [{ t: 'su' }] }, { t: 'gira' }, { t: 'fcri', in: [{ t: 'su' }] }], voce: 'l3', si: 'si3' } };
+function mdLinea(x0, z0, x1, z1) { const a = []; const n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)); for (let k = 0; k <= n; k++) a.push([x0 + Math.sign(x1 - x0) * k, z0 + Math.sign(z1 - z0) * k]); return a; }
+let livG = null, livM = null;
+function mdBinari(par, celle) { const set = new Set(celle.map(([x, z]) => kM(x, z))), trav = [], bar = [];
+  for (const [x, z] of celle) { const o = set.has(kM(x - 1, z)) || set.has(kM(x + 1, z)), v = set.has(kM(x, z - 1)) || set.has(kM(x, z + 1));
+    if (v || !o) { trav.push([x, z, 0]); bar.push([x, z, 0]); } if (o) { trav.push([x, z, 1]); bar.push([x, z, 1]); } }
+  const d = new THREE.Object3D(), tm = new THREE.InstancedMesh(new THREE.BoxGeometry(1.15, .08, .26), mt8(0x6b4a2a), trav.length * 2), rm = new THREE.InstancedMesh(new THREE.BoxGeometry(.09, .1, 1.02), mt8(0xb8c0c8), bar.length * 2);
+  trav.forEach(([x, z, o], k) => { for (const s of [0, 1]) { d.position.set(x + (o ? (s ? .25 : -.25) : 0), .05, z + (o ? 0 : (s ? .25 : -.25))); d.rotation.set(0, o ? Math.PI / 2 : 0, 0); d.updateMatrix(); tm.setMatrixAt(k * 2 + s, d.matrix); } });
+  bar.forEach(([x, z, o], k) => { for (const s of [0, 1]) { d.position.set(x + (o ? 0 : (s ? .4 : -.4)), .14, z + (o ? (s ? .4 : -.4) : 0)); d.rotation.set(0, o ? Math.PI / 2 : 0, 0); d.updateMatrix(); rm.setMatrixAt(k * 2 + s, d.matrix); } });
+  for (const m of [tm, rm]) { m.raycast = () => {}; par.add(m); } return set; }
+function mdCarrello(par, c) { const g = new THREE.Group(), corpo = new THREE.Group(); g.add(corpo); par.add(g);
+  corpo.scale.setScalar(.72); const leg = new THREE.MeshLambertMaterial({ color: 0xf0a830 }), fe = mt8(0xe8eef2); boxG(corpo, .86, .12, 1, 0, .3, 0, leg);   /* giallo col bordo chiaro, più piccolo del minatore */   /* il carrello è aperto: si vede dentro */
+  for (const s of [-1, 1]) { boxG(corpo, .1, .5, 1, s * .43, .5, 0, leg); boxG(corpo, .86, .5, .1, 0, .5, s * .5, leg); boxG(corpo, .12, .08, 1.12, s * .45, .78, 0, fe); boxG(corpo, .98, .08, .12, 0, .78, s * .52, fe); }
+  boxG(corpo, .66, .14, .8, 0, .42, 0, mt8(0x2e2a26)); const pep = new THREE.MeshLambertMaterial({ color: 0xffc300, emissive: 0x553300 }); for (const [px, pz, py] of [[-.18, -.2, .58], [.16, .1, .6], [-.05, .25, .56], [.2, -.25, .55]]) boxG(corpo, .2, .18, .2, px, py, pz, pep);   /* le pepite d'oro dentro */
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) boxG(corpo, .14, .26, .26, sx * .44, .16, sz * .32, mt8(0x2c2c2c));
+  boxG(corpo, .26, .2, .08, 0, .5, .54, new THREE.MeshBasicMaterial({ color: 0xfff1a8 }));   /* il fanale davanti: si vede dove guarda */
+  const carico = new THREE.Group(); carico.position.y = .8; corpo.add(carico);
+  Object.assign(c, { g, corpo, carico, x0: c.x, z0: c.z, d0: c.d }); mdPosaCarrello(c); return c; }
+function mdPosaCarrello(c) { c.g.position.set(c.x, 0, c.z); c.g.rotation.y = Math.atan2(DIR_M[c.d][0], DIR_M[c.d][1]); c.corpo.position.set(0, .1, 0); c.corpo.rotation.set(0, 0, 0); }
+function mdMuro(par, x, z) { const g = new THREE.Group(); g.position.set(x, 0, z); par.add(g);
+  for (let a = -1; a <= 1; a++) for (let y = 0; y < 3; y++) boxG(g, 1, 1, 1, a, y + .5, 0, new THREE.MeshLambertMaterial({ map: tex((a + y) % 2 ? 'brick_grey' : 'stone') }));
+  for (let k = 0; k < 6; k++) boxG(g, .5, .6, .1, -1.25 + k * .5, 1.6, .55, mt8(k % 2 ? 0x2c2c2c : 0xffc300));   /* strisce di pericolo: si vede che è un ostacolo */
+  boxG(g, .9, .5, .1, 0, 2.55, .56, mt8(0xd8382f)); boxG(g, .6, .12, .12, 0, 2.55, .62, mt8(0xffffff)); return g; }
+function mdMeta(par, x, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.94, .94), new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, opacity: .8, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); par.add(m);
+  const b = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: 0x5a4300 })); b.rotation.x = -Math.PI / 2; b.position.set(x, .035, z); par.add(b); return m; }
+function mdPreparaLivello(n) { if (livG) sceneM.remove(livG); livG = new THREE.Group(); sceneM.add(livG); const D = LIVM[n], L = { n };
+  L.bin = mdBinari(livG, D.bin()); L.criList = D.cri(L).map(([x, z, c]) => { const g = mdCristallo(livG, x, z, c, 1.6, 1.25), l = new THREE.PointLight(c, 12, 5); l.position.set(x, 1.4, z); livG.add(l); return { x, z, g }; });   /* la meta grande e luminosa */ L.cri = new Set(L.criList.map(c => kM(c.x, c.z)));
+  L.muri = new Set(D.muri().map(([x, z]) => { mdMuro(livG, x, z); return kM(x, z); }));
+  L.carrelli = D.carrelli().map(c => mdCarrello(livG, c));
+  L.mete = L.carrelli.map(c => { const cr = mdCristalloDi(L, c); return cr ? mdMeta(livG, cr.fx, cr.fz) : null; });
+  livM = L; return L; }
+function mdCristalloDi(L, c) { let best = null; for (const cr of L.criList) for (let d = 0; d < 4; d++) { const fx = cr.x - DIR_M[d][0], fz = cr.z - DIR_M[d][1]; if (L.bin.has(kM(fx, fz)) && (cr.x === c.x || cr.z === c.z || L.n === 3)) { const dd = Math.abs(fx - c.x) + Math.abs(fz - c.z); if (!best || dd < best.dd) best = { fx, fz, dd }; } } return best; }
+
+// ----- l'interprete: il programma diventa una lista di passi per ogni carrello -----
+function mdSimula(c, prog, L) { let x = c.x0, z = c.z0, d = c.d0, giri = 0; const passi = [];
+  const avanti = () => [x + DIR_M[d][0], z + DIR_M[d][1]];
+  const vede = cosa => { const [ax, az] = avanti(); return cosa === 'cri' ? L.cri.has(kM(ax, az)) : L.muri.has(kM(ax, az)); };
+  const esegui = (lista, path) => { for (let k = 0; k < lista.length; k++) { const it = lista[k], p = [...path, k];
+    if (it.t === 'su') { const [ax, az] = avanti(); passi.push({ p, t: 'su' });
+      if (L.cri.has(kM(ax, az))) { passi.push({ p, t: 'err', e: 'cri' }); return false; }
+      if (L.muri.has(kM(ax, az))) { passi.push({ p, t: 'err', e: 'muro' }); return false; }
+      if (!L.bin.has(kM(ax, az))) { passi.push({ p, t: 'err', e: 'binari' }); return false; }
+      x = ax; z = az; passi.push({ p, t: 'va', x, z }); continue; }
+    if (it.t === 'gira') { d = (d + 1) % 4; passi.push({ p, t: 'gira', d }); if (++giri > 12) { passi.push({ p, t: 'err', e: 'gira' }); return false; } continue; }
+    if (it.t === 'rip') { for (let r = 0; r < 4; r++) { passi.push({ p, t: 'giro' }); if (!esegui(it.in, p)) return false; } continue; }
+    if (it.t === 'fcri' || it.t === 'fmuro') { const cosa = it.t === 'fcri' ? 'cri' : 'muro'; let n = 0;
+      while (!vede(cosa)) { passi.push({ p, t: 'giro' }); if (!it.in.length) { passi.push({ p, t: 'err', e: 'fermo' }); return false; } if (!esegui(it.in, p)) return false; if (++n > 30) { passi.push({ p, t: 'err', e: 'gira' }); return false; } }
+      passi.push({ p, t: 'vede', cosa }); continue; } }
+    return true; };
+  const ok = esegui(prog, []);
+  if (ok) { const [ax, az] = avanti(); if (!L.cri.has(kM(ax, az))) passi.push({ p: [prog.length - 1], t: 'err', e: prog.length ? 'corto' : 'fermo' }); else passi.push({ p: null, t: 'arrivato' }); }
+  return passi; }
+
+// ----- la barra: prima i carrelli (livelli) e le montagne russe, poi i blocchi del livello -----
+{ const st = document.createElement('style'); st.textContent = `
+body.mdentro #zaino,body.mdentro #striscia,body.mdentro #cartellone,body.mdentro .frecciaDom,body.mdentro .freccia8,body.mdentro #maestro,body.mdentro #casetta,body.mdentro #fumetto,body.mdentro #ricettaP,body.mdentro #pesci8,body.mdentro #sm,body.mdentro #posXYZ{display:none!important}
+#mdBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:none;gap:14px;background:rgba(44,44,44,.92);border-radius:18px;padding:12px 18px;z-index:7;user-select:none;align-items:center;transform-origin:50% 100%}
+body.mdentro #mdBar{display:flex}
+#mdBar .pz{position:relative;width:130px;height:130px;border-radius:16px;background:#3b4a5e;border:5px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .12s}
+#mdBar .pz:hover{transform:translateY(-3px)}#mdBar .pz svg{width:108px;height:108px;pointer-events:none}
+#mdBar .pz.fatta{background:#2f7a4a}#mdBar .pz.chiuso{background:#5d6773;border-color:#9aa4ae}#mdBar .pz.chiuso svg{opacity:.55}
+#mdBar .pz .luc{position:absolute;right:-14px;top:-16px;width:42px;height:42px;image-rendering:pixelated}
+#mdBar .vi{position:absolute;right:-12px;top:-14px;width:30px;height:30px;border-radius:50%;background:#2f9e4f;color:#fff;font:900 20px/30px Arial;text-align:center;border:3px solid #fff}
+#mdBar .no{position:absolute;right:-12px;top:-14px;width:30px;height:30px;border-radius:50%;background:#e03a3a;color:#fff;font:900 20px/30px Arial;text-align:center;border:3px solid #fff}
+#mdBar .pal{display:flex;gap:8px;padding-right:14px;border-right:3px solid #9aa6a0}#mdBar .fila{display:flex;gap:6px;align-items:center;min-width:430px;min-height:76px;background:rgba(255,255,255,.06);border-radius:12px;padding:4px 8px}
+#mdBar .bl{position:relative;height:66px;min-width:66px;border-radius:12px;border:4px solid #8fc3ee;background:#2f7fd8;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;box-sizing:border-box;box-shadow:inset 0 4px 0 rgba(255,255,255,.22),0 4px 0 rgba(0,0,0,.35);padding:0 6px;flex:none}
+#mdBar .bl svg{width:40px;height:40px;pointer-events:none;flex:none}#mdBar .bl{width:auto}#mdBar .bl.gi{background:#2f7fd8}
+#mdBar .bl.rp{background:#ff9a3a;border-color:#c9660f}#mdBar .bl.fn{background:#9b5de5;border-color:#d9b8ff}
+#mdBar .bl .q{background:#fff;color:#2C2C2C;border-radius:9px;font:900 26px/34px Arial;min-width:30px;text-align:center;pointer-events:none}
+#mdBar .scat{display:flex;align-items:center;gap:6px;border-radius:16px;padding:5px 7px;border:4px solid;box-shadow:inset 0 4px 0 rgba(255,255,255,.3),0 4px 0 rgba(0,0,0,.35);flex:none;position:relative}
+#mdBar .scat.rp{background:#ff9a3a;border-color:#c9660f}#mdBar .scat.fn{background:#9b5de5;border-color:#d9b8ff}
+#mdBar .testa{display:flex;align-items:center;gap:3px;cursor:pointer}#mdBar .testa svg{width:36px;height:36px;pointer-events:none;flex:none}#mdBar .testa .q{background:#fff;color:#2C2C2C;border-radius:9px;font:900 26px/34px Arial;min-width:30px;text-align:center;pointer-events:none}
+#mdBar .dentro{display:flex;gap:5px;align-items:center;background:rgba(255,255,255,.55);border:3px dashed #2C2C2C;border-radius:11px;padding:3px;min-width:62px;min-height:62px}
+#mdBar .bl.ok,#mdBar .scat.ok{border-color:#2fbf4f!important;box-shadow:0 0 0 4px #2fbf4f}#mdBar .bl.err,#mdBar .scat.err{border-color:#e03a3a!important;box-shadow:0 0 0 4px #e03a3a;animation:trema .4s}
+#mdBar .bl.ora,#mdBar .scat.ora{box-shadow:0 0 0 4px #fff}
+#mdBar button{border:4px solid transparent;border-radius:12px;cursor:pointer;height:66px;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font:700 22px 'Segoe UI',Arial,sans-serif;box-shadow:inset 0 4px 0 rgba(255,255,255,.22),0 4px 0 rgba(0,0,0,.35);flex:none}
+#mdBar button svg{width:30px;height:30px;pointer-events:none}#mdBar .prova{background:#34d45e;border-color:#d4ffe0;padding:0 22px;font-size:27px!important;height:76px!important;text-shadow:0 2px 0 rgba(0,0,0,.35)}#mdBar .rifai{background:#d9601a;width:66px}#mdBar .via{background:#8fc3ee;width:66px}
+#mdBar .spento{opacity:.3;pointer-events:none}#mdBar .acceso{border-color:#FFC300;animation:luce 1s ease-in-out infinite}
+#mdBar .aiuto{border-color:#FFC300!important;transform:scale(1.15);animation:luce .7s ease-in-out infinite;z-index:2}
+#mdBar .aiuto::after{content:'';position:absolute;left:50%;top:-34px;transform:translateX(-50%);border:13px solid transparent;border-top:18px solid #FFC300;filter:drop-shadow(0 0 2px #fff);animation:giu6 .6s ease-in-out infinite alternate;pointer-events:none}
+#mdBar .pal.aiutando .bl:not(.aiuto){opacity:.45}
+#mdEsci{position:fixed;right:14px;top:14px;width:70px;height:70px;border-radius:18px;background:#FFC300;border:5px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.3);display:none;cursor:pointer;z-index:7;align-items:center;justify-content:center;box-sizing:border-box}
+#mdEsci svg{width:44px;height:44px;pointer-events:none}#mdEsci.vai{animation:luce .8s ease-in-out infinite;transform:scale(1.12)}body.mdentro #mdEsci{display:flex}body.mdgiro #mdEsci,body.mdgiro #mdBar{display:none!important}
+#mdVelo{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9;transition:opacity .35s}`; document.head.appendChild(st); }
+const mdBarEl = document.createElement('div'); mdBarEl.id = 'mdBar'; document.body.appendChild(mdBarEl);
+const mdEsciEl = document.createElement('button'); mdEsciEl.id = 'mdEsci'; mdEsciEl.title = ''; mdEsciEl.innerHTML = esciEl.innerHTML; document.body.appendChild(mdEsciEl);
+const mdVeloEl = document.createElement('div'); mdVeloEl.id = 'mdVelo'; document.body.appendChild(mdVeloEl);
+NOMI_HUD.mdEsci = () => FRASI_MD.esci;
+const ICO_MD = {
+  su: freccia('su'),
+  gira: '<svg viewBox="0 0 24 24"><path d="M6 21V12a5 5 0 0 1 5-5h5" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M15 2.5l6 4.5-6 4.5z" fill="#fff"/></svg>',
+  rip: ICO_M.rip,
+  occhio: '<svg viewBox="0 0 24 24"><path d="M1.5 12Q12 2 22.5 12Q12 22 1.5 12z" fill="#fff" stroke="#2C2C2C" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="#2C2C2C"/><circle cx="13.4" cy="10.6" r="1.3" fill="#fff"/></svg>',
+  cri: '<svg viewBox="0 0 24 24"><path d="M12 1.5l5 6-5 15-5-15z" fill="#63e6ff" stroke="#0d5f73" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 7.5h10" stroke="#0d5f73" stroke-width="1.2"/><path d="M5 10l2.6-1.6L10 20z" fill="#c77dff" stroke="#4b2273" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  muro: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="17" fill="#9aa1a8" stroke="#2C2C2C" stroke-width="1.6"/><path d="M2 9.6h20M2 15.3h20M8 4v5.6M16 4v5.6M12 9.6v5.7M5 15.3V21M19 15.3V21M12 15.3V21" stroke="#2C2C2C" stroke-width="1.5"/></svg>',
+  carrello: n => `<svg viewBox="0 0 48 48">${[...Array(n)].map((_, k) => { const x = n === 1 ? 24 : 9 + k * 15; return `<rect x="${x - 6.5}" y="${30 - 0}" width="13" height="8" rx="1.5" fill="#c98a48" stroke="#2C2C2C" stroke-width="1.4"/><circle cx="${x - 3.5}" cy="40" r="2.2" fill="#2C2C2C"/><circle cx="${x + 3.5}" cy="40" r="2.2" fill="#2C2C2C"/><path d="M${x} ${22 - (n === 1 ? 12 : 4 + k * 4)}l3 4-3 7-3-7z" fill="#63e6ff" stroke="#0d5f73" stroke-width="1"/>`; }).join('')}</svg>`,
+  curva: '<svg viewBox="0 0 48 48"><path d="M12 44V14h26" stroke="#b8c0c8" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M12 44V14h26" stroke="#6b4a2a" stroke-width="2.4" fill="none" stroke-dasharray="2 3" stroke-linejoin="round"/><rect x="6" y="2" width="13" height="9" fill="#9aa1a8" stroke="#2C2C2C" stroke-width="1.4"/><path d="M40 6l4 5-4 10-4-10z" fill="#c77dff" stroke="#4b2273" stroke-width="1.2"/></svg>',
+  russe: '<svg viewBox="0 0 48 48"><path d="M3 40Q12 6 22 26T44 12" stroke="#e8eef2" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M3 40Q12 6 22 26T44 12" stroke="#c08a50" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-dasharray="2 2.5"/><path d="M8 40v6M18 24v22M30 22v24M40 14v32" stroke="#6b4a2a" stroke-width="2.2"/><rect x="25" y="12" width="12" height="7" rx="1.5" fill="#d8382f" stroke="#2C2C2C" stroke-width="1.3" transform="rotate(-18 31 15)"/></svg>' };
+const NOME_BL = { su: 'n_su', gira: 'n_gira', rip: 'n_rip', fcri: 'n_fcri', fmuro: 'n_fmuro' };
+const mdTestaHtml = t => t === 'rip' ? ICO_MD.rip + '<span class="q">4</span>' : ICO_MD.rip + ICO_MD.occhio + (t === 'fcri' ? ICO_MD.cri : ICO_MD.muro);
+const mdClasse = t => t === 'rip' ? 'rp' : t === 'fcri' || t === 'fmuro' ? 'fn' : 'gi';
+const mdCiclo = t => t === 'rip' || t === 'fcri' || t === 'fmuro';
+const mdTotale = () => MD.prog.reduce((a, it) => a + 1 + (it.in ? it.in.length : 0), 0);
+// il menu: tre carrelli e le montagne russe
+function mdMenu() { if (minatoreM) { minatoreM.g.position.set(0, 0, -2.2); minatoreM.g.rotation.y = 0; } MD.liv = null; MD.aiuto = null; mdBarEl.innerHTML = ''; const fatti = MDS.fatti;
+  const tiles = [[1, ICO_MD.carrello(1), 'n_l1'], [2, ICO_MD.carrello(3), 'n_l2'], [3, ICO_MD.curva, 'n_l3'], ['giro', ICO_MD.russe, 'n_giro']];
+  const prossimo = [1, 2, 3].find(n => !fatti[n]) || 'giro';
+  for (const [n, svg, nome] of tiles) { const chiuso = n === 'giro' ? !fatti[3] : n > 1 && !fatti[n - 1], fatta = n === 'giro' ? MDS.giri > 0 : !!fatti[n];
+    const d = document.createElement('div'); d.className = 'pz' + (chiuso ? ' chiuso' : '') + (fatta ? ' fatta' : '') + (!chiuso && n === prossimo ? ' aiuto' : ''); d.dataset.nome = nome; d.dataset.n = n;
+    d.innerHTML = svg + (chiuso ? `<img class="luc" src="${A}icone/lock_yellow.png">` : fatta ? '<span class="vi">✓</span>' : '');
+    d.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); mdClicMenu(n); }); mdBarEl.appendChild(d); }
+  mdAdatta(); }
+function mdClicMenu(n) { if (!MD.dentro || MD.blocca || MD.giro) return; window.gioco.registro.push('miniera-dentro:' + n);
+  if (n === 'giro') { if (!MDS.fatti[3]) { nono(); dilloVoce(FRASI_MD.chiusoLiv, 2600, 'minatore'); return; } mdGiro(); return; }
+  if (n > 1 && !MDS.fatti[n - 1]) { nono(); dilloVoce(FRASI_MD.chiusoLiv, 2600, 'minatore'); return; }
+  mdApriLiv(n); }
+function mdApriLiv(n) { if (minatoreM) { minatoreM.g.position.set(6.6, 0, -1.6); minatoreM.g.rotation.y = -.45; } MD.liv = n; MD.prog = []; MD.col = {}; MD.errori = 0; MD.aiuto = null; MD.aiutoDetto = false; MD.fermo = 0; MD.va = false; MD.guida = n === 1 && !MDS.guida1; MD.passoGuida = 0;
+  mdPreparaLivello(n); mdBarEl.innerHTML = '<div class="pal"></div><div class="fila"></div>'
+    + '<button class="prova"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg>Prova</button>'
+    + '<button class="rifai"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14M10 10v7.5M14 10v7.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+    + '<button class="via"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></button>';
+  const pal = mdBarEl.querySelector('.pal');
+  for (const t of LIVM[n].blocchi) { const b = document.createElement('div'); b.className = 'bl ' + mdClasse(t); b.dataset.t = t; b.dataset.nome = NOME_BL[t]; b.innerHTML = mdCiclo(t) ? mdTestaHtml(t) : ICO_MD[t];
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); mdAggiungi(t); }); pal.appendChild(b); }
+  const [pr, rf, via] = mdBarEl.querySelectorAll('button'); pr.dataset.nome = 'n_prova'; rf.dataset.nome = 'n_rifai'; via.dataset.nome = 'n_via';
+  pr.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); mdProva(); }); rf.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); mdRifai(); });
+  via.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); if (MD.va) return; mdMenu(); if (livG) { sceneM.remove(livG); livG = null; } });
+  mdDisegna(); dilloVoce(FRASI_MD[LIVM[n].voce], 3800, 'minatore'); if (minatoreM) { minatoreM.anima('emote-yes', true); setTimeout(() => minatoreM && minatoreM.anima('idle'), 1200); }
+  if (MD.guida) { mdAiuto(); mdAggiorna(); setTimeout(() => { if (MD.liv === 1 && MD.guida) mdGuida(); }, 3900); } }   /* la luce sul blocco giusto subito, la voce dopo quella del livello */
+function mdDisegna() { const fila = mdBarEl.querySelector('.fila'); if (!fila) return; fila.innerHTML = '';
+  const blocco = (it, path) => { const d = document.createElement('div'), c = MD.col[path.join('.')]; d.className = 'bl ' + mdClasse(it.t) + (c ? ' ' + c : ''); d.dataset.p = path.join('.'); d.dataset.nome = NOME_BL[it.t]; d.innerHTML = ICO_MD[it.t];
+    if (c === 'err') d.insertAdjacentHTML('beforeend', '<span class="no">✗</span>');
+    d.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); mdTogli(path); }); return d; };
+  MD.prog.forEach((it, k) => { if (!mdCiclo(it.t)) { fila.appendChild(blocco(it, [k])); return; }
+    const c = MD.col[String(k)], s = document.createElement('div'); s.className = 'scat ' + mdClasse(it.t) + (c ? ' ' + c : ''); s.dataset.p = String(k);
+    const h = document.createElement('div'); h.className = 'testa'; h.dataset.nome = NOME_BL[it.t]; h.innerHTML = mdTestaHtml(it.t); h.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); mdTogli([k]); });
+    const den = document.createElement('div'); den.className = 'dentro'; it.in.forEach((q, x) => den.appendChild(blocco(q, [k, x]))); s.appendChild(h); s.appendChild(den);
+    if (c === 'err') s.insertAdjacentHTML('beforeend', '<span class="no">✗</span>'); fila.appendChild(s); });
+  mdAggiorna(); }
+function mdAggiorna() { if (!MD.liv) return; const pal = mdBarEl.querySelector('.pal'), [pr, rf, via] = mdBarEl.querySelectorAll('button'), pieno = mdTotale() >= MD_MAX, vuoto = !MD.prog.length;
+  for (const b of pal.children) { b.classList.toggle('spento', MD.va || pieno || (MD.guida && MD.aiuto !== 'pal:' + b.dataset.t)); b.classList.toggle('aiuto', MD.aiuto === 'pal:' + b.dataset.t && !MD.va); }
+  pal.classList.toggle('aiutando', !!MD.aiuto && MD.aiuto.startsWith('pal:') && !MD.va);
+  const errVisto = Object.values(MD.col).includes('err');
+  pr.classList.toggle('spento', MD.va || vuoto || (MD.guida && MD.aiuto !== 'prova')); pr.classList.toggle('acceso', !MD.va && !vuoto && !errVisto && MD.aiuto !== 'prova'); pr.classList.toggle('aiuto', MD.aiuto === 'prova' && !MD.va);
+  rf.classList.toggle('spento', MD.va || vuoto || MD.guida); rf.classList.toggle('aiuto', MD.aiuto === 'rifai' && !MD.va); via.classList.toggle('spento', MD.va);
+  mdAdatta(); }
+function mdAdatta() { mdBarEl.style.transform = 'translateX(-50%)'; const w = mdBarEl.offsetWidth, k = Math.min(1, (innerWidth - 24) / w); mdBarEl.style.transform = `translateX(-50%) scale(${k})`; }
+addEventListener('resize', () => { if (MD.dentro) mdAdatta(); });
+function mdCambio() { MD.col = {}; MD.fermo = 0; if (MD.guida) mdGuida(); else if (MD.aiuto) MD.aiuto = null; if (!MD.guida && MD.errori >= 2) mdAiuto(); mdDisegna(); }
+function mdAggiungi(t) { if (!MD.liv || MD.va || MD.blocca) return; if (mdTotale() >= MD_MAX) { nono(); dilloVoce(FRASI_MD.pieno, 2600, 'minatore'); return; }
+  const ult = MD.prog[MD.prog.length - 1];
+  if (mdCiclo(t)) MD.prog.push({ t, in: [] }); else if (ult && mdCiclo(ult.t) && !ult.in.length) ult.in.push({ t }); else MD.prog.push({ t });
+  clic2(); window.gioco.registro.push('md-blocco:' + t); mdCambio(); }
+function mdTogli(path) { if (MD.va || MD.blocca || MD.guida) return; if (path.length === 1) MD.prog.splice(path[0], 1); else MD.prog[path[0]].in.splice(path[1], 1); tono(500, 300, .07, 'triangle', .15); mdCambio(); }
+function mdRifai() { if (MD.va || MD.guida || !MD.prog.length) return; MD.prog = []; tono(400, 200, .12, 'triangle', .15); mdCambio(); }
+// l'aiuto: brilla il blocco giusto che viene dopo (o il cestino se la fila ha un blocco sbagliato)
+function mdPiatto(prog) { const a = []; prog.forEach(it => { a.push(it.t); if (it.in) { a.push('['); it.in.forEach(q => a.push(q.t)); a.push(']'); } }); return a; }
+function mdAiuto() { const sol = mdPiatto(LIVM[MD.liv].sol), ora = mdPiatto(MD.prog).filter((x, k, a) => !(x === ']' && k === a.length - 1));
+  let k = 0; while (k < ora.length && ora[k] === sol[k]) k++;
+  if (k < ora.length) { MD.aiuto = 'rifai'; return; }
+  let s = sol[k]; while (s === '[' || s === ']') s = sol[++k];
+  MD.aiuto = s ? 'pal:' + s : 'prova'; }
+function mdGuida() { mdAiuto(); const p = MD.aiuto === 'prova' ? 3 : MD.prog.length ? 2 : 1; if (p !== MD.passoGuida) { MD.passoGuida = p; dilloVoce(FRASI_MD['t' + p], 3600, 'minatore'); } mdAggiorna(); }
+
+// ----- Prova: tutti i carrelli fanno il programma insieme, un passo alla volta -----
+const mdPos = c => new THREE.Vector3(c.x, 0, c.z);
+async function mdProva() { if (!MD.liv || MD.va || !MD.prog.length) return; const L = livM, g = MD.gen; MD.va = true; MD.col = {}; MD.aiuto = null; mdDisegna(); window.gioco.registro.push('md-prova');
+  for (const c of L.carrelli) { c.x = c.x0; c.z = c.z0; c.d = c.d0; mdPosaCarrello(c); }
+  const tutti = L.carrelli.map(c => mdSimula(c, MD.prog, L)), n = Math.max(...tutti.map(p => p.length)); let errore = null, chiErr = null;
+  for (let k = 0; k < n; k++) { if (g !== MD.gen) return; const ora = tutti.map(p => p[k]).filter(Boolean); const giro = ora.find(s => s.p);
+    if (giro && giro.p) mdEvidenzia(giro.p);
+    const anims = []; for (const [ci, p] of tutti.entries()) { const s = p[k]; if (!s) continue; const c = L.carrelli[ci];
+      if (s.t === 'va') anims.push(mdMuovi(c, s.x, s.z)); if (s.t === 'gira') anims.push(mdGira(c, s.d)); if (s.t === 'err' && !errore) { errore = s; chiErr = c; } }
+    if (anims.length) { clop(); await Promise.all(anims); } else if (!errore) await pausa(.12);
+    if (errore) break; }
+  if (g !== MD.gen) return;
+  if (errore) { await mdErrore(errore, chiErr, L); return errore.e; }
+  await mdVinto(L); return 'vinto'; }
+function mdEvidenzia(p) { mdBarEl.querySelectorAll('.ora').forEach(x => x.classList.remove('ora')); const el = mdBarEl.querySelector(`.fila [data-p="${p.join('.')}"]`); if (el) el.classList.add('ora'); }
+function mdMuovi(c, x, z) { const da = mdPos(c), a = new THREE.Vector3(x, 0, z); c.x = x; c.z = z; return anim(.32, u => { c.g.position.lerpVectors(da, a, u); c.corpo.position.y = Math.abs(Math.sin(u * Math.PI)) * .04; }); }
+function mdGira(c, d) { const r0 = c.g.rotation.y, r1 = Math.atan2(DIR_M[d][0], DIR_M[d][1]); let dr = r1 - r0; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.d = d; tono(700, 500, .1, 'triangle', .12); return anim(.35, u => c.g.rotation.y = r0 + dr * u); }
+function mdStelle(pos) { for (let k = 0; k < 3; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('star'), transparent: true, depthWrite: false })); s.scale.setScalar(.35); sceneM.add(s); let t = 0;
+  effetti.push(dt => { t += dt; const a = t * 5 + k * 2.1; s.position.set(pos.x + Math.cos(a) * .45, pos.y, pos.z + Math.sin(a) * .45); if (t > 1.6) { sceneM.remove(s); return false; } return true; }); } }
+function mdPolvere(pos, n = 10, col = 0x9a8a78) { for (let k = 0; k < n; k++) { const s = sbuffo(.8, col); s.scale.setScalar(.3); sceneM.add(s); const v = new THREE.Vector3(Math.random() - .5, Math.random() * .8 + .2, Math.random() - .5); let t = 0;
+  effetti.push(dt => { t += dt; s.position.copy(pos).addScaledVector(v, t * 2); s.scale.setScalar(.3 + t * .6); s.material.opacity = .8 * (1 - t / 1.2); if (t > 1.2) { sceneM.remove(s); return false; } return true; }); } }
+function mdFumetto(pos, testo) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 58, 50, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = '#2c2c2c'; x.stroke();
+  x.fillStyle = '#2c2c2c'; x.font = '900 70px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(testo, 64, 62);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.setScalar(1); s.position.copy(pos); s.renderOrder = 9; const par = livG || sceneM; par.add(s); setTimeout(() => par.remove(s), 1800); }
+async function mdErrore(s, c, L) { const g = MD.gen, el = s.p ? mdBarEl.querySelector(`.fila [data-p="${s.p.join('.')}"]`) : null; mdBarEl.querySelectorAll('.ora').forEach(x => x.classList.remove('ora'));
+  if (s.p) MD.col[s.p.join('.')] = 'err'; window.gioco.registro.push('md-errore:' + s.e);
+  if (s.e === 'cri' || s.e === 'muro' || s.e === 'binari') { const [dx, dz] = DIR_M[c.d], p0 = mdPos(c);
+    await anim(.16, u => c.g.position.set(p0.x + dx * .35 * u, 0, p0.z + dz * .35 * u)); bonk();
+    const colpo = new THREE.Vector3(c.x + dx * .7, .9, c.z + dz * .7); mdStelle(colpo.clone().setY(1.5)); mdPolvere(colpo);
+    if (s.e === 'cri') { tono(1800, 2400, .2, 'sine', .25); const cr = L.criList.find(q => q.x === c.x + dx && q.z === c.z + dz); if (cr) anim(.6, u => cr.g.rotation.z = Math.sin(u * 25) * .25 * (1 - u)); }
+    if (s.e === 'binari') anim(.5, u => c.corpo.rotation.z = Math.sin(u * Math.PI) * .5);
+    await anim(.3, u => c.g.position.set(p0.x + dx * .35 * (1 - u * 1.4), 0, p0.z + dz * .35 * (1 - u * 1.4)));
+    if (s.e === 'muro' || s.e === 'binari') { for (let k = 0; k < 4; k++) { const sasso = boxG(sceneM, .25, .25, .25, c.x + dx * .6 + (Math.random() - .5), 7, c.z + dz * .6 + (Math.random() - .5), mt8(0x8a8a84)); const y0 = 7; anim(.7 + k * .1, u => sasso.position.y = y0 - (y0 - .12) * u * u).then(() => setTimeout(() => sceneM.remove(sasso), 900)); } mdSveglia(); } }
+  else if (s.e === 'gira') { await anim(1.4, u => c.g.rotation.y += .25); mdStelle(mdPos(c).setY(1.4)); }
+  else if (s.e === 'corto' || s.e === 'fermo') { mdFumetto(mdPos(c).setY(1.8), '?'); tono(400, 300, .2, 'triangle', .2); if (minatoreM) minatoreM.anima('emote-no', true); }
+  const fr = L.n === 3 && s.e === 'binari' && c.z > -4 ? 'presto' : s.e; dilloVoce(FRASI_MD[fr], 3000, 'minatore'); MD.errori++; mdDisegna(); if (minatoreM && s.e !== 'corto') { minatoreM.anima('emote-no', true); }
+  await pausa(1.8); if (g !== MD.gen) return; if (minatoreM) minatoreM.anima('idle');
+  for (const q of L.carrelli) { q.x = q.x0; q.z = q.z0; q.d = q.d0; mdPosaCarrello(q); }
+  MD.va = false; if (MD.guida) { MD.guida = false; } if (MD.errori >= 2) { mdAiuto(); if (!MD.aiutoDetto) { MD.aiutoDetto = true; dilloVoce(FRASI_MD.aiuto, 2400, 'minatore'); } } mdAggiorna(); }
+async function mdVinto(L) { const g = MD.gen; mdBarEl.querySelectorAll('.ora').forEach(x => x.classList.remove('ora'));
+  const segna = (it, p) => { MD.col[p.join('.')] = 'ok'; (it.in || []).forEach((q, x) => segna(q, [...p, x])); }; MD.prog.forEach((it, k) => segna(it, [k])); mdDisegna();
+  tadaa(); window.gioco.registro.push('md-vinto:' + L.n);
+  for (const c of L.carrelli) { const [dx, dz] = DIR_M[c.d], cr = L.criList.find(q => q.x === c.x + dx && q.z === c.z + dz); if (!cr) continue;
+    const da = cr.g.position.clone(); anim(.7, u => { cr.g.position.set(da.x + (c.x - da.x) * u, Math.sin(u * Math.PI) * 1.6 + .8 * u, da.z + (c.z - da.z) * u); cr.g.scale.setScalar(.9 - .45 * u); }); mdPolvere(new THREE.Vector3(c.x, 1, c.z), 8, 0xfff1a8); }
+  L.mete.forEach(m => m && (m.material.color.setHex(0x2fbf4f)));
+  if (minatoreM) minatoreM.anima('jump', true); const prima = !MDS.fatti[L.n]; MDS.fatti[L.n] = true; if (L.n === 1) MDS.guida1 = true; salvaMDS();
+  dilloVoce(FRASI_MD[prima ? LIVM[L.n].si : 'bravo'], 3200, 'minatore'); MD.blocca = true;
+  await pausa(3.2); MD.blocca = false; if (g !== MD.gen) return; MD.va = false; if (minatoreM) minatoreM.anima('idle');
+  if (livG) { sceneM.remove(livG); livG = null; } mdMenu();
+  if (L.n === 3 && !MDS.giri) setTimeout(() => { if (MD.dentro && !MD.liv) mdGiro(); }, 600); }
+
+// ----- il premio: le montagne russe, la telecamera viaggia col carrello tra i cristalli -----
+async function mdGiro() { if (MD.giro || !ruM) return; MD.giro = true; MD.blocca = true; document.body.classList.add('mdgiro'); ctrlM.enabled = false; const g = MD.gen; window.gioco.registro.push('md-giro');
+  const rider = persM('male-e', 0, 0, 0, {}); await rider.pronto; if (g !== MD.gen) { sceneM.remove(rider.g); return; } sceneM.remove(rider.g); rider.g.position.set(0, .55, 0); rider.g.rotation.y = 0; rider.g.scale.setScalar(.9); ruM.car.add(rider.g); rider.anima('emote-yes', true);
+  dilloVoce(FRASI_MD.giro, 2500, 'minatore'); let detto = false; const giri = 2, dur = 22; const v = new THREE.Vector3();
+  await anim(dur, u => { const w = (u * u * (3 - 2 * u)) * giri; mdRuPosa(w); const p = RU_CURVA.getPointAt((w + .985) % 1), q = RU_CURVA.getPointAt((w + .03) % 1);
+    const cp = RU_CURVA.getPointAt(w % 1), tg = RU_CURVA.getTangentAt(w % 1), sd = new THREE.Vector3(-tg.z, 0, tg.x).normalize(); if (sd.x * -cp.x + sd.z * -cp.z < 0) sd.negate();
+    camM.position.lerp(v.copy(cp).addScaledVector(sd, 3.4).addScaledVector(tg, -2.2).add(new THREE.Vector3(0, 2.1, 0)), .15); camM.lookAt(cp.x + tg.x * 1.5, cp.y + .7, cp.z + tg.z * 1.5);
+    if (Math.random() < .06) mdPolvere(cp.clone().add(new THREE.Vector3(0, .8, 0)), 4, [0xffc300, 0xff6fd8, 0x7fe8ff][Math.floor(Math.random() * 3)]);
+    if (!detto && u > .4) { detto = true; dilloVoce(FRASI_MD.giro2, 2500, 'minatore'); } if (detto === true && u > .8) { detto = 2; dilloVoce(FRASI_MD.giro3, 2500, 'minatore'); } if (Math.random() < .02) tono(300 + Math.random() * 200, 600, .15, 'sine', .05); });
+  ruM.car.remove(rider.g); mdRuPosa(0); MDS.giri = (MDS.giri || 0) + 1; salvaMDS(); tadaa();
+  if (minatoreM) { minatoreM.g.position.set(0, 0, -2.2); minatoreM.g.rotation.y = 0; minatoreM.anima('jump', true); setTimeout(() => minatoreM && minatoreM.anima('idle'), 3000); } for (let k = 0; k < 6; k++) setTimeout(() => mdPolvere(new THREE.Vector3((Math.random() - .5) * 6, 2.5 + Math.random() * 2, -2 + (Math.random() - .5) * 3), 12, [0xffc300, 0xff6fd8, 0x7fe8ff, 0x2fbf4f][k % 4]), k * 250);   /* festa: coriandoli e il minatore che salta */
+  MD.giro = false; MD.blocca = false; document.body.classList.remove('mdgiro'); if (g !== MD.gen) return; POSA_CAM_M(); ctrlM.enabled = true; mdMenu(); mdEsciEl.classList.add('vai'); }
+
+// ----- entrare e uscire -----
+function mdClicEntrata() { audio(); window.gioco.registro.push('entrata-miniera'); if (!mdAperta()) { nono(); dilloVoce(FRASI_MD.chiusa, 3500, 'minatore'); return 'miniera-dentro-chiusa'; }
+  const [a, b] = cammina(MTI, MJA) ? [MTI, MJA] : piuVicina(MTI, MJA, MTI, MJA); vai(a, b, { tipo: 'minieraDentro' }); return 'entrata-miniera'; }
+AZIONI.minieraDentro = () => { girati(wx(MTI), wx(MON[3])); anima('idle'); omino.occupato = .9; setTimeout(entraMD, 350); };
+function entraMD() { if (MD.dentro || LR.dentro || GR.dentro || MNL.aperta) return; mdVeloEl.style.opacity = 1;
+  setTimeout(() => { if (STR.aperta) chiudiStriscia(); scegli('cammina'); faiGrotta(); MD.dentro = true; MD.gen++; MD.blocca = false; MD.va = false; MD.giro = false;
+    if (livG) { sceneM.remove(livG); livG = null; } document.body.classList.add('mdentro'); controls.enabled = false; ctrlM.enabled = true; etEl.style.display = 'none'; mdEsciEl.classList.remove('vai');
+    if (!MDS.entrato) { MDS.entrato = true; salvaMDS(); } anelloMD.visible = false; POSA_CAM_M(); mdMenu(); window.gioco.registro.push('miniera-dentro:dentro');
+    setTimeout(() => { mdVeloEl.style.opacity = 0; }, 650);   /* un secondo di buio, poi la grotta */
+    if (!MDS.benvenuto) { MDS.benvenuto = true; salvaMDS(); const gg = MD.gen; setTimeout(() => { if (MD.dentro && gg === MD.gen) dilloVoce(FRASI_MD.benvenuto, 3800, 'minatore'); }, 1300); } }, 380); }
+function esciMD() { if (!MD.dentro || MD.giro) return; mdVeloEl.style.opacity = 1; mdEsciEl.classList.remove('vai');
+  setTimeout(() => { MD.dentro = false; MD.gen++; MD.blocca = false; MD.va = false; MD.liv = null; if (livG) { sceneM.remove(livG); livG = null; }
+    document.body.classList.remove('mdentro', 'mdgiro'); fumetto.style.display = 'none'; controls.enabled = true; ctrlM.enabled = false; etEl.style.display = 'none';
+    const [a, b] = cammina(MTI, MJA + 1) ? [MTI, MJA + 1] : piuVicina(MTI, MJA + 1, MTI, MJA + 1);
+    omino.percorso = []; omino.pos.set(wx(a), 0, wx(b)); controls.target.set(omino.pos.x, .8, omino.pos.z); cam.position.set(omino.pos.x, 8.5, omino.pos.z + 19); controls.update(); girati(omino.pos.x, omino.pos.z + 5);   // esce guardando la strada
+    mdVeloEl.style.opacity = 0; window.gioco.registro.push('miniera-dentro:esci'); }, 380); }
+mdEsciEl.addEventListener('pointerdown', e => { e.stopPropagation(); audio(); esciMD(); });
+// i nomi dei blocchi passando sopra e col clic destro (la voce del minatore)
+mdBarEl.addEventListener('pointerover', e => { const d = e.target.closest && e.target.closest('[data-nome]'); if (d && e.pointerType !== 'touch') { const q = d.getBoundingClientRect(); etEl.textContent = FRASI_MD[d.dataset.nome]; etEl.style.transform = ''; etEl.style.left = (q.left + q.width / 2) + 'px'; etEl.style.top = (q.top - 14) + 'px'; etEl.style.display = 'block'; } else etEl.style.display = 'none'; });
+mdBarEl.addEventListener('pointerleave', () => { etEl.style.display = 'none'; });
+mdBarEl.addEventListener('contextmenu', e => { const d = e.target.closest && e.target.closest('[data-nome]'); if (d) { e.preventDefault(); parla(FRASI_MD[d.dataset.nome], 'minatore'); } });
+const parlaVecchiaMD = parla; parla = function (t, chi) { if (MD.dentro && !FRASI_MDS.has(t)) return; return parlaVecchiaMD(t, chi); };
+const dilloVecchioMD = dilloVoce; dilloVoce = function (v, dur, chi) { if (MD.dentro && !FRASI_MDS.has(v)) return; return dilloVecchioMD(v, dur, chi); };
+// i clic dentro la grotta: il minatore, il pipistrello, i cristalli
+const tentMD = [FRASI_MD.m1, FRASI_MD.m2, FRASI_MD.m3]; let ultMD = -1;
+function clicDentroMD(x, y) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camM);
+  const h = ray.intersectObjects(sceneM.children, true).find(q => q.object.userData.tipoM), t = h && h.object.userData.tipoM;
+  if (MD.giro) return 'miniera-dentro:giro';
+  if (t === 'minatore' && minatoreM && !MD.va) { let k; do k = Math.floor(Math.random() * 3); while (k === ultMD); ultMD = k; dilloVoce(tentMD[k], 2800, 'minatore'); minatoreM.anima('jump', true); suona('sfx_jump', .3); setTimeout(() => minatoreM && minatoreM.anima('idle'), 1100); }
+  if (t === 'pipistrello') { let o = h.object; while (o && !o.userData.bat) o = o.parent; if (o && !o.userData.bat.sveglio) { dilloVoce(FRASI_MD.pipi, 2600, 'minatore'); mdSveglia(o.userData.bat, false); } }
+  if (t === 'cristallo') { tono(1600 + Math.random() * 600, 2600, .25, 'sine', .2); let o = h.object; while (o.parent && o.parent !== sceneM && o.parent !== livG) o = o.parent; const g = o; anim(.5, u => g.scale.setScalar((g.userData.s0 ||= g.scale.x) * (1 + Math.sin(u * Math.PI) * .25))); }
+  if (t === 'russe' && MDS.fatti[3] && !MD.va && !MD.liv) mdGiro();
+  return 'miniera-dentro:' + (t || 'niente'); }
+setTimeout(() => { const clicVecchioMD = clic; clic = function (x, y) { if (MD.dentro) return clicDentroMD(x, y);
+    if (!LR.dentro && !GR.dentro && !MNL.aperta && !STR.aperta && tut < 0 && !piazzando) { const h = colpo(x, y), hp = ray.intersectObject(presaMD, false)[0]; if (hp && (!h || hp.distance <= h.distance + .3 || h.object.userData.tipo === 'collina')) {   /* la presa è invisibile: colpo() non la vede, il raggio sì */ if (strumento !== 'cammina') { nono(); return 'miniera-costruisci'; } return mdClicEntrata(); } }
+    return clicVecchioMD(x, y); }; window.gioco.clic = clic; }, 30);
+const renderVeroMD = renderer.render.bind(renderer);
+renderer.render = (s, c) => MD.dentro && s === scene ? renderVero(sceneM, camM) : renderVeroMD(s, c);
+effetti.push(dt => {
+  if (MD.dentro) { if (Math.abs(camM.aspect - innerWidth / innerHeight) > .01) { camM.aspect = innerWidth / innerHeight; camM.updateProjectionMatrix(); if (!MD.giro) POSA_CAM_M(); }
+    for (const m of mixM) m.update(dt);
+    if (!MD.giro) { ctrlM.update(); const p = camM.position, r = Math.hypot(p.x / 11, (p.z + .5) / 8.6); if (r > 1) { p.x /= r; p.z = (p.z + .5) / r - .5; } if (p.y > 6.8) p.y = 6.8; if (p.y < 1.2) p.y = 1.2; }   /* mai dentro la roccia: la telecamera resta nella sala */
+    if (MD.liv && !MD.va && !MD.guida) { MD.fermo += dt; if (MD.fermo > 12) { MD.fermo = 0; mdAiuto(); mdAggiorna(); } } else MD.fermo = 0;
+    return true; }
+  // fuori: la prima volta l'anello giallo sull'entrata e la voce, quando l'omino è vicino
+  const libero = sceltaEl.style.display === 'none' && tut < 0 && !STR.aperta && !MNL.aperta && !LR.dentro && !GR.dentro && !!omino.o;
+  const vicino = Math.hypot(omino.pos.x - wx(MTI), omino.pos.z - wx(MON[3])) < 24;
+  anelloMD.visible = frecciaMD.visible = mdAperta() && !MDS.entrato && vicino && libero; if (frecciaMD.visible) frecciaMD.position.y = 5.2 + Math.abs(Math.sin(tempo * 4)) * .6;
+  if (anelloMD.visible) { anelloMD.scale.setScalar(1 + Math.sin(tempo * 6) * .12); anelloMD.lookAt(cam.position.x, anelloMD.position.y, cam.position.z);
+    MD.tInv = (MD.tInv || 0) + dt; if (!MD.invitoDetto && MD.tInv > 10 && getComputedStyle(fumetto).display === 'none') {   /* dopo 10 secondi: prima parla il cartello della miniera, mai due inviti insieme */ MD.invitoDetto = true; dilloVoce(FRASI_MD.invito, 3500, 'minatore'); } }
+  return true; });
+Object.assign(window.gioco, { md: { MD, MDS, LIVM, entra: entraMD, esci: esciMD, apri: mdApriLiv, aggiungi: mdAggiungi, togli: mdTogli, rifai: mdRifai, prova: mdProva, giro: mdGiro, menu: mdMenu, clicMenu: mdClicMenu, clicEntrata: mdClicEntrata,
+  sceneM, camM, simula: () => livM && livM.carrelli.map(c => mdSimula(c, MD.prog, livM)), livello: () => livM, presa: presaMD, salva: salvaMDS, veloce: k => { rapido = k; }, disegni: () => renderer.info.render.calls, totale: mdTotale } });
+// ---------- fine dentro la miniera ----------
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', lava: '#ffd8b8', fieno: '#fff1c4', staccionata: '#f0dcc0', orto: '#e6dccb', piccone: '#efe2d0' };
