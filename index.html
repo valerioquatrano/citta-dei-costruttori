@@ -1186,7 +1186,7 @@ async function tornaAlPartenza(i, j, rot) { pezzi(mac.g.position.x, .5, mac.g.po
   mac.extra.forEach(o => o.removeFromParent()); mac.extra = []; mac.carico = null; if (mac === carro) mettiCarro(i, j); else mettiMac(mac, i, j); mac.g.rotation.set(0, rot, 0); mac.ruote.forEach((r, k) => r.position.copy(mac.basi[k]));
   await anim(.25, u => mac.g.scale.setScalar(.01 + u * .99)); mac.g.scale.setScalar(1); plop(); }
 async function prova(lenteOn = false) { if (STR.va || !STR.prog.length || !STR.aperta) return; STR.va = true; STR.colori = []; aggiornaStriscia(); suona('sfx_select', .4, 1.2);
-  { const off = cam.position.clone().sub(controls.target); if (Math.abs(Math.atan2(off.x, off.z)) > .05) { STR.avvio = .9; await pausa(.7); } }   // vista girata: prima di partire torna dritta, così destra e sinistra delle frecce sono quelle dello schermo if (mac.anima) mac.anima('walk');
+  { const off = cam.position.clone().sub(controls.target); if (!window.d2on && Math.abs(Math.atan2(off.x, off.z)) > .05) { STR.avvio = .9; await pausa(.7); } }   // vista girata: prima di partire torna dritta, così destra e sinistra delle frecce sono quelle dello schermo if (mac.anima) mac.anima('walk');
   { const c = cartelloAttivo; if (c) c.posatoOra = false; togliCarico(mac); azzeraCarichi(mac); if (c && mac === MAC[c.m] && (mac.i !== c.start[0] || mac.j !== c.start[1])) { pezzi(mac.g.position.x, .8, mac.g.position.z, 12, 0xffffff, 3); puff(); mettiMac(mac, ...c.start); mac.g.rotation.set(0, 0, 0); if (!metaSp) { metaSp = stellaGrande(wx(c.meta[0]), 2, wx(c.meta[1]), 1.7); metaSp.material.fog = true; } await pausa(.35); } }
   if (cartelloAttivo) invito.visible = manina.visible = false;
   const si = mac.i, sj = mac.j, sr = mac.g.rotation.y; let errore = null;
@@ -1592,7 +1592,7 @@ function controllaCartello() { const c = cartelloAttivo; if (!c || mac !== MAC[c
   if (c.m === 'muratore') { muratore.anima('interact-right', true); setTimeout(() => muratore.anima('idle'), 1200); if (!prima) { const liv = 1 + fattiM(); setTimeout(() => { cantiere(liv); pezzi(wx(36.5), 2, wx(27.5), 30, 0xc4553a, 4); plop(); }, 700); } }
   else cuoreDiFumo();
   if (primaFatti < 3 && fattiM() >= 3) setTimeout(festa, 2800);
-  if (c.tipo === 'posa' && !prima) muro(); nuoviCartelli(true); { const festaOra = primaFatti < 3 && fattiM() >= 3; setTimeout(() => { if (!STR.aperta || STR.va || cartelloAttivo !== c) return; const pr = prossimoCartello(); if (pr && pr !== c && !festaOra) prossimoDiFila(pr); else chiudiStriscia(); }, 3200); }   /* finito un cartello si passa da soli al prossimo (utente 05/12/2026: «Una volta che premo il cartello mi fai fare tutti gli esercizi e amen… Non devo sempre ripremere sto cazzo di cartello») */   /* dopo la vittoria il gioco si chiude da solo e parte «Il prossimo è qui!» (utente 26/11/2026, "Sì, tutte A") */
+  if (c.tipo === 'posa' && !prima) muro(); nuoviCartelli(true); { const festaOra = primaFatti < 3 && fattiM() >= 3; setTimeout(() => { if (!STR.aperta || STR.va || cartelloAttivo !== c || window.d2on) return; /* nel quadro 2D scelgono i bottoni grandi */ const pr = prossimoCartello(); if (pr && pr !== c && !festaOra) prossimoDiFila(pr); else chiudiStriscia(); }, 3200); }   /* finito un cartello si passa da soli al prossimo (utente 05/12/2026: «Una volta che premo il cartello mi fai fare tutti gli esercizi e amen… Non devo sempre ripremere sto cazzo di cartello») */   /* dopo la vittoria il gioco si chiude da solo e parte «Il prossimo è qui!» (utente 26/11/2026, "Sì, tutte A") */
   cartelloAttivo = c;
   if (primaFatti >= 3 || fattiM() < 3) setTimeout(() => { const pr = CARTELLI.find(k => k.g && !CS.stelle[k.id]); if (pr) mettiAnello(...pr.cart, 1.9); }, 2500); }   // anello sul prossimo cartello da fare
 function volaStelle(n) { const p = mac.g.position, v = p.clone().setY(1.5).project(cam), x0 = (v.x + 1) / 2 * innerWidth, y0 = (1 - v.y) / 2 * innerHeight, r = stelleEl.getBoundingClientRect();
@@ -2222,7 +2222,7 @@ function cicloPasso() { const dt = Math.min(orol.getDelta(), .05); fluidita(); t
   for (let k = effetti.length - 1; k >= 0; k--) if (!effetti[k](dt)) effetti.splice(k, 1);
   luce.target.position.copy(controls.target); luce.position.copy(controls.target).add(new THREE.Vector3(14, 26, -18));
   { const dc = cam.position.distanceTo(controls.target); scene.fog.near = 70 + Math.max(0, dc - 30) * 1.5; scene.fog.far = 260 + Math.max(0, dc - 30) * 4; }   // da lontano la nebbia si allontana, così il mondo si vede
-  frecceDom(); controls.update(); camSuolo(); renderer.render(scene, cam); }
+  frecceDom(); controls.update(); camSuolo(); if (!window.d2on) renderer.render(scene, cam); }   /* con il quadro 2D del muratore aperto la città non si disegna: scena nascosta, niente lavoro per niente */
 ciclo();
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
@@ -10028,6 +10028,137 @@ Object.assign(window.gioco, { md: { MD, MDS, LIVM, entra: entraMD, esci: esciMD,
 /* precompilazione degli shader (utente 08/12/2026: «il gioco non scorre fluido»): la misura ha mostrato che il tempo se ne va nella compilazione dei programmi grafici mentre si gioca;
    si compilano tutti una volta sola, subito dopo il caricamento; gli oggetti nascosti (che il gioco mostra solo più avanti, da vicino) si rendono visibili per un istante, solo per compilare, poi tornano nascosti (le luci no: il loro numero deve restare quello vero) */
 setTimeout(() => { const nasc = []; try { scene.traverse(o => { if (!o.visible && !o.isLight) { o.visible = true; nasc.push(o); } }); renderer.compile(scene, cam); } catch (e) {} finally { for (const o of nasc) o.visible = false; } }, 1500);
+// ---------- il muratore in 2D, visto dall'alto (utente 08/12/2026: «gli enigmi non si risolvono più nell'ambiente 3D… una specie di scacchiera, senza distrazioni») ----------
+// Il motore dei programmi è lo stesso (prova, lente, errori, prendi e posa, stelle): cambia solo la scena che mostra il risultato. Con ?3d resta il vecchio 3D.
+{ const NO3D = /[?&]3d(=|&|$)/.test(location.search);
+  const css = document.createElement('style'); css.textContent = `#d2{position:fixed;inset:0;z-index:10;display:none;touch-action:none;width:100%;height:100%}
+body.d2 #d2{display:block;animation:d2in .35s ease-out}@keyframes d2in{from{opacity:0}to{opacity:1}}
+body.d2 #striscia,body.d2 #cartellone,body.d2 #fumetto{z-index:20}body.d2 #cartellone{top:8px}body.d2 #fumetto{display:none!important}body.d2 #obiettivo{display:none!important}
+body.d2 #volume{z-index:21}body.d2 #fantasma,body.d2 .frecciaDom{z-index:30}
+#d2fine{position:fixed;left:50%;top:64%;transform:translate(-50%,-50%);display:none;gap:30px;align-items:center;z-index:22}
+#d2fine button{border:6px solid #fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 0 rgba(0,0,0,.3);padding:0}
+#d2fine .avanti{width:150px;height:150px;border-radius:40px;background:#2f9e4f;animation:luce 1s ease-in-out infinite}#d2fine .avanti svg{width:96px;height:96px}
+body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!important;box-shadow:none!important}
+#d2fine .casa{width:104px;height:104px;border-radius:30px;background:#2f7fd8}#d2fine .casa svg{width:64px;height:64px}`; document.head.appendChild(css);
+  { const enc = s => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")', V = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">',   // riquadro in alto e bottone «via»: omino, mattone e stella cartonati come il quadro, non i vecchi disegni 3D
+      OM = V + '<g stroke="#2C2C2C" stroke-width="3" stroke-linejoin="round"><rect x="19" y="44" width="10" height="14" rx="3" fill="#3b6fd0"/><rect x="35" y="44" width="10" height="14" rx="3" fill="#3b6fd0"/><rect x="16" y="28" width="32" height="22" rx="7" fill="#ff8c1a"/><circle cx="32" cy="22" r="12" fill="#ffd2a6"/><path d="M19 21a13 13 0 0 1 26 0z" fill="#FFC300"/><rect x="15" y="20" width="34" height="5" rx="2.5" fill="#FFC300"/></g><circle cx="27" cy="28" r="1.8" fill="#2C2C2C"/><circle cx="37" cy="28" r="1.8" fill="#2C2C2C"/></svg>',
+      MA = V + '<rect x="6" y="18" width="52" height="28" rx="5" fill="#c4553a" stroke="#2C2C2C" stroke-width="3.5"/><path d="M32 21v11M18 32v11M46 32v11M9 32h46" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none"/></svg>',
+      ST = V + '<polygon points="32,5 40,24 59,26 45,39 49,59 32,48 15,59 19,39 5,26 24,24" fill="#FFC300" stroke="#2C2C2C" stroke-width="3.5" stroke-linejoin="round"/></svg>', cs = document.createElement('style');
+    cs.textContent = `body.d2 #cartellone>img:first-child,body.d2 #striscia .via img.a{content:${enc(OM)}}body.d2 #cartellone>img.px{content:${enc(ST)};image-rendering:auto}body.d2.d2posa #cartellone>img.px,body.d2 #striscia .via img.b{content:${enc(MA)};image-rendering:auto}`; document.head.appendChild(cs); }
+  const cv = document.createElement('canvas'); cv.id = 'd2'; document.body.appendChild(cv); const g = cv.getContext('2d');
+  const fin = document.createElement('div'); fin.id = 'd2fine';
+  fin.innerHTML = '<button class="casa" aria-label="città"><svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#fff"/></svg></button><button class="avanti" aria-label="avanti"><svg viewBox="0 0 24 24"><path d="M6 3.5l15 8.5-15 8.5z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></button>';
+  document.body.appendChild(fin); for (const ev of ['pointerdown', 'click']) fin.addEventListener(ev, e => e.stopPropagation());
+  fin.querySelector('.avanti').addEventListener('click', () => { audio(); if (STR.va) return; const pr = prossimoCartello(); if (pr && pr !== cartelloAttivo && pr.m === 'muratore' && pr.g) clicCartello(CARTELLI.indexOf(pr)); else chiudiStriscia(); });
+  fin.querySelector('.casa').addEventListener('click', () => { audio(); chiudiStriscia(); });
+  cv.addEventListener('pointerdown', e => e.stopPropagation());
+  const S = { on: false, id: null, i0: 0, j0: 0, nc: 6, nr: 5, T: 80, x0: 0, y0: 0, W: 0, H: 0, dpr: 1, reg: 0, fin: null, part: [], tent: null, err: null, ph: 0, pp: null, posato: false, t: 0, n: 0, tPrima: 0 };
+  const NERO = '#2C2C2C';
+  function linea(w) { g.strokeStyle = NERO; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; }
+  function rr(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+  function stellaPath(x, y, R, r, rot) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = rot - Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r : R; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
+  function stella(x, y, R, rot, pieno = true) { stellaPath(x, y, R, R * .46, rot || 0); g.fillStyle = pieno ? '#FFC300' : '#c9c9c9'; g.fill(); linea(Math.max(2, R * .12)); g.stroke(); }
+  function mattone(x, y, w, h) { g.fillStyle = '#c4553a'; rr(x, y, w, h, Math.min(w, h) * .18); g.fill(); linea(Math.max(2, h * .1)); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1.5, h * .07); g.beginPath(); g.moveTo(x + w * .5, y + h * .12); g.lineTo(x + w * .5, y + h * .5); g.moveTo(x + w * .25, y + h * .5); g.lineTo(x + w * .25, y + h * .88); g.moveTo(x + w * .75, y + h * .5); g.lineTo(x + w * .75, y + h * .88); g.moveTo(x + w * .08, y + h * .5); g.lineTo(x + w * .92, y + h * .5); g.stroke(); }
+  function muro(x, y, T, base) { g.fillStyle = base || '#c4553a'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = Math.max(2, T * .03); const h = T / 4;
+    for (let r = 0; r < 4; r++) { const yy = y + r * h; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + T, yy); g.stroke(); const off = (r % 2) * T / 4; for (let k = 0; k < 3; k++) { const xx = x + off + k * T / 2; if (xx > x + 2 && xx < x + T - 2) { g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx, yy + h); g.stroke(); } } }
+    linea(Math.max(3, T * .05)); g.strokeRect(x + 1, y + 1, T - 2, T - 2); }
+  function casaCella(x, y, T) { g.fillStyle = '#efe0b8'; g.fillRect(x, y, T, T); g.fillStyle = '#d9533c'; g.fillRect(x, y, T, T * .62); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = Math.max(2, T * .04); g.beginPath(); g.moveTo(x, y + T * .31); g.lineTo(x + T, y + T * .31); g.stroke(); linea(Math.max(3, T * .05)); g.strokeRect(x + 1, y + 1, T - 2, T - 2); }
+  function alberoCella(x, y, T) { const cx = x + T / 2; g.fillStyle = '#8a5a2b'; rr(cx - T * .09, y + T * .55, T * .18, T * .36, 3); g.fill(); linea(Math.max(2, T * .04)); g.stroke(); g.fillStyle = '#2f9e4f';
+    for (const [dx, dy, r] of [[-.2, .5, .2], [.2, .5, .2], [0, .36, .27]]) { g.beginPath(); g.arc(cx + dx * T, y + dy * T, r * T, 0, 7); g.fill(); g.stroke(); } }
+  function acquaCella(x, y, T, mare) { g.fillStyle = mare ? '#2b7fd0' : '#5bb8f0'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = Math.max(2, T * .05); g.lineCap = 'round';
+    for (const [a, b] of [[.3, .35], [.62, .7]]) { g.beginPath(); g.moveTo(x + T * (a - .2), y + T * b); g.quadraticCurveTo(x + T * a, y + T * (b - .12), x + T * (a + .2), y + T * b); g.quadraticCurveTo(x + T * (a + .4), y + T * (b + .12), x + T * (a + .6), y + T * b); g.stroke(); } }
+  function mucchioCella(x, y, T) { const w = T * .34, h = T * .2, bx = x + T * .16, by = y + T * .6; mattone(bx, by, w, h); mattone(bx + w + T * .02, by, w, h); mattone(bx + w * .5 + T * .01, by - h - T * .02, w, h); }
+  function gallina(cx, cy, T, t, alt) { const u = T / 100; g.save(); g.translate(cx, cy + 22 * u - alt * T); g.scale(u, u); g.rotate(Math.sin(t * 5) * .04);
+    g.fillStyle = '#fff'; linea(3.5); g.beginPath(); g.ellipse(0, -14, 26, 21, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(22, -20); g.lineTo(38, -36); g.lineTo(32, -12); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.arc(-22, -34, 12, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#e03a3a'; for (const dx of [-26, -20, -14]) { g.beginPath(); g.arc(dx, -46, 5, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = '#ff9a1e'; g.beginPath(); g.moveTo(-32, -34); g.lineTo(-44, -30); g.lineTo(-32, -27); g.closePath(); g.fill(); g.stroke(); g.fillStyle = NERO; g.beginPath(); g.arc(-25, -36, 2.5, 0, 7); g.fill();
+    g.strokeStyle = '#ff9a1e'; g.lineWidth = 4; g.beginPath(); g.moveTo(-6, 6); g.lineTo(-6, 20); g.moveTo(8, 6); g.lineTo(8, 20); g.stroke(); g.restore(); }
+  function uomo(cx, cy, T, o) { const u = T / 118, fy = cy + T * .38;
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(cx, fy + 2, T * .26 * o.sc, T * .07 * o.sc, 0, 0, 7); g.fill();
+    g.save(); g.translate(cx, fy - o.alt * T); g.rotate(o.rz); g.scale(u * o.sc * (o.flip ? -1 : 1), u * o.sc);
+    const pa = o.cammina ? Math.sin(o.ph) * 7 : 0; g.fillStyle = '#3b6fd0'; linea(3.5);
+    rr(-17, -26 - Math.max(0, -pa), 14, 26 + Math.max(0, -pa), 5); g.fill(); g.stroke(); rr(3, -26 - Math.max(0, pa), 14, 26 + Math.max(0, pa), 5); g.fill(); g.stroke();
+    g.fillStyle = '#ffd2a6'; const su = o.az ? -28 : 0;   // le braccia: giù, o alzate quando prende o posa
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 25, -56); g.lineTo(s * 33 + s * (o.az ? 2 : 0), -42 + su - (o.cammina && !o.az ? Math.sin(o.ph + (s > 0 ? 0 : 3)) * 5 : 0)); g.lineWidth = 11; g.strokeStyle = '#ffd2a6'; g.stroke(); g.lineWidth = 3.5; }
+    linea(3.5); g.fillStyle = '#ff8c1a'; rr(-24, -64, 48, 42, 11); g.fill(); g.stroke(); g.fillStyle = '#ffe08a'; g.fillRect(-23, -50, 46, 6); g.fillRect(-23, -36, 46, 6); linea(3.5); rr(-24, -64, 48, 42, 11); g.stroke();
+    g.fillStyle = '#ffd2a6'; g.beginPath(); g.arc(0, -82, 20, 0, 7); g.fill(); g.stroke();
+    if (o.dir !== 'su') { g.fillStyle = NERO; const ex = o.dir === 'lato' ? [4, 13] : [-7, 7]; for (const x of ex) { g.beginPath(); g.arc(x, -83, 3, 0, 7); g.fill(); } g.strokeStyle = NERO; g.lineWidth = 3; g.beginPath(); g.arc(o.dir === 'lato' ? 9 : 0, -76, 7, .15 * Math.PI, .85 * Math.PI); g.stroke(); }
+    g.fillStyle = '#FFC300'; linea(3.5); g.beginPath(); g.arc(0, -86, 22, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); rr(-27, -87, 54, 9, 4); g.fill(); g.stroke(); g.fillStyle = '#ffe680'; rr(-6, -110, 12, 10, 3); g.fill(); g.stroke();
+    if (o.carico) mattone(-17, -128, 34, 20);
+    g.restore(); }
+  function lente(x, y, T, t) { g.save(); g.translate(x, y + Math.sin(t * 5) * 3); g.scale(T / 100, T / 100); g.lineCap = 'round'; g.strokeStyle = NERO; g.lineWidth = 18; g.beginPath(); g.moveTo(14, 14); g.lineTo(44, 44); g.stroke(); g.strokeStyle = '#8a5fe0'; g.lineWidth = 10; g.beginPath(); g.moveTo(14, 14); g.lineTo(44, 44); g.stroke();
+    g.fillStyle = 'rgba(205,184,245,.6)'; g.beginPath(); g.arc(-8, -8, 30, 0, 7); g.fill(); g.strokeStyle = NERO; g.lineWidth = 16; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 8; g.stroke(); g.restore(); }
+  function scoppia(i, j, n, col, forte) { for (let k = 0; k < n; k++) { const a = Math.random() * 7, v = (forte ? 2.6 : 1.7) * (.4 + Math.random()); S.part.push({ i, j, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.4, t: 0, vita: .9 + Math.random() * .6, col: col[k % col.length], r: .07 + Math.random() * .07, st: Math.random() < .5 }); } }
+  function vista(c) { const pp = [c.start, c.meta, ...(c.mucchio ? [c.mucchio] : [])], xs = pp.map(p => p[0]), zs = pp.map(p => p[1]);
+    let a = Math.min(...xs) - 2, b = Math.max(...xs) + 2, d = Math.min(...zs) - 2, e = Math.max(...zs) + 2;
+    while (b - a + 1 < 6) { a--; if (b - a + 1 < 6) b++; } while (e - d + 1 < 5) { d--; if (e - d + 1 < 5) e++; }
+    S.i0 = a; S.j0 = d; S.nc = b - a + 1; S.nr = e - d + 1; }
+  function impagina() { const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    S.W = W; S.H = H; S.dpr = dpr; const nu = nuvEl.getBoundingClientRect(), sr = strEl.getBoundingClientRect();
+    const alto = nuvEl.style.display !== 'none' ? nu.bottom + 8 : 20, basso = strEl.style.display !== 'none' ? sr.top - 12 : H - 20;
+    const T = Math.max(30, Math.floor(Math.min((W - 40) / S.nc, (basso - alto - 10) / S.nr, 130))); S.T = T; S.x0 = Math.round((W - T * S.nc) / 2); S.y0 = Math.round(alto + (basso - alto - T * S.nr) / 2); }
+  function entra() { S.reg = (window.gioco.registro || []).length; S.id = null; fin.style.display = 'none'; S.t = 0; }
+  function esci() { fin.style.display = 'none'; S.fin = null; S.id = null; S.part = []; }
+  function passo(ora) { const dt = Math.min(.05, (ora - S.tPrima) / 1000 || .016); S.tPrima = ora; S.t += dt;
+    const c = cartelloAttivo, att = !NO3D && !!STR.aperta && !!c && c.m === 'muratore' && mac === muratore;
+    if (att !== S.on) { S.on = att; window.d2on = att; document.body.classList.toggle('d2', att); if (att) entra(); else esci(); }
+    if (!att) return;
+    if (S.id !== c.id) { S.id = c.id; S.sx = null; vista(c); S.fin = null; S.err = null; S.tent = null; S.part = []; S.posato = !!c.posatoOra; fin.style.display = 'none'; S.n = 0; }
+    if (S.n++ % 6 === 0) impagina();
+    const R = window.gioco.registro || []; if (R.length < S.reg) S.reg = R.length;
+    for (; S.reg < R.length; S.reg++) { const r = R[S.reg]; if (typeof r === 'string' && r.startsWith('cartello:')) { const s = +r.split(':')[2] || 1; S.fin = { t: S.t + 1.3, s, ap: 0 }; const m = c.meta; scoppia(m[0], m[1], 34, ['#FFC300', '#ff8c1a', '#ffffff', '#2f9e4f'], true); } }
+    if (c.posatoOra && !S.posato) { S.posato = true; scoppia(c.meta[0], c.meta[1], 20, ['#c4553a', '#ffd84a', '#ffffff']); } else if (!c.posatoOra) S.posato = false;
+    if (STR.va && S.fin) { S.fin = null; fin.style.display = 'none'; }
+    if (S.fin && S.t > S.fin.t && fin.style.display !== 'flex' && !STR.va) fin.style.display = 'flex';
+    { const ke = STR.colori.findIndex(q => q === 'err');   // il botto: la casella contro cui il muratore ha sbattuto, calcolata dal punto di partenza passo per passo
+      if (ke < 0) S.gia = false;
+      else if (STR.va && !S.gia) { S.gia = true; let i = c.start[0], j = c.start[1]; for (let q = 0; q < ke; q++) { const dd = DIR[STR.prog[q]]; if (dd) { i += dd[0]; j += dd[1]; } }
+        const dd = DIR[STR.prog[ke]], ci = dd ? i + dd[0] : i, cj = dd ? j + dd[1] : j;
+        if (!dd || esitoCella(ci, cj) !== 'ok') { S.err = { i: ci, j: cj, t: 0 }; scoppia(ci, cj, 26, ['#ff7a1a', '#FFC300', '#e03a3a', '#ffffff'], true); } } }
+    document.body.classList.toggle('d2posa', c.tipo === 'posa'); document.body.classList.toggle('d2fine', fin.style.display === 'flex');   /* a fine livello si illumina solo «avanti»: Prova si spegne */
+    disegna(dt); }
+  function disegna(dt) { const { T, x0, y0, nc, nr, i0, j0 } = S, W = S.W, H = S.H, c = cartelloAttivo; g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const cielo = g.createLinearGradient(0, 0, 0, H); cielo.addColorStop(0, '#bfe9fb'); cielo.addColorStop(1, '#e6f6df'); g.fillStyle = cielo; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(0,0,0,.2)'; rr(x0 - 6, y0 + 2, nc * T + 12, nr * T + 14, 24); g.fill(); g.fillStyle = NERO; rr(x0 - 9, y0 - 9, nc * T + 18, nr * T + 18, 24); g.fill();
+    g.save(); rr(x0, y0, nc * T, nr * T, 15); g.clip();
+    const px = i => x0 + (i - i0) * T, py = j => y0 + (j - j0) * T;
+    for (let i = i0; i < i0 + nc; i++) for (let j = j0; j < j0 + nr; j++) { const x = px(i), y = py(j), e = dentro(i, j) ? esitoCella(i, j) : 'mare';
+      g.fillStyle = (i + j) % 2 ? '#7fd05a' : '#9be46f'; g.fillRect(x, y, T, T);
+      if (MUCCHI.some(p => p[0] === i && p[1] === j)) mucchioCella(x, y, T); else if (e === 'mare') acquaCella(x, y, T, true); else if (e === 'stagno') acquaCella(x, y, T, false); else if (e === 'albero') alberoCella(x, y, T);
+      else if (e === 'blocco') { const b = blocchi.get(`${i},${j},0`), tp = b ? String(b.tipo) : '', ec = CARTELLI.some(k => k.tipo === 'posa' && k.meta[0] === i && k.meta[1] === j);
+        if (ec || /brick|mattone/.test(tp)) muro(x, y, T); else if (/wood|plank|trunk|door/.test(tp)) muro(x, y, T, '#b8844a'); else if (/stone|gravel|rock|cobble|concrete|grey|gray/.test(tp)) muro(x, y, T, '#9aa3a8'); else if (b) muro(x, y, T, '#d8b774'); else casaCella(x, y, T); } }
+    if (c.tipo === 'posa' && !c.posatoOra && esitoCella(...c.meta) !== 'blocco') { const [mi, mj] = c.meta, x = px(mi), y = py(mj); g.fillStyle = 'rgba(196,85,58,.38)'; g.fillRect(x, y, T, T); g.setLineDash([T * .12, T * .09]); linea(Math.max(3, T * .05)); g.strokeStyle = '#c4553a'; g.strokeRect(x + 3, y + 3, T - 6, T - 6); g.setLineDash([]); g.globalAlpha = .75; mattone(x + T * .2, y + T * .55, T * .6, T * .3); g.globalAlpha = 1; }   /* nel quadrato tratteggiato si vede il mattone che manca */
+    if (c.tipo === 'posa' && c.mucchio && !(muratore.carico) && !c.posatoOra) { const [mi, mj] = c.mucchio, y = py(mj) + Math.sin(S.t * 4) * T * .05; mattone(px(mi) + T * .33, y + T * .02, T * .34, T * .2); }
+    g.restore();
+    // la gallina del cartello 6: ferma accanto al mucchio, salta quando il muratore prova a prenderla
+    if (chioccia && chioccia.o) { const gi = chioccia.o.position.x + MEZZO, gj = chioccia.o.position.z + MEZZO; if (gi > i0 - .5 && gi < i0 + nc && gj > j0 - .5 && gj < j0 + nr) gallina(x0 + (gi - i0 + .5) * T, y0 + (gj - j0 + .5) * T, T, S.t, chioccia.o.position.y * .5); }
+    // la stella sulla meta (sparisce quando il muratore arriva)
+    if (metaSp && metaSp.parent) { const [mi, mj] = c.meta, sx = px(mi) + T / 2, sy = py(mj) + T / 2 - T * .12 + Math.sin(S.t * 3) * T * .06; g.fillStyle = 'rgba(255,230,120,' + (.35 + .15 * Math.sin(S.t * 4)) + ')'; g.beginPath(); g.arc(sx, sy, T * .44, 0, 7); g.fill(); stella(sx, sy, T * .34, Math.sin(S.t * 2) * .2); }
+    // l'errore: la casella dove il muratore non può andare lampeggia in rosso
+    if (S.err) { S.err.t += dt; const e = S.err, a = Math.max(0, 1 - e.t / 1.8), x = px(e.i), y = py(e.j); if (e.t > 1.8) S.err = null; else { g.save(); g.globalAlpha = a * (.55 + .45 * Math.sin(e.t * 14)); g.fillStyle = 'rgba(224,58,58,.5)'; g.fillRect(x, y, T, T); linea(Math.max(4, T * .07)); g.strokeStyle = '#e03a3a'; g.strokeRect(x + 3, y + 3, T - 6, T - 6); g.lineWidth = Math.max(6, T * .12); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(x + T * .28, y + T * .28); g.lineTo(x + T * .72, y + T * .72); g.moveTo(x + T * .72, y + T * .28); g.lineTo(x + T * .28, y + T * .72); g.stroke(); g.restore();
+        { const bx = x + T / 2, by = y + T / 2, pu = 1 + Math.sin(e.t * 18) * .12, Rb = T * 1.15 * pu * Math.min(1, e.t * 8 + .3), N = 16;   // lo scoppio del botto: stella a punte arancione e gialla, e stelline che girano sopra la testa
+          g.save(); g.globalAlpha = Math.min(1, a * 1.6); for (const [rb, col] of [[1, '#ff7a1a'], [.62, '#FFC300']]) { g.beginPath(); for (let k = 0; k < N * 2; k++) { const an = k * Math.PI / N + e.t * 2, q = (k % 2 ? .55 : 1) * Rb * rb; g[k ? 'lineTo' : 'moveTo'](bx + Math.cos(an) * q, by + Math.sin(an) * q); } g.closePath(); g.fillStyle = col; g.fill(); linea(Math.max(2, T * .035)); g.stroke(); } g.restore(); } } }
+    // il muratore: la sua posizione viene dal motore del gioco, che continua a muoverlo
+    { const rx = mac.g.position.x + MEZZO, rz = mac.g.position.z + MEZZO; if (S.sx == null || Math.hypot(rx - S.sx, rz - S.sz) > 3) { S.sx = rx; S.sz = rz; }
+      const moto = S.pp ? Math.hypot(rx - S.pp[0], rz - S.pp[1]) : 0, resto = Math.hypot(rx - S.sx, rz - S.sz); S.pp = [rx, rz]; const cammina = moto > .004 || resto > .03; if (cammina) S.ph += dt * 15;
+      const kk = 1 - Math.exp(-dt * 22); S.sx += (rx - S.sx) * kk; S.sz += (rz - S.sz) * kk;   /* l'omino scivola morbido da una casella all'altra, senza scatti */
+      const mx = S.sx, mz = S.sz, cx = x0 + (mx - i0 + .5) * T, cy = y0 + (mz - j0 + .5) * T;
+      const rot = mac.g.rotation.y, fx = Math.cos(rot), fz = -Math.sin(rot), vert = Math.abs(fz) > Math.abs(fx) + .05, dir = vert ? (fz < 0 ? 'su' : 'giu') : 'lato';
+      let az = false; if (STR.va) { const k = STR.colori.findIndex(q => q === 'att'); az = k >= 0 && AZ6.includes(STR.prog[k]); }
+      const sc = Math.max(.01, Math.min(1.3, mac.g.scale.x)) * (1 + Math.sin(S.t * 3) * .015);
+      uomo(cx, cy, T, { dir, flip: !vert && fx < 0, cammina, ph: S.ph, az, carico: !!muratore.carico, sc, alt: Math.max(0, mac.g.position.y) * .8 + (cammina ? Math.abs(Math.sin(S.ph)) * .05 : 0), rz: (mac.g.rotation.z || 0) + (S.err ? Math.sin(S.t * 45) * .16 * Math.max(0, 1 - S.err.t / 1.2) : 0) });
+      if (S.err && S.err.t < 1.4) for (let k = 0; k < 3; k++) { const an = S.t * 7 + k * 2.1; stella(cx + Math.cos(an) * T * .3, cy - T * .55 + Math.sin(an) * T * .09, T * .09, an, true); }
+      if (typeof lenteSp !== 'undefined' && lenteSp && lenteSp.visible && STR.va) lente(cx + T * .66, cy - T * .66, T * .75, S.t); }
+    // coriandoli e scintille
+    for (let k = S.part.length - 1; k >= 0; k--) { const p = S.part[k]; p.t += dt; p.vy += 4.5 * dt; p.i += p.vx * dt; p.j += p.vy * dt; if (p.t > p.vita) { S.part.splice(k, 1); continue; }
+      g.globalAlpha = Math.max(0, 1 - p.t / p.vita); const x = x0 + (p.i - i0 + .5) * T, y = y0 + (p.j - j0 + .5) * T; if (p.st) { g.fillStyle = p.col; stellaPath(x, y, p.r * T * 1.3, p.r * T * .6, p.t * 6); g.fill(); } else { g.fillStyle = p.col; g.beginPath(); g.arc(x, y, p.r * T, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    // fine del livello: le stelle guadagnate, poi due bottoni grandi (avanti e città)
+    if (S.fin && S.t > S.fin.t) { S.fin.ap = Math.min(1, S.fin.ap + dt * 3); const a = S.fin.ap; g.fillStyle = 'rgba(255,255,255,' + (.6 * a) + ')'; g.fillRect(0, 0, W, H);
+      const R = Math.min(W / 13, 52) * (.4 + .6 * a), cy = H * .27; for (let k = 0; k < 3; k++) { const dy = k === 1 ? -R * .35 : 0; stella(W / 2 + (k - 1) * R * 2.3, cy + dy + Math.sin(S.t * 3 + k) * 4, R * (k < S.fin.s ? 1 : .8), Math.sin(S.t * 2 + k) * .12, k < S.fin.s); } } }
+  function giro(ora) { requestAnimationFrame(giro); try { if (document.hidden && !S.on) return; passo(ora); } catch (e) { try { (window.gioco.errori = window.gioco.errori || []).push('2d: ' + String(e && e.stack || e).slice(0, 400)); } catch (e2) {} } }
+  requestAnimationFrame(giro); window.gioco.d2 = { stato: S, attivo: () => S.on };
+}
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', lava: '#ffd8b8', fieno: '#fff1c4', staccionata: '#f0dcc0', orto: '#e6dccb', piccone: '#efe2d0' };
