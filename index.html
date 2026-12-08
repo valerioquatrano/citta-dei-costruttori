@@ -2143,7 +2143,9 @@ let pesoF = 0;
 const FLU = { t0: performance.now(), n: 0, somma: 0, pr: Math.min(devicePixelRatio, 1.5), ultimo: 0 };
 function fluidita() { const ora = performance.now(); if (FLU.ultimo) { const d = ora - FLU.ultimo; if (d < 250) { FLU.n++; FLU.somma += d; } } FLU.ultimo = ora;
   if (ora - FLU.t0 > 2000) { if (FLU.n > 20 && FLU.somma / FLU.n > 26 && FLU.pr > .7) { FLU.pr = FLU.pr > 1 ? 1 : FLU.pr > .8 ? .8 : .7; renderer.setPixelRatio(FLU.pr); renderer.setSize(innerWidth, innerHeight); } FLU.t0 = ora; FLU.n = 0; FLU.somma = 0; } }
-function ciclo() { const dt = Math.min(orol.getDelta(), .05); fluidita(); tempo += dt;
+/* se un errore nascosto fermasse questo ciclo, la città resterebbe congelata con i bottoni ancora vivi: l'immagine dopo si chiede PRIMA, e ogni errore si scrive in console e nel registro invece di fermare tutto (utente 08/12/2026: «tutto bloccato») */
+function ciclo() { requestAnimationFrame(ciclo); try { cicloPasso(); } catch (e) { console.error('ciclo:', e); try { (window.gioco.errori = window.gioco.errori || []).push(String(e && e.stack || e).slice(0, 400)); } catch (e2) {} } }
+function cicloPasso() { const dt = Math.min(orol.getDelta(), .05); fluidita(); tempo += dt;
   if (pesoF++ % 60 === 0) pesoNuovi(); if (pesoF % 6 === 0) pesoDistanze();
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = cam.position.distanceTo(controls.target) < 60 || pesoF % 6 === 0;   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su 6; prima 1 su 3 tre
   if (omino.o) {
@@ -2195,7 +2197,7 @@ function ciclo() { const dt = Math.min(orol.getDelta(), .05); fluidita(); tempo 
   for (let k = effetti.length - 1; k >= 0; k--) if (!effetti[k](dt)) effetti.splice(k, 1);
   luce.target.position.copy(controls.target); luce.position.copy(controls.target).add(new THREE.Vector3(14, 26, -18));
   { const dc = cam.position.distanceTo(controls.target); scene.fog.near = 70 + Math.max(0, dc - 30) * 1.5; scene.fog.far = 260 + Math.max(0, dc - 30) * 4; }   // da lontano la nebbia si allontana, così il mondo si vede
-  frecceDom(); controls.update(); camSuolo(); renderer.render(scene, cam); requestAnimationFrame(ciclo); }
+  frecceDom(); controls.update(); camSuolo(); renderer.render(scene, cam); }
 ciclo();
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
