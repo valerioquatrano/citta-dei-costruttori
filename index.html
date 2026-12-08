@@ -820,8 +820,33 @@ renderer.domElement.addEventListener('pointerup', e => { if (!giu) return; const
 /* sul passaggio del mouse il raycast si fa al massimo ogni 120 ms e lo stesso risultato serve a tutte le etichette: prima ogni movimento lo rifaceva 3 volte e il gioco andava a scatti */
 let _cmT = 0, _cmH = null;
 function colpoMove(x, y) { const t = performance.now(); if (t - _cmT > 120) { _cmT = t; _cmH = colpo(x, y); } return _cmH; }
-function colpo(x, y) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, cam);
-  return ray.intersectObjects(scene.children, true).find(h => h.object.userData.tipo && h.object.visible && !(strumento !== 'cammina' && h.object.material === matPresa)); } // costruendo, la zona di clic larga degli animali non copre i blocchi
+/* il raggio del mouse si tira solo contro gli oggetti che possono essere scelti (quelli con userData.tipo), non contro tutta la scena: prima ogni clic e ogni passaggio del mouse controllava una per una le migliaia di copie di alberi, fiori ed erba (100-170 ms a ogni clic = i piccoli blocchi; misurato 08/12/2026 con la scheda video vera); l'elenco si rifà al massimo ogni 250 ms */
+/* le copie (InstancedMesh) cliccabili, come gli alberi: il raggio le provava tutte una per una; adesso scarta in un attimo quelle lontane dal raggio e prova con precisione solo le poche vicine (stesso risultato di prima) */
+const _ist = { m: new THREE.Mesh(), l: new THREE.Matrix4(), w: new THREE.Matrix4(), id: new THREE.Matrix4(), hits: [] };
+function griglieIstanze(me) { const n = me.count, a = me.instanceMatrix.array, g = me.geometry, R0 = g.boundingSphere.radius + g.boundingSphere.center.length(), celle = new Map();   // le istanze si raggruppano in celle di 16 unità, ognuna con la sua sfera
+  for (let i = 0; i < n; i++) { const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], k = (Math.floor(x / 16) + 4096) * 8192 + (Math.floor(z / 16) + 4096); let c = celle.get(k);
+    if (!c) { c = { ids: [], x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9, r: 0 }; celle.set(k, c); }
+    const s = Math.max(Math.hypot(a[o], a[o + 1], a[o + 2]), Math.hypot(a[o + 4], a[o + 5], a[o + 6]), Math.hypot(a[o + 8], a[o + 9], a[o + 10]));
+    c.ids.push(i); if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y; if (z < c.z0) c.z0 = z; if (z > c.z1) c.z1 = z; c.r = Math.max(c.r, R0 * s + .01); }
+  return [...celle.values()].map(c => ({ ids: Int32Array.from(c.ids), cx: (c.x0 + c.x1) / 2, cy: (c.y0 + c.y1) / 2, cz: (c.z0 + c.z1) / 2, q: Math.pow(Math.hypot(c.x1 - c.x0, c.y1 - c.y0, c.z1 - c.z0) / 2 + c.r, 2) })); }
+function raycastIstanze(raycaster, intersects) {
+  if (!this.matrixWorld.equals(_ist.id)) return Object.getPrototypeOf(this).raycast.call(this, raycaster, intersects);   // se l'insieme è spostato o ruotato, si usa il metodo di sempre
+  const g = this.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+  const n = this.count, mat = this.instanceMatrix, a = mat.array, ud = this.userData, t0 = performance.now();
+  if (!ud._G || ((ud._ver !== mat.version || ud._n !== n) && t0 - ud._tG > 1000)) { ud._G = griglieIstanze(this); ud._ver = mat.version; ud._n = n; ud._tG = t0; }
+  const R0 = g.boundingSphere.radius + g.boundingSphere.center.length(), ro = raycaster.ray.origin, rd = raycaster.ray.direction;
+  for (const c of ud._G) { const x = c.cx - ro.x, y = c.cy - ro.y, z = c.cz - ro.z, t = x * rd.x + y * rd.y + z * rd.z; if (x * x + y * y + z * z - t * t > c.q) continue;
+    for (const i of c.ids) { if (i >= n) continue; const o = i * 16, R = R0 * Math.max(Math.hypot(a[o], a[o + 1], a[o + 2]), Math.hypot(a[o + 4], a[o + 5], a[o + 6]), Math.hypot(a[o + 8], a[o + 9], a[o + 10])) + .01,
+        px = a[o + 12] - ro.x, py = a[o + 13] - ro.y, pz = a[o + 14] - ro.z, tt = px * rd.x + py * rd.y + pz * rd.z; if (px * px + py * py + pz * pz - tt * tt > R * R) continue;
+      this.getMatrixAt(i, _ist.l); _ist.w.multiplyMatrices(this.matrixWorld, _ist.l); const m = _ist.m; m.matrixWorld = _ist.w; m.geometry = g; m.material = this.material; _ist.hits.length = 0; m.raycast(raycaster, _ist.hits);
+      for (const h of _ist.hits) { h.instanceId = i; h.object = this; intersects.push(h); } } }
+}
+let _bersT = -1e9, _bers = [];
+function bersagliClic() { const t = performance.now(); if (t - _bersT > 250) { _bersT = t; _bers = []; scene.traverse(o => { if (o.userData && o.userData.tipo && o.raycast && !o.isGroup) { if (o.isInstancedMesh && !o.userData._rapido) { o.userData._rapido = 1; o.raycast = raycastIstanze; } _bers.push(o); } }); } return _bers; }
+let _ccT = -1e9, _ccX = -1, _ccY = -1, _ccR = null;
+function colpo(x, y) { const t = performance.now(); if (x === _ccX && y === _ccY && t - _ccT < 80) return _ccR; _ccX = x; _ccY = y; _ccT = t; return (_ccR = colpoVero(x, y)); }   // più parti del gioco chiedono lo stesso colpo nello stesso istante: si calcola una volta sola
+function colpoVero(x, y) { mouse.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(mouse, cam);
+  return ray.intersectObjects(bersagliClic(), false).find(h => h.object.userData.tipo && h.object.visible && !(strumento !== 'cammina' && h.object.material === matPresa)); } // costruendo, la zona di clic larga degli animali non copre i blocchi
 renderer.domElement.addEventListener('pointermove', e => { ultimoMouse = { x: e.clientX, y: e.clientY }; if (!giu) aggiornaAnteprima(); else anteprima.visible = false; });
 renderer.domElement.addEventListener('pointerleave', () => { ultimoMouse = null; anteprima.visible = false; });
 function clic(x, y) {
@@ -2142,12 +2167,12 @@ let pesoF = 0;
 /* se il computer fatica (immagini più lunghe di 26 ms per due secondi) la risoluzione scende un gradino: il gioco torna fluido invece di andare a scatti; non risale mai, così non balla (utente 06/12/2026: «il gioco va a scatti») */
 const FLU = { t0: performance.now(), n: 0, somma: 0, pr: Math.min(devicePixelRatio, 1.5), ultimo: 0 };
 function fluidita() { const ora = performance.now(); if (FLU.ultimo) { const d = ora - FLU.ultimo; if (d < 250) { FLU.n++; FLU.somma += d; } } FLU.ultimo = ora;
-  if (ora - FLU.t0 > 2000) { if (FLU.n > 20 && FLU.somma / FLU.n > 26 && FLU.pr > .7) { FLU.pr = FLU.pr > 1 ? 1 : FLU.pr > .8 ? .8 : .7; renderer.setPixelRatio(FLU.pr); renderer.setSize(innerWidth, innerHeight); } FLU.t0 = ora; FLU.n = 0; FLU.somma = 0; } }
+  if (ora - FLU.t0 > 2000) { if (FLU.n > 20 && FLU.somma / FLU.n > 20 && FLU.pr > .7) { FLU.pr = FLU.pr > 1 ? 1 : FLU.pr > .8 ? .8 : .7; renderer.setPixelRatio(FLU.pr); renderer.setSize(innerWidth, innerHeight); } FLU.t0 = ora; FLU.n = 0; FLU.somma = 0; } }
 /* se un errore nascosto fermasse questo ciclo, la città resterebbe congelata con i bottoni ancora vivi: l'immagine dopo si chiede PRIMA, e ogni errore si scrive in console e nel registro invece di fermare tutto (utente 08/12/2026: «tutto bloccato») */
 function ciclo() { requestAnimationFrame(ciclo); try { cicloPasso(); } catch (e) { console.error('ciclo:', e); try { (window.gioco.errori = window.gioco.errori || []).push(String(e && e.stack || e).slice(0, 400)); } catch (e2) {} } }
 function cicloPasso() { const dt = Math.min(orol.getDelta(), .05); fluidita(); tempo += dt;
   if (pesoF++ % 60 === 0) pesoNuovi(); if (pesoF % 6 === 0) pesoDistanze();
-  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = cam.position.distanceTo(controls.target) < 60 || pesoF % 6 === 0;   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su 6; prima 1 su 3 tre
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (cam.position.distanceTo(controls.target) < 60 && pesoF % 2 === 0) || pesoF % 6 === 0;   /* le ombre si ricalcolano un'immagine su due (da vicino) invece di ogni immagine: dimezza i disegni delle ombre e a occhio non si nota (08/12/2026, fluidità) */   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su 6; prima 1 su 3 tre
   if (omino.o) {
     if (omino.saltone) { const s = omino.saltone; s.t += dt; const u = Math.min(1, s.t / (s.dur || .9)); omino.pos.lerpVectors(s.da, s.a, u); omino.o.position.y = Math.sin(u * Math.PI) * (s.alt === undefined ? 4.5 : s.alt);
       if (u >= 1) { omino.saltone = null; omino.o.position.y = 0; anima('idle'); suona('sfx_bump', .3, 1.2); if (s.fine) s.fine(); } }
