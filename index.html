@@ -9181,7 +9181,7 @@ t73B.forEach(b => { b.p.g.visible = true; b.p.g.position.set(b.h.position.x + 1.
 const t73Att = ms => new Promise(r => setTimeout(r, ms));
 const t73Bolla = (testo, ms) => { if (tut >= 0) return; clearTimeout(tFumC); fumetto.textContent = testo; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, ms); };
 async function t73Corri(b, x1, z1, dur, tok, portaSacco, solo) { const x0 = b.h.position.x, z0 = b.h.position.z; if (Math.hypot(x1 - x0, z1 - z0) < .05) return; b.h.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-  await t28Anim(dur, u => { if (tok !== T73.tok) return; const y = Math.abs(Math.sin(u * dur * 7)) * .22; b.h.position.set(x0 + (x1 - x0) * u, y, z0 + (z1 - z0) * u); if (!solo) { b.p.g.position.set(b.h.position.x, y + 1.15, b.h.position.z); b.p.g.rotation.y = b.h.rotation.y; } if (b.sacco) b.sacco.position.set(b.h.position.x, y + 2.7, b.h.position.z); }); }
+  await t28Anim(dur, u => { if (tok !== T73.tok) return; const y = Math.abs(Math.sin(u * dur * 7)) * .22; b.h.position.set(x0 + (x1 - x0) * u, y, z0 + (z1 - z0) * u); if (T73.va || T73R.va) t73Spingi(b.h.position, 1.3); if (!solo) { b.p.g.position.set(b.h.position.x, y + 1.15, b.h.position.z); b.p.g.rotation.y = b.h.rotation.y; } if (b.sacco) b.sacco.position.set(b.h.position.x, y + 2.7, b.h.position.z); }); }
 function t73Monta(b) { b.p.g.position.set(b.h.position.x, 1.15, b.h.position.z); b.p.g.rotation.y = b.h.rotation.y; b.p.anima('idle'); }
 async function t73Volo(c, a, b2, dur, alto, tok) { c.visible = true; await t28Anim(dur, u => { if (tok !== T73.tok) return; c.position.set(a.x + (b2.x - a.x) * u, a.y + (b2.y - a.y) * u + Math.sin(u * Math.PI) * alto, a.z + (b2.z - a.z) * u); c.rotation.y = u * 6; }); }
 const t73Polvere = (x, z) => { const m = t28Fumo.find(f => f.userData.t > 2.2); if (m) { m.userData.t = 1.2; m.position.set(x, .6, z); m.visible = true; m.scale.setScalar(.7); } };
@@ -9277,7 +9277,9 @@ const t73Ostacoli = { box: [], cer: [] };
 for (const [i0, j0] of T28_CASETTE) t73Ostacoli.box.push([wx(i0) - .5, wx(i0) + 3.5, wx(j0) - .5, wx(j0) + 3.5]);
 for (const [IS, zz] of [[T28_IS, T28_ZS], [T28_IS2, T28_ZS2]]) { const xs = wx(IS); t73Ostacoli.box.push([xs - 7, xs + 1, zz - 6.6, zz - 2.1]); t73Ostacoli.cer.push([wx(IS - 17), zz - 4.5, 2.2]); }
 for (const [x, z] of [[B73X - 5.2, B73Z - 1.5], [B73X + 5, B73Z - 2.5], [B73X + .5, B73Z - 6]]) t73Ostacoli.cer.push([x, z, 3]);
-function t73Spingi(pos, m) { for (const [x0, x1, z0, z1] of t73Ostacoli.box) { const a0 = x0 - m, a1 = x1 + m, b0 = z0 - m, b1 = z1 + m; if (pos.x > a0 && pos.x < a1 && pos.z > b0 && pos.z < b1) { const d = [pos.x - a0, a1 - pos.x, pos.z - b0, b1 - pos.z], k = d.indexOf(Math.min(...d)); if (k === 0) pos.x = a0; else if (k === 1) pos.x = a1; else if (k === 2) pos.z = b0; else pos.z = b1; } }
+/* gli ostacoli si toccano (le tre tende, la casetta e il vagone): uscire da uno poteva mettere dentro un altro; si ripete finché la posizione non cambia più (utente 08/12/2026: «il bandito attraversa le case e il treno») */
+function t73Spingi(pos, m) { for (let k = 0; k < 6; k++) { const x = pos.x, z = pos.z; t73Spingi1(pos, m); if (pos.x === x && pos.z === z) break; } }
+function t73Spingi1(pos, m) { for (const [x0, x1, z0, z1] of t73Ostacoli.box) { const a0 = x0 - m, a1 = x1 + m, b0 = z0 - m, b1 = z1 + m; if (pos.x > a0 && pos.x < a1 && pos.z > b0 && pos.z < b1) { const d = [pos.x - a0, a1 - pos.x, pos.z - b0, b1 - pos.z], k = d.indexOf(Math.min(...d)); if (k === 0) pos.x = a0; else if (k === 1) pos.x = a1; else if (k === 2) pos.z = b0; else pos.z = b1; } }
   const cer = [...t73Ostacoli.cer]; if (T28.fase !== 'attesa' && t28Treno.visible) t28Pezzi.forEach(p => { if (p.visible) cer.push([p.position.x, p.position.z, 3.1]); });
   for (const [x, z, r] of cer) { const dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz), R = r + m; if (d < R) { if (d < .001) pos.x += R; else { pos.x = x + dx / d * R; pos.z = z + dz / d * R; } } } }
 // ----- il giro: quando il treno arriva, ogni tanto c'è l'assalto -----
@@ -9292,7 +9294,7 @@ effetti.push(dt => { const T = T28, tt = performance.now() / 1000; t73G.visible 
   if (T.fase === 'assalto') { T.v = Math.max(0, T.v - T73.a * dt); T.s += T.v * dt; if (T.v === 0 && !T73.avviata) { T73.avviata = true; t73Assalto(); } }
   if (document.body.classList.contains('t73dentro') && !T73.esito) { T73.tIdle += dt; if (T73.tIdle > 80) { T73.esito = 'no'; t73Scena(); t73Disegna(); setTimeout(() => { if (t73Risolvi) t73Risolvi(false); }, 2200); } }
   return true; });
-Object.assign(window.gioco, { s73: { spingi: t73Spingi, T73, B73, forza: () => { T73.forza = true; }, razzia: () => { T73R.forza = true; }, T73R, meloni: t73Meloni, bande: t73B, tronco: t73Tronco, camp: t73G, risolvi: ok => t73Risolvi && t73Risolvi(ok) } });
+Object.assign(window.gioco, { s73: { spingi: t73Spingi, ostacoli: t73Ostacoli, pezzi: t28Pezzi, T73, B73, forza: () => { T73.forza = true; }, razzia: () => { T73R.forza = true; }, T73R, meloni: t73Meloni, bande: t73B, tronco: t73Tronco, camp: t73G, risolvi: ok => t73Risolvi && t73Risolvi(ok) } });
 // ---------- fine settimana 73 ----------
 // ---------- settimana 27: il sottomarino e il fondale (utente 07/12/2026: «Ok, costruisci» · «Sì, B e A»: sottomarino al capo del pontile di mezzo, fondale A di giorno e colorato) ----------
 // Il sottomarino giallo e arancione a strisce aspetta al porto in fondo al pontile di mezzo, nell'acqua libera (nessuna barca ci passa). Un clic: l'omino va al pontile, un secondo di buio, poi il fondale (scena a parte, costruita la prima volta).
