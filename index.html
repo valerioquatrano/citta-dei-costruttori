@@ -6470,9 +6470,9 @@ function iAnimale(tipo, x, z, giro, s) { const g = new THREE.Group(); g.position
 for (const [x, z, g, s] of [[9, 108, -.9, 1.2], [15, 104, -.5, 1.1], [18, 113, -1.6, 1], [23, 106, .3, 1.12], [26, 116, -.9, 1.05], [14, 126, 2.2, .66]]) iAnimale('bisonte', x, z, g, s);
 const bisA = iAnimale('bisonte', 5.7 + HX, 11.8 + HZ, -1.05, 1.28), bisC = iAnimale('bisonte', 14.5 + HX, 17 + HZ, -1.75, 1.22);
 const iVaga = (x, z, g, s) => { const a = iAnimale('antilope', x, z, g, s); a.vaga = true; return a; };   // le antilopi girano per tutto il deserto
-for (const [x, z, g, s] of [[-76, -24, .8, 1], [-72, -20, 1.9, 1], [-80, -17, .3, 1], [32, 52, -1.2, 1], [37, 56, -2, .7]]) iVaga(x, z, g, s);
+for (const [x, z, g, s] of [[-76, -24, .8, 1], [-72, -20, 1.9, 1], [-80, -17, .3, 1], [32, 52, -1.2, 1]]) iVaga(x, z, g, s);
 const antB = iAnimale('antilope', -13 + HX, 8.5 + HZ, 1.45, 1.1);
-for (const [x, z, g, s] of [[-66, 74, 1.1, 1], [-69, 71, .5, .9], [-62, 78, 2.4, .75], [-93, 6, -.6, 1], [-88, 12, 2.9, .85], [26, 48, .4, .95], [-44, 119, 1.7, 1]]) iVaga(x, z, g, s);
+for (const [x, z, g, s] of [[-66, 74, 1.1, 1], [-69, 71, .5, .9], [-62, 78, 2.4, .75], [26, 48, .4, .95]]) iVaga(x, z, g, s);
 // ----- gli indiani: gli omini del gioco con la fascia, le penne e la cintura -----
 const IND = [], IND_P = [];
 function iVesti(p, o) { p.pronto.then(() => { const s = o.s; p.o.scale.setScalar(s); p.o.updateMatrixWorld(true); const testa = p.o.getObjectByName('head'), torso = p.o.getObjectByName('torso'), v = new THREE.Vector3(), q = new THREE.Vector3();
@@ -9179,6 +9179,7 @@ body.t73dentro #fumetto{display:none!important}   /* la scritta in alto non copr
 #t73Scena{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:none;background:rgba(44,44,44,.9);border-radius:18px;padding:8px 14px;z-index:7;color:#fff;font:700 16px Arial;text-align:center}body.t73dentro #t73Scena{display:block}
 #t73Scena .gr{position:relative;display:grid;grid-template-columns:repeat(6,50px);grid-template-rows:repeat(5,40px);gap:3px;margin:4px 0 2px 0}
 #t73Scena .c{background:#efe3b8;border-radius:6px}#t73Scena .c.t{background:#2f6fb5;outline:3px solid #fff}#t73Scena .c.g{background:#FFC300;outline:4px solid #fff}
+#t73Scena .c .n{font:700 20px Arial;color:#8a7440;line-height:40px}#t73Scena .c{text-align:center}#t73Bar .fantasma{min-width:50px;height:62px;border-radius:14px;border:4px dashed #8fa0b4;box-sizing:border-box;opacity:.45;display:flex;align-items:center;justify-content:center}#t73Bar .fantasma svg{width:30px;height:30px}
 #t73Scena .c.ok{background:#2fbf4f}#t73Scena .c.no{background:#e03a3a}
 #t73Scena .num{position:absolute;color:#fff;font:700 15px Arial}
 #t73Scena .dots{display:flex;gap:10px;justify-content:center;margin-bottom:4px}#t73Scena .dots i{display:block;width:26px;height:26px;border-radius:50%;background:#59616b;border:3px solid #fff;box-sizing:border-box}#t73Scena .dots i.pieno{background:#2fbf4f}#t73Scena .dots i.perso{background:#e03a3a}
@@ -9196,12 +9197,14 @@ const T73S = { su: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" 
 const t73Chiave = k => k === 'su' ? 'su' : k === 'dx' ? 'dx' : k === 'lazo' ? 'lazo' : 'n' + k;
 const t73Testo = k => (k === 'su' || k === 'dx' || k === 'lazo') ? T73S[k] : String(k);
 function t73Scena() { const d = T73.dom, e = t73ScenaEl; let h = '<div style="font-size:15px">Banditi presi</div><div class="dots">' + [0, 1, 2].map(k => `<i class="${T73.esiti[k] === 1 ? 'pieno' : T73.esiti[k] === 0 ? 'perso' : ''}"></i>`).join('') + '</div><div style="font-size:22px;margin:2px 0">Lazo al bandito!</div><div class="gr">';
-  for (let r = 4; r >= 0; r--) for (let c = 0; c < 6; c++) { const cl = (r === 0 && c === 0) ? 't' : (c === d.dx && r === d.su) ? (T73.esito === 'ok' ? 'g ok' : T73.esito === 'no' ? 'g no' : 'g') : ''; h += `<div class="c ${cl}">${r === 0 && c === 0 ? '<span style="font:700 13px Arial;color:#fff">TRENO</span>' : (c === d.dx && r === d.su) ? '<span style="font:700 12px Arial">BANDITO</span>' : ''}</div>`; }
-  h += '</div><div style="font-size:20px;margin-top:2px">&#8593; in alto &nbsp;&nbsp; &#8594; lontano</div>'; if (T73.esito === 'no') h += `<div style="color:#ffb3b3;margin-top:4px">Era: in alto ${d.su}, lontano ${d.dx}</div>`; e.innerHTML = h; }
+  for (let r = 4; r >= 0; r--) for (let c = 0; c < 6; c++) { const cl = (r === 0 && c === 0) ? 't' : (c === d.dx && r === d.su) ? (T73.esito === 'ok' ? 'g ok' : T73.esito === 'no' ? 'g no' : 'g') : ''; h += `<div class="c ${cl}">${r === 0 && c === 0 ? '<span style="font:700 13px Arial;color:#fff">TRENO</span>' : (c === d.dx && r === d.su) ? '<span style="font:700 12px Arial">BANDITO</span>' : (r === 0 ? `<span class="n">${c}</span>` : c === 0 ? `<span class="n">${r}</span>` : '')}</div>`; }
+  h += '</div><div style="font-size:18px;margin-top:2px">Conta le caselle dal treno al bandito</div>'; if (T73.esito === 'no') h += `<div style="color:#ffb3b3;margin-top:4px">Era: in alto ${d.su}, lontano ${d.dx}</div>`; e.innerHTML = h; }
 function t73Disegna() { const b = t73BarEl; b.innerHTML = ''; const mk = (cl, txt, f) => { const x = document.createElement('div'); x.className = 'bt ' + cl; x.innerHTML = txt; x.addEventListener('pointerdown', ev => { ev.stopPropagation(); audio(); f(); }); return x; };
   const pal = document.createElement('div'); pal.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center'; const bt = {}; for (const k of ['su', 'dx', 1, 2, 3, 4, 5, 'lazo']) { bt[k] = mk('', t73Testo(k), () => t73Aggiungi(k)); pal.appendChild(bt[k]); }
   const fila = document.createElement('div'); fila.className = 'fila'; T73.prog.forEach((k, n) => { const e = mk(T73.esito === 'ok' ? 'ok' : T73.esito === 'no' ? 'err' : '', t73Testo(k), () => t73Togli(n)); fila.appendChild(e); });
-  const pr = mk('prova', '&#9654;', t73Prova), rf = mk('rifai', '&#8634;', t73Rifai); const pieno = T73.prog.includes('lazo'), vuoto = !T73.prog.length; b.append(pal, fila, pr, rf);
+  const pr = mk('prova', '&#9654;', t73Prova), rf = mk('rifai', '&#8634;', t73Rifai); const pieno = T73.prog.includes('lazo'), vuoto = !T73.prog.length; const SCH = ['d', 'n', 'd', 'n', 'l']; for (let q = T73.prog.length; q < 5 && !T73.esito; q++) { const f = document.createElement('div'); f.className = 'fantasma'; if (SCH[q] === 'l') f.innerHTML = T73S.lazo; fila.appendChild(f); }
+  const prossimo = T73.prog.length >= 5 || T73.prog.includes('lazo') ? [] : SCH[T73.prog.length] === 'd' ? ['su', 'dx'] : SCH[T73.prog.length] === 'n' ? [1, 2, 3, 4, 5] : ['lazo']; if (!T73.esito) for (const k of prossimo) bt[k].classList.add('acceso');
+  b.append(pal, fila, pr, rf);
   pr.classList.toggle('acceso', pieno && !T73.esito); pr.classList.toggle('spento', !pieno); rf.classList.toggle('spento', vuoto); if (T73.esito) { b.querySelectorAll('.bt').forEach(x => x.classList.add('spento')); } }
 function t73Aggiungi(k) { if (T73.esito || T73.occ) return; if (T73.prog.length >= 6 || T73.prog.includes('lazo')) return; T73.prog.push(k); T73.tIdle = 0; tono(520, 640, .1, 'square', .15); t73Disegna(); }
 function t73Togli(n) { if (T73.esito || T73.occ) return; T73.prog.splice(n, 1); t73Disegna(); }
@@ -9256,8 +9259,17 @@ async function t73Razzia() { if (T73R.va || T73.va || T28.fase === 'assalto') re
   const casaX = b.casa.x, casaZ = b.casa.z + 3; t73Corri(t73S, v.x + 4, v.z + 2, 1.6, tok); await t73Corri(b, casaX, casaZ, Math.hypot(casaX - b.h.position.x, casaZ - b.h.position.z) / 12, tok);
   t73Meloni.position.set(casaX + 1.5, 0, casaZ + 1); b.sacco = null; b.p.g.position.set(b.h.position.x + 1.2, 0, b.h.position.z + .4); b.p.anima('idle'); b.h.position.y = 0; t73Bolla('Sono scappati di nuovo!', 2400); h.position.y = -60; p.g.visible = false;
   await t73Att(15000); const da = new THREE.Vector3(t73Meloni.position.x, 2, t73Meloni.position.z); await t73Volo(t73Meloni, da, new THREE.Vector3(bx, 0, bz), 1.6, 4, tok); t73Meloni.rotation.y = 0; tono(700, 1000, .2, 'triangle', .15); await t73Att(12000); t73Meloni.visible = false; T73R.va = false; T73R.t = 70 + Math.random() * 50; window.gioco.registro.push('banditi73-razzia'); }
+// ----- niente attraversare: banditi e sceriffo girano attorno a casette, stazione, torre, tende e treno (utente 08/12/2026: «il bandito attraversa le case e il treno e non c'è nessuna collisione») -----
+const t73Ostacoli = { box: [], cer: [] };
+for (const [i0, j0] of T28_CASETTE) t73Ostacoli.box.push([wx(i0) - .5, wx(i0) + 3.5, wx(j0) - .5, wx(j0) + 3.5]);
+for (const [IS, zz] of [[T28_IS, T28_ZS], [T28_IS2, T28_ZS2]]) { const xs = wx(IS); t73Ostacoli.box.push([xs - 7, xs + 1, zz - 6.6, zz - 2.1]); t73Ostacoli.cer.push([wx(IS - 17), zz - 4.5, 2.2]); }
+for (const [x, z] of [[B73X - 5.2, B73Z - 1.5], [B73X + 5, B73Z - 2.5], [B73X + .5, B73Z - 6]]) t73Ostacoli.cer.push([x, z, 3]);
+function t73Spingi(pos, m) { for (const [x0, x1, z0, z1] of t73Ostacoli.box) { const a0 = x0 - m, a1 = x1 + m, b0 = z0 - m, b1 = z1 + m; if (pos.x > a0 && pos.x < a1 && pos.z > b0 && pos.z < b1) { const d = [pos.x - a0, a1 - pos.x, pos.z - b0, b1 - pos.z], k = d.indexOf(Math.min(...d)); if (k === 0) pos.x = a0; else if (k === 1) pos.x = a1; else if (k === 2) pos.z = b0; else pos.z = b1; } }
+  const cer = [...t73Ostacoli.cer]; if (T28.fase !== 'attesa' && t28Treno.visible) t28Pezzi.forEach(p => { if (p.visible) cer.push([p.position.x, p.position.z, 3.1]); });
+  for (const [x, z, r] of cer) { const dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz), R = r + m; if (d < R) { if (d < .001) pos.x += R; else { pos.x = x + dx / d * R; pos.z = z + dz / d * R; } } } }
 // ----- il giro: quando il treno arriva, ogni tanto c'è l'assalto -----
 effetti.push(dt => { const T = T28, tt = performance.now() / 1000; t73G.visible = t28Vita.visible;
+  if (T73.va || T73R.va) { for (const q of [...t73B, t73S]) { if (q.h.position.y > -10) { t73Spingi(q.h.position, 1.3); if (q.p.g.visible && q.p.g.position.y < .5) t73Spingi(q.p.g.position, .5); } } }
   if (t73G.visible) { t73Fiamme.forEach((f, k) => { const s = .85 + Math.sin(tt * 9 + k * 2.1) * .18; f.scale.set(s, .9 + Math.sin(tt * 11 + k) * .3, s); }); t73Fiamme.luce.intensity = .9 + Math.sin(tt * 8) * .25; }
   if (T.fase === 'attesa') { T73.deciso = false; T73.avviata = false; }
   if (!T73.va && !T73R.va && T.fase !== 'assalto') { const lon = Math.min(Math.hypot(omino.pos.x - B73X, omino.pos.z - B73Z), Math.hypot(omino.pos.x - iCentro.x, omino.pos.z - iCentro.z)); if (T73R.forza || lon < 170) T73R.t -= dt; if (T73R.t <= 0 || T73R.forza) { T73R.forza = false; T73R.t = 99; t73Razzia(); } }
@@ -9266,7 +9278,7 @@ effetti.push(dt => { const T = T28, tt = performance.now() / 1000; t73G.visible 
   if (T.fase === 'assalto') { T.v = Math.max(0, T.v - T73.a * dt); T.s += T.v * dt; if (T.v === 0 && !T73.avviata) { T73.avviata = true; t73Assalto(); } }
   if (document.body.classList.contains('t73dentro') && !T73.esito) { T73.tIdle += dt; if (T73.tIdle > 80) { T73.esito = 'no'; t73Scena(); t73Disegna(); setTimeout(() => { if (t73Risolvi) t73Risolvi(false); }, 2200); } }
   return true; });
-Object.assign(window.gioco, { s73: { T73, B73, forza: () => { T73.forza = true; }, razzia: () => { T73R.forza = true; }, T73R, meloni: t73Meloni, bande: t73B, tronco: t73Tronco, camp: t73G, risolvi: ok => t73Risolvi && t73Risolvi(ok) } });
+Object.assign(window.gioco, { s73: { spingi: t73Spingi, T73, B73, forza: () => { T73.forza = true; }, razzia: () => { T73R.forza = true; }, T73R, meloni: t73Meloni, bande: t73B, tronco: t73Tronco, camp: t73G, risolvi: ok => t73Risolvi && t73Risolvi(ok) } });
 // ---------- fine settimana 73 ----------
 // ---------- settimana 27: il sottomarino e il fondale (utente 07/12/2026: «Ok, costruisci» · «Sì, B e A»: sottomarino al capo del pontile di mezzo, fondale A di giorno e colorato) ----------
 // Il sottomarino giallo e arancione a strisce aspetta al porto in fondo al pontile di mezzo, nell'acqua libera (nessuna barca ci passa). Un clic: l'omino va al pontile, un secondo di buio, poi il fondale (scena a parte, costruita la prima volta).
