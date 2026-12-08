@@ -8878,6 +8878,9 @@ function t28Galleria() { const g = new THREE.Group(); scene.add(g); const NE = m
   boxG(g, 2.9, .06, wx(T28_GB - 1) - zA, x0, 4.97, (zA + wx(T28_GB - 1)) / 2, NE);   // il tetto scuro dove sopra c'è la roccia
   boxG(g, 2.9, .06, wx(T28_GB + 2) - zA, x0, .03, (zA + wx(T28_GB + 2)) / 2, mt8(0x3a3a40));   // il pavimento del tunnel
   boxG(g, 3, 4.9, .3, x0, 2.45, wx(T28_GF) - .3, mt8(0x0d0d10));   // il fondo nero
+  { const pos = []; for (let j = T28_GF; j <= T28_GB - 1; j++) for (let k = -1; k <= 1; k++) pos.push([x0 + k, wx(j)]);   // il tetto di roccia sopra il tunnel: un cubo per colonna, anche dove la montagna lì è bassa, così dall'alto non si vede mai il buco (utente 08/12/2026)
+    for (let j = T28_GF; j <= T28_GB + 2; j++) for (const sx of [-2, 2]) { const hh = j <= T28_GB - 1 ? 5 : T28_GB + 5 - j; for (let y = 0; y < hh; y++) pos.push([x0 + sx, wx(j), y + .5]); }   // i fianchi di roccia accanto al tunnel, che sfumano verso la bocca: da fuori non si vede il nero dentro
+    const cap = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat3V('stone', 'stone'), pos.length), m4 = new THREE.Matrix4(); pos.forEach(([x, z, y], n) => { m4.makeTranslation(x, y === undefined ? 5.5 : y, z); cap.setMatrixAt(n, m4); }); cap.instanceMatrix.needsUpdate = true; cap.userData.t28 = true; cap.raycast = () => {}; cap.receiveShadow = true; g.add(cap); }
   for (const sx of [-1, 1]) boxG(g, .5, 5.3, .6, x0 + sx * 1.95, 2.65, wx(T28_GB + 2), mt8(0xb9bec4)); boxG(g, 4.4, .55, .6, x0, 5.55, wx(T28_GB + 2), mt8(0xb9bec4));   // la cornice chiara della bocca
   g.userData.t28 = true; return g; }
 const t28Col = [t28Collina(T28_IW, 1, 40, 27, 126, 22)], t28Gal = t28Galleria();   // solo la montagna ovest: quella dopo il porto è tolta (utente 08/12/2026: «Leva quella montagnella… Levalo»); dopo il porto il binario finisce in un paraurti e il treno torna indietro verso la montagna ovest
@@ -8900,6 +8903,14 @@ function t28Costruisci(IS, tipo, zz) { const porto = tipo === 'porto', L = mt8(p
   boxG(t28Staz, .2, 3.4, .2, xs + 11.5, 1.7, zz + 2.4, L); boxG(t28Staz, 2.6, 1.9, .2, xs + 11.5, 3.7, zz + 2.4, GI); boxG(t28Staz, 1.7, .6, .1, xs + 11.4, 3.6, zz + 2.52, NE); boxG(t28Staz, .5, .9, .1, xs + 11.9, 3.9, zz + 2.52, NE); boxG(t28Staz, .26, .5, .1, xs + 10.9, 4.1, zz + 2.52, NE); }
 
 t28Costruisci(T28_IS, 'deserto', T28_ZS); t28Costruisci(T28_IS2, 'porto', T28_ZS2);
+// tre casette di legno e due persone accanto alla stazione del deserto (utente 08/12/2026: «poche casette di legno… due persone, niente affollamento»); occupano le loro celle
+const T28_CASETTE = [[-101, 187, 0x8a5a2b, 0xc8372d], [-91, 190, 0xb07a3e, 0x6b4423], [-81, 186, 0x9c6a38, 0x2f6fb5]];
+for (const [i0, j0, muro, tetto] of T28_CASETTE) { const c = new THREE.Group(), x = wx(i0) + 1.5, z = wx(j0) + 1.5, M = mt8(muro), R = mt8(tetto), NEc = mt8(0x2c2c2c), AZc = mt8(0x3b8fe0);
+  boxG(c, 4, 2.6, 4, x, 1.3, z, M); for (let k = 0; k < 4; k++) boxG(c, 4.05, .06, 4.05, x, .5 + k * .65, z, mt8(0x5a3a1a));   // le assi
+  boxG(c, 4.8, .4, 4.8, x, 2.8, z, R); boxG(c, 3.6, .4, 3.6, x, 3.2, z, R); boxG(c, 2.2, .4, 2.2, x, 3.6, z, R);   // il tetto a gradini
+  boxG(c, .9, 1.7, .1, x, .85, z - 2.03, NEc); boxG(c, .9, .9, .1, x - 1.2, 1.7, z + 2.03, AZc); boxG(c, .9, .9, .1, x + 1.2, 1.7, z - 2.03, AZc); boxG(c, .1, .9, .9, x + 2.03, 1.7, z, AZc);
+  c.traverse(o => { o.raycast = () => {}; }); t28Staz.add(c); for (let i = i0 - 1; i <= i0 + 4; i++) for (let j = j0 - 1; j <= j0 + 4; j++) { occCitta.add(`${i},${j},0`); occCitta.add(`${i},${j},1`); } }
+const t28Paesani = [personaggio('male-d', -96, 184, -.6, { tipo: 'paesano28' }), personaggio('female-b', -85, 183, .9, { tipo: 'paesano28' })];
 
 // ----- cose ferme delle due stazioni: barili, lampioni, cactus e abbeveratoio nel deserto; àncora e carretto di pesce al porto -----
 function t28Fermi(IS, tipo, zz) { const porto = tipo === 'porto', xs = wx(IS), zb = zz + 3.3, G = t28Staz, LE = mt8(0x8a5a2b), LE2 = mt8(0xb07a3e), FE = mt8(0x4a4f55), NE = mt8(0x2c2c2c);
@@ -9094,7 +9105,8 @@ const T28_PT = []; for (let q = 0; q <= T28_L; q += 1) { const p = t28Su(q); T28
 function t28Pulisci() {   // via alberi e cactus sotto il binario, la stazione e le colline (il terreno resta)
   const m4 = new THREE.Matrix4(), p3 = new THREE.Vector3(); const sotto = (i, j) => T28_PT.some(([a, b]) => Math.abs(a - i) <= 3 && Math.abs(b - j) <= 3) || ([[T28_IS, T28_RS], [T28_IS2, T28_RJ]].some(([IS, RS]) => i >= IS - 24 && i <= IS + 22 && j >= RS - 9 && j <= RS + 15)) || (Math.abs(j - T28_RJ) <= 17 && (i >= T28_IW - 26 && i <= T28_IW + 4)) || (i >= T28_GI - 4 && i <= T28_GI + 4 && j >= T28_GB + 3 && j <= T28_GJ + 4) || (j >= T28_GJ - 3 && j <= T28_GJ + 3 && i >= 222 && i <= 234);
   const galleria = (i, j) => i >= T28_GI - 1 && i <= T28_GI + 1 && j >= T28_GF && j <= T28_GB + 2;   // le caselle del tunnel: dal pavimento fino a 5 di altezza si toglie la roccia
-  scene.traverse(o => { if (!o.isInstancedMesh || o.parent === t28G || o.userData.t28) return; let t = false; for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); p3.setFromMatrixPosition(m4); p3.applyMatrix4(o.matrixWorld); const i = Math.round(p3.x + MEZZO), j = Math.round(p3.z + MEZZO); if (p3.y > .12 && (sotto(i, j) || (p3.y < 5 && galleria(i, j)))) { m4.scale(new THREE.Vector3(0, 0, 0)); o.setMatrixAt(n, m4); t = true; } } if (t) o.instanceMatrix.needsUpdate = true; });
+  const dentroMonte = (i, j) => i >= T28_GI - 4 && i <= T28_GI + 4 && j >= T28_GF - 2 && j <= T28_GB - 1;   // dentro la montagna dei monti della diga il binario non scava un corridoio largo 7: si toglie solo il tunnel (3 caselle, 5 di altezza), la roccia sopra e ai lati resta (utente 08/12/2026: «Qua perché sta montagna non la chiudi?»)
+  scene.traverse(o => { if (!o.isInstancedMesh || o.parent === t28G || o.userData.t28) return; let t = false; for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); p3.setFromMatrixPosition(m4); p3.applyMatrix4(o.matrixWorld); const i = Math.round(p3.x + MEZZO), j = Math.round(p3.z + MEZZO); if (p3.y > .12 && ((!dentroMonte(i, j) && sotto(i, j)) || (p3.y < 5 && galleria(i, j)))) { m4.scale(new THREE.Vector3(0, 0, 0)); o.setMatrixAt(n, m4); t = true; } } if (t) o.instanceMatrix.needsUpdate = true; });
   for (const [i, j] of T28_PT) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (terraK(i + a, j + b) && !fiume(i + a, j + b)) libero[KEY(i + a, j + b)] = 1; }   // dove ho tolto cactus e alberi si cammina (il binario non ha muri invisibili)
 setTimeout(t28Pulisci, 4000); setTimeout(t28Pulisci, 12000);
 let t28UltimoFumo = 0;
@@ -9124,6 +9136,138 @@ effetti.push(dt => {
   return true; });
 Object.assign(window.gioco, { s28: { su: t28Su, pt: T28_PT, sstop: () => T28_SSTOP, T28, FRASI: FRASI_T28, treno: t28Treno, presa: t28Presa, apri: t28Apri, chiudi: t28Chiudi, prova: t28Prova, aggiungi: t28Aggiungi, rifai: t28Rifai, clic: t28Clic, amici: t28Amici, gente: t28Gente, casse: t28Casse, cavalli: t28Cavalli, via: t28Via, pulisci: t28Pulisci, binario: t28G, staz: t28Staz } });
 // ---------- fine settimana 28 ----------
+// ---------- settimana 73: i banditi a cavallo (utente 08/12/2026: «Banditi a cavallo» · quesito «A, il lazo») ----------
+// Il campo dei banditi è in fondo al deserto. Ogni tanto, quando il treno arriva, c'è un tronco sui binari: il treno frena, i banditi arrivano a cavallo e il bambino lancia il lazo (quanto in alto, quanto lontano).
+// Chi sbaglia va avanti: il bandito prende un sacco d'oro e scappa al campo, poi il sacco torna. Nessuno si fa male, niente si rompe.
+const B73 = { ci: -118, cj: 232 }, B73X = wx(B73.ci), B73Z = wx(B73.cj);
+const T73 = { tok: 0, va: false, n: 0, deciso: false, sara: false, forza: false, sLog: 0, a: 0, ferma: false, avviata: false, rubati: 0, dentro: false, prog: [], dom: null, esito: null, tIdle: 0 };
+const t73G = new THREE.Group(); scene.add(t73G);
+function t73Tenda(x, z, rot, col) { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3, 4), mt8(col)); m.rotation.y = Math.PI / 4; m.position.y = 1.5; m.castShadow = true; g.add(m); boxG(g, 1, 1.6, .08, 0, .8, 1.68, mt8(0x14141a)); boxG(g, .1, 1, .1, 0, 3.4, 0, mt8(0x6e4a22)); g.position.set(x, 0, z); g.rotation.y = rot; t73G.add(g); return g; }
+t73Tenda(B73X - 5.2, B73Z - 1.5, .5, 0x2c2c34); t73Tenda(B73X + 5, B73Z - 2.5, -.4, 0x24382c); t73Tenda(B73X + .5, B73Z - 6, 0, 0x3a2c44);
+const t73Fiamme = [];
+{ const fx = B73X, fz = B73Z + 1.5; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; boxG(t73G, .55, .35, .55, fx + Math.cos(a) * 1.35, .18, fz + Math.sin(a) * 1.35, mt8(k % 2 ? 0x8f8b86 : 0x6f6c68)); }
+  for (const r of [0, 1.05]) { const l = boxG(t73G, 1.7, .25, .3, fx, .25 + r * .2, fz, mt8(0x5a3a22)); l.rotation.y = r; }
+  for (const [c, s, y] of [[0xff7a1a, .8, .55], [0xffc02a, .55, .8], [0xfff2a0, .32, 1.0]]) { const f = boxG(t73G, s, s * 1.3, s, fx, y, fz, new THREE.MeshBasicMaterial({ color: c })); f.castShadow = false; t73Fiamme.push(f); }
+  const luce = new THREE.PointLight(0xff9a40, 0, 14); luce.position.set(fx, 1.4, fz); t73G.add(luce); t73Fiamme.luce = luce;
+  const oro = mt8(0xffc300), sc = mt8(0x8a6a3a); for (const [x, z] of [[B73X + 3.2, B73Z + 2.8], [B73X + 4.1, B73Z + 3.4], [B73X - 3.6, B73Z + 3.6]]) { boxG(t73G, .7, .6, .6, x, .3, z, sc); boxG(t73G, .5, .2, .4, x, .7, z, oro); }
+  for (const [x, z] of [[B73X - 7.4, B73Z + 2], [B73X - 6.2, B73Z + 3.2]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.55, .5, 1.1, 10), mt8(0x7a4a24)); b.position.set(x, .55, z); b.castShadow = true; t73G.add(b); }
+  boxG(t73G, .12, 3.6, .12, B73X - 9, 1.8, B73Z - 4, mt8(0x5a3a22)); boxG(t73G, 1.4, .9, .06, B73X - 8.3, 3, B73Z - 4, mt8(0x14141a)); boxG(t73G, 1.1, .1, .08, B73X - 8.3, 3.1, B73Z - 4, mt8(0xf4f4f4));   // la bandiera nera del campo
+  for (let i = B73.ci - 12; i <= B73.ci + 12; i++) for (let j = B73.cj - 10; j <= B73.cj + 10; j++) if (Math.hypot(i - B73.ci, (j - B73.cj) * 1.1) < 8 && !(Math.abs(i - B73.ci) > 7)) occCitta.add(`${i},${j},0`);   // al campo non si cammina sopra le tende
+}
+function t73Persona(nome, tipo) { const p = personaggio(nome, 0, 0, 0, { tipo: 'persona73' }); p.g.visible = false; p.g.position.set(0, -50, 0); const H = new THREE.Group(); H.position.y = 1.55; p.g.add(H); const M = c => mt8(c);
+  if (tipo === 'bandito') { boxG(H, 1, .07, 1, 0, 0, 0, M(0x1a1a1a)); boxG(H, .54, .4, .54, 0, .22, 0, M(0x1a1a1a)); boxG(H, .58, .1, .58, 0, .08, 0, M(0xc8302a)); boxG(p.g, .56, .22, .06, 0, 1.28, .27, M(0xc8302a)); }
+  if (tipo === 'sceriffo') { boxG(H, 1, .07, 1, 0, 0, 0, M(0xc9a15a)); boxG(H, .54, .36, .54, 0, .2, 0, M(0xc9a15a)); boxG(H, .58, .08, .58, 0, .08, 0, M(0x6e4a22)); boxG(p.g, .24, .24, .05, .2, .95, .3, M(0xffc300)); }
+  p.g.traverse(o => { o.raycast = () => {}; }); p.pronto.then(() => p.g.traverse(o => { o.raycast = () => {}; })); return p; }
+const t73B = [['male-a', 0x2a2a30, 0x111114], ['male-d', 0x6b3a22, 0x2a160c], ['female-b', 0x3a3a44, 0x15151a]].map(([n, c, cr], k) => { const h = t28Cavallo(c, cr), p = t73Persona(n, 'bandito'); h.position.set(B73X - 6 + k * 5.4, 0, B73Z + 8 + (k === 1 ? 1.6 : 0)); h.rotation.y = .3 - k * .3; return { h, p, k, casa: h.position.clone(), rot: h.rotation.y, preso: false, sacco: null }; });
+const t73S = { h: t28Cavallo(0xe9e1d2, 0x8f8a80), p: t73Persona('male-f', 'sceriffo') };
+t73S.h.position.set(wx(T28_IS) + 22, -60, T28_ZS + 14);
+const t73Tronco = (() => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, 5, 10), mt8(0xd9a05a)); m.rotation.x = Math.PI / 2; m.castShadow = true; g.add(m); for (const z of [-2.5, 2.5]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .06, 10), mt8(0xd9b27a)); t.position.z = z; t.rotation.x = Math.PI / 2; g.add(t); } g.visible = false; scene.add(g); return g; })();
+const t73Sacchi = [0, 1, 2].map(() => { const g = new THREE.Group(); boxG(g, .8, .7, .7, 0, .35, 0, mt8(0x8a6a3a)); boxG(g, .5, .2, .45, 0, .8, 0, mt8(0xffc300)); g.visible = false; g.traverse(o => { o.raycast = () => {}; }); scene.add(g); return g; });
+t73B.forEach(b => { b.p.g.visible = true; b.p.g.position.set(b.h.position.x + 1.2, 0, b.h.position.z + .4); b.p.pronto.then(() => b.p.anima('idle')); });   // al campo stanno seduti accanto ai cavalli
+// ----- aiuti -----
+const t73Att = ms => new Promise(r => setTimeout(r, ms));
+const t73Bolla = (testo, ms) => { if (tut >= 0) return; clearTimeout(tFumC); fumetto.textContent = testo; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, ms); };
+async function t73Corri(b, x1, z1, dur, tok, portaSacco, solo) { const x0 = b.h.position.x, z0 = b.h.position.z; if (Math.hypot(x1 - x0, z1 - z0) < .05) return; b.h.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+  await t28Anim(dur, u => { if (tok !== T73.tok) return; const y = Math.abs(Math.sin(u * dur * 7)) * .22; b.h.position.set(x0 + (x1 - x0) * u, y, z0 + (z1 - z0) * u); if (!solo) { b.p.g.position.set(b.h.position.x, y + 1.15, b.h.position.z); b.p.g.rotation.y = b.h.rotation.y; } if (b.sacco) b.sacco.position.set(b.h.position.x, y + 2.7, b.h.position.z); }); }
+function t73Monta(b) { b.p.g.position.set(b.h.position.x, 1.15, b.h.position.z); b.p.g.rotation.y = b.h.rotation.y; b.p.anima('idle'); }
+async function t73Volo(c, a, b2, dur, alto, tok) { c.visible = true; await t28Anim(dur, u => { if (tok !== T73.tok) return; c.position.set(a.x + (b2.x - a.x) * u, a.y + (b2.y - a.y) * u + Math.sin(u * Math.PI) * alto, a.z + (b2.z - a.z) * u); c.rotation.y = u * 6; }); }
+const t73Polvere = (x, z) => { const m = t28Fumo.find(f => f.userData.t > 2.2); if (m) { m.userData.t = 1.2; m.position.set(x, .6, z); m.visible = true; m.scale.setScalar(.7); } };
+// ----- il pannello del lazo -----
+{ const st = document.createElement('style'); st.textContent = `
+body.t73dentro #zaino,body.t73dentro #striscia,body.t73dentro #cartellone,body.t73dentro .frecciaDom,body.t73dentro .freccia8,body.t73dentro #maestro,body.t73dentro #casetta,body.t73dentro #ricettaP,body.t73dentro #pesci8,body.t73dentro #sm,body.t73dentro #posXYZ{display:none!important}
+body.t73dentro #fumetto{display:none!important}   /* la scritta in alto non copre il pannello del lazo: il titolo dice già cosa fare */
+#t73Scena{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:none;background:rgba(44,44,44,.9);border-radius:18px;padding:8px 14px;z-index:7;color:#fff;font:700 16px Arial;text-align:center}body.t73dentro #t73Scena{display:block}
+#t73Scena .gr{position:relative;display:grid;grid-template-columns:repeat(6,50px);grid-template-rows:repeat(5,40px);gap:3px;margin:4px 0 2px 0}
+#t73Scena .c{background:#efe3b8;border-radius:6px}#t73Scena .c.t{background:#2f6fb5;outline:3px solid #fff}#t73Scena .c.g{background:#FFC300;outline:4px solid #fff}
+#t73Scena .c.ok{background:#2fbf4f}#t73Scena .c.no{background:#e03a3a}
+#t73Scena .num{position:absolute;color:#fff;font:700 15px Arial}
+#t73Scena .dots{display:flex;gap:10px;justify-content:center;margin-bottom:4px}#t73Scena .dots i{display:block;width:26px;height:26px;border-radius:50%;background:#59616b;border:3px solid #fff;box-sizing:border-box}#t73Scena .dots i.pieno{background:#2fbf4f}#t73Scena .dots i.perso{background:#e03a3a}
+#t73Bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;max-width:96vw;gap:8px 12px;background:rgba(44,44,44,.92);border-radius:18px;padding:8px 14px;z-index:7;user-select:none;align-items:center}body.t73dentro #t73Bar{display:flex}
+#t73Bar .bt{min-width:62px;height:62px;border-radius:16px;background:#3b4a5e;border:5px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;font:700 32px Arial;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);padding:0 8px}
+#t73Bar .bt svg{width:36px;height:36px}
+#t73Bar .bt.ok{border-color:#2fbf4f!important;box-shadow:0 0 0 4px #2fbf4f}#t73Bar .bt.err{border-color:#e03a3a!important;box-shadow:0 0 0 4px #e03a3a}
+#t73Bar .bt.acceso{border-color:#FFC300;animation:luce 1s ease-in-out infinite}#t73Bar .bt.spento{opacity:.3;pointer-events:none}
+#t73Bar .fila{display:flex;gap:6px;align-items:center;min-width:300px;min-height:76px;border-radius:16px;border:4px dashed #8fa0b4;padding:4px 10px}
+#t73Bar .prova{background:#34d45e;border-color:#d4ffe0;font-size:32px}#t73Bar .rifai{background:#d9601a;min-width:56px}`; document.head.appendChild(st); }
+const t73ScenaEl = document.createElement('div'); t73ScenaEl.id = 't73Scena'; document.body.appendChild(t73ScenaEl);
+const t73BarEl = document.createElement('div'); t73BarEl.id = 't73Bar'; document.body.appendChild(t73BarEl);
+const T73S = { su: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style="transform:rotate(-90deg)"><path d="M3 12h14M11 5l8 7-8 7" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>', dx: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 12h14M11 5l8 7-8 7" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lazo: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#fff4c8" stroke-width="6" stroke-linecap="round"><ellipse cx="30" cy="16" rx="13" ry="9"/><path d="M20 22C12 28 18 36 6 42"/></g></svg>' };
+const t73Chiave = k => k === 'su' ? 'su' : k === 'dx' ? 'dx' : k === 'lazo' ? 'lazo' : 'n' + k;
+const t73Testo = k => (k === 'su' || k === 'dx' || k === 'lazo') ? T73S[k] : String(k);
+function t73Scena() { const d = T73.dom, e = t73ScenaEl; let h = '<div style="font-size:15px">Banditi presi</div><div class="dots">' + [0, 1, 2].map(k => `<i class="${T73.esiti[k] === 1 ? 'pieno' : T73.esiti[k] === 0 ? 'perso' : ''}"></i>`).join('') + '</div><div style="font-size:22px;margin:2px 0">Lazo al bandito!</div><div class="gr">';
+  for (let r = 4; r >= 0; r--) for (let c = 0; c < 6; c++) { const cl = (r === 0 && c === 0) ? 't' : (c === d.dx && r === d.su) ? (T73.esito === 'ok' ? 'g ok' : T73.esito === 'no' ? 'g no' : 'g') : ''; h += `<div class="c ${cl}">${r === 0 && c === 0 ? '<span style="font:700 13px Arial;color:#fff">TRENO</span>' : (c === d.dx && r === d.su) ? '<span style="font:700 12px Arial">BANDITO</span>' : ''}</div>`; }
+  h += '</div><div style="font-size:20px;margin-top:2px">&#8593; in alto &nbsp;&nbsp; &#8594; lontano</div>'; if (T73.esito === 'no') h += `<div style="color:#ffb3b3;margin-top:4px">Era: in alto ${d.su}, lontano ${d.dx}</div>`; e.innerHTML = h; }
+function t73Disegna() { const b = t73BarEl; b.innerHTML = ''; const mk = (cl, txt, f) => { const x = document.createElement('div'); x.className = 'bt ' + cl; x.innerHTML = txt; x.addEventListener('pointerdown', ev => { ev.stopPropagation(); audio(); f(); }); return x; };
+  const pal = document.createElement('div'); pal.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center'; const bt = {}; for (const k of ['su', 'dx', 1, 2, 3, 4, 5, 'lazo']) { bt[k] = mk('', t73Testo(k), () => t73Aggiungi(k)); pal.appendChild(bt[k]); }
+  const fila = document.createElement('div'); fila.className = 'fila'; T73.prog.forEach((k, n) => { const e = mk(T73.esito === 'ok' ? 'ok' : T73.esito === 'no' ? 'err' : '', t73Testo(k), () => t73Togli(n)); fila.appendChild(e); });
+  const pr = mk('prova', '&#9654;', t73Prova), rf = mk('rifai', '&#8634;', t73Rifai); const pieno = T73.prog.includes('lazo'), vuoto = !T73.prog.length; b.append(pal, fila, pr, rf);
+  pr.classList.toggle('acceso', pieno && !T73.esito); pr.classList.toggle('spento', !pieno); rf.classList.toggle('spento', vuoto); if (T73.esito) { b.querySelectorAll('.bt').forEach(x => x.classList.add('spento')); } }
+function t73Aggiungi(k) { if (T73.esito || T73.occ) return; if (T73.prog.length >= 6 || T73.prog.includes('lazo')) return; T73.prog.push(k); T73.tIdle = 0; tono(520, 640, .1, 'square', .15); t73Disegna(); }
+function t73Togli(n) { if (T73.esito || T73.occ) return; T73.prog.splice(n, 1); t73Disegna(); }
+function t73Rifai() { if (T73.esito || T73.occ) return; T73.prog = []; t73Disegna(); }
+// controllo: [dir, numero, dir, numero, lazo], in alto e lontano ciascuno una volta
+function t73Valuta(P) { if (P.length !== 5 || P[4] !== 'lazo') return false; const v = {}; for (const i of [0, 2]) { if (!['su', 'dx'].includes(P[i]) || typeof P[i + 1] !== 'number') return false; v[P[i]] = P[i + 1]; } return v.su === T73.dom.su && v.dx === T73.dom.dx; }
+let t73Risolvi = null;
+async function t73Prova() { if (T73.esito || T73.occ || !T73.prog.includes('lazo')) return; T73.occ = true; const ok = t73Valuta(T73.prog); T73.esito = ok ? 'ok' : 'no'; T73.tIdle = 0; t73Scena(); t73Disegna(); tono(ok ? 700 : 200, ok ? 1100 : 140, .3, ok ? 'triangle' : 'sawtooth', .2); await t73Att(1900); T73.occ = false; if (t73Risolvi) t73Risolvi(ok); }
+function t73Domanda(k) { const set = [[2, 1], [1, 3], [3, 2], [2, 4], [4, 1], [3, 3], [5, 2]], i = (T73.n * 2 + k * 2 + Math.floor(Math.random() * 2)) % set.length; const [dx, su] = k === 0 ? [2, 1] : set[(i + 1) % set.length]; return { dx, su }; }
+function t73Chiedi(k) { return new Promise(res => { T73.dom = t73Domanda(k); T73.prog = []; T73.esito = null; T73.occ = false; T73.tIdle = 0; t73Scena(); t73Disegna(); document.body.classList.add('t73dentro'); t73Risolvi = ok => { document.body.classList.remove('t73dentro'); t73Risolvi = null; res(ok); }; }); }
+// ----- l'assalto -----
+async function t73Assalto() { const tok = ++T73.tok, T = T28; T73.va = true; T73.esiti = [null, null, null]; const q = t28Su(T73.sLog);
+  tono(180, 90, .35, 'sawtooth', .18); t73Tronco.position.set(q.x, 7, q.z); t73Tronco.rotation.y = q.a + Math.PI / 2; t73Tronco.visible = true; await t28Anim(.5, u => { t73Tronco.position.y = .55 + (1 - u * u) * 6.5; }); tono(110, 60, .45, 'square', .35); tono(70, 40, .5, 'sawtooth', .3, .05); t73Polvere(q.x, q.z); t73Polvere(q.x + 1.5, q.z - 1); t73Polvere(q.x - 1.5, q.z + 1); stelleSu(new THREE.Vector3(q.x, 1, q.z), 3); t73Bolla('BOOM! Un tronco sui binari! Il treno frena!', 3200);
+  await t28Anim(.35, u => { const s = Math.sin(u * 40) * (1 - u) * .5; t73Tronco.position.y = .55 + Math.abs(s); }); await t73Att(1500);
+  const dest = k => ({ x: q.x + (k - 1) * 3.6, z: q.z + 7 + (k === 1 ? 1.2 : 0) });
+  t73B.forEach(b => { b.preso = false; b.sacco = null; b.h.position.copy(b.casa); b.h.rotation.y = b.rot; t73Monta(b); b.p.g.visible = true; });
+  await Promise.all(t73B.map((b, k) => t73Corri(b, dest(k).x, dest(k).z, Math.hypot(dest(k).x - b.h.position.x, dest(k).z - b.h.position.z) / 10, tok).then(() => { b.h.rotation.y = Math.PI; b.p.g.rotation.y = Math.PI; })));
+  if (tok !== T73.tok) return; t73Bolla('Fermi tutti! Dateci l\'oro!', 3000); tono(300, 240, .3, 'square', .15); await t73Att(1700);
+  dilloVoce('Prendi il lazo! Quanto in alto? Quanto lontano?', 4500, 'narratore');
+  const lanc = t28Su(T.s - 1.2);
+  for (let k = 0; k < 3; k++) { const b = t73B[k], ok = await t73Chiedi(k); if (tok !== T73.tok) return; T73.esiti[k] = ok ? 1 : 0; const pos = new THREE.Vector3(b.h.position.x, 1.8, b.h.position.z);
+    if (ok) { await lazo73(new THREE.Vector3(lanc.x, 3.6, lanc.z), pos, tok); b.p.anima('idle'); t73Bolla('Uffa! Mi hanno preso!', 2200); tono(500, 150, .5, 'triangle', .2);
+      tono(160, 70, .3, 'square', .3); stelleSu(pos.clone(), 3); t73Bolla('TONF! Preso col lazo!', 1600); await t28Anim(.7, u => { b.p.g.rotation.z = u * 1.4; b.p.g.position.y = 1.15 - u * .75; b.p.g.position.x = b.h.position.x + u * 1.3; }); await t73Att(900); b.preso = true; const dx = b.casa.x - b.h.position.x; t73Bolla('Che figuraccia...', 1800);
+      await t28Anim(.5, u => { b.p.g.rotation.z = 1.4 * (1 - u); b.p.g.position.y = .4 * (1 - u); }); b.p.anima('walk'); await t28Muovi(b.p, b.casa.x + 1.2, b.casa.z + .4, 0, Math.hypot(b.casa.x - b.p.g.position.x, b.casa.z - b.p.g.position.z) / 2.2, T28.tok, 8); b.p.anima('idle'); t73Corri(b, b.casa.x, b.casa.z, 2.6, tok, false, true); }
+    else { t73Bolla('Ahah! L\'oro è mio!', 2200); tono(400, 700, .3, 'square', .15); const sc = t73Sacchi[k], w = t28Su(T.s + T28A[2]); sc.position.set(w.x, 3.4, w.z); await t73Volo(sc, new THREE.Vector3(w.x, 3.4, w.z), new THREE.Vector3(b.h.position.x, 2.7, b.h.position.z), .9, 1.8, tok); b.sacco = sc; T73.rubati++; window.gioco.registro.push('banditi73-rubato'); } }
+  // via i banditi con l'oro: tornano al campo, i sacchi si posano e poi tornano al treno
+  await t73Att(500); const fuggono = t73B.filter(b => b.sacco); await Promise.all(fuggono.map(b => t73Corri(b, b.casa.x, b.casa.z + 3, Math.hypot(b.casa.x - b.h.position.x, b.casa.z - b.h.position.z) / 11, tok)));
+  fuggono.forEach(b => { b.p.g.position.set(b.h.position.x + 1.2, 0, b.h.position.z + .4); b.p.anima('idle'); });
+  // lo sceriffo arriva tardi
+  if (fuggono.length && tok === T73.tok) { const h = t73S.h, p = t73S.p, sx = q.x + 14, sz = q.z + 10; h.position.set(sx + 30, 0, sz + 6); p.g.visible = true; t73Monta({ h, p }); t73Bolla('Fermi, banditi!', 2600); await t73Corri(t73S, sx, sz, 2.2, tok); t73Bolla('Sono scappati di nuovo!', 2400); tono(800, 800, .25, 'triangle', .15); await t73Att(1500); await t73Corri(t73S, sx + 40, sz + 8, 2.8, tok); h.position.y = -60; p.g.visible = false; }
+  // il tronco rotola via e il treno riparte
+  await t28Anim(1.1, u => { t73Tronco.position.z = q.z + u * 5; t73Tronco.rotation.z = u * 6; }); t73Tronco.visible = false; t73Polvere(q.x, q.z + 4);
+  if (tok !== T73.tok) return; t73Bolla('Il treno riparte!', 2500); t28Fischio(); T73.va = false; T.fase = 'arriva'; T.v = 1.5; T.t = 0; window.gioco.registro.push('banditi73-fine:' + T73.esiti.join(''));
+  // quello che hanno rubato torna dopo un po'
+  for (const b of fuggono) { const sc = b.sacco; b.sacco = null; setTimeout(async () => { const k = t73Sacchi.indexOf(sc), t = new THREE.Vector3(sc.position.x, 2.7, sc.position.z); const dst = t28Pt(0, k); await t73Volo(sc, t, new THREE.Vector3(dst.x, dst.y, dst.z), 1.4, 3, T73.tok); tono(700, 1000, .2, 'triangle', .15); setTimeout(() => { sc.visible = false; }, 20000); }, 15000); } }
+async function lazo73(a, b2, tok) { const g = new THREE.Group(), corda = boxG(g, .22, .22, 1, 0, 0, 0, mt8(0xfff0b0)), nodo = new THREE.Mesh(new THREE.TorusGeometry(.9, .17, 8, 16), mt8(0xffe9a0)); g.add(nodo); scene.add(g); tono(300, 700, .4, 'triangle', .15);
+  await t28Anim(.9, u => { if (tok !== T73.tok) return; const p = new THREE.Vector3().lerpVectors(a, b2, u); p.y += Math.sin(u * Math.PI) * 2; g.position.copy(a); corda.position.copy(p).sub(a).multiplyScalar(.5); corda.scale.z = p.distanceTo(a); corda.lookAt(g.position.clone().add(p).sub(a)); nodo.position.copy(p).sub(a); nodo.rotation.x = u * 6; }); await t73Att(300); scene.remove(g); }
+function t73Pulisci() { const m4 = new THREE.Matrix4(), p3 = new THREE.Vector3();   // via cactus e sassi dal campo: niente cose in mezzo alle tende
+  scene.traverse(o => { if (!o.isInstancedMesh || o.userData.t28) return; let t = false; for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); p3.setFromMatrixPosition(m4); p3.applyMatrix4(o.matrixWorld); if (p3.y > .12 && Math.hypot(p3.x - B73X, p3.z - B73Z) < 14) { m4.scale(new THREE.Vector3(0, 0, 0)); o.setMatrixAt(n, m4); t = true; } } if (t) o.instanceMatrix.needsUpdate = true; }); }
+setTimeout(t73Pulisci, 4500); setTimeout(t73Pulisci, 13000);
+for (const a of ANIM_I) if (Math.hypot(a.g.position.x - B73X, a.g.position.z - B73Z) < 20) { a.g.position.z -= 48; a.casa.z -= 48; if (a.meta) a.meta = null; }   // gli animali non stanno al campo dei banditi
+{ let k = 0; for (const a of ANIM_I) { if (a.tipo !== 'antilope' || a.lago) continue; const w0 = wx(0); if (T28_PT.every(([i, j]) => Math.hypot(i + w0 - a.casa.x, j + w0 - a.casa.z) > 10)) continue;   // nessuna antilope sul binario né all'imbocco della galleria ovest (utente 08/12/2026): vanno con le altre, a ovest della ferrovia
+    a.g.position.set(-161 + (k % 3) * 4, 0, 88 + Math.floor(k / 3) * 4); a.casa.copy(a.g.position); a.meta = null; k++; } }   // fuori dal binario
+// ----- le razzie: ogni tanto un bandito va al villaggio degli indiani a prendere un sacco di meloni; lo sceriffo lo insegue, lui scappa al campo e dopo un po' il sacco torna -----
+const T73R = { va: false, t: 45, forza: false };
+const t73Meloni = (() => { const g = new THREE.Group(); for (const [x, z] of [[-.3, -.2], [.3, -.1], [0, .3], [.05, -.05]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .5), mt8(0x2f9e4f)); m.position.set(x, x === .05 ? .8 : .25, z); g.add(m); boxG(g, .5, .05, .1, x, x === .05 ? 1.07 : .52, z, mt8(0x1f6e35)); } boxG(g, 1.3, .35, 1.1, 0, .1, 0, mt8(0x8a6a3a)); g.visible = false; g.traverse(o => { o.raycast = () => {}; }); scene.add(g); return g; })();
+async function t73Razzia() { if (T73R.va || T73.va || T28.fase === 'assalto') return; T73R.va = true; const tok = T73.tok, b = t73B[Math.floor(Math.random() * 3)], v = iCentro, bx = v.x + 10, bz = v.z + 5; b.preso = false; b.sacco = null;
+  t73Meloni.position.set(bx, 0, bz); t73Meloni.visible = true; t73Bolla('Banditi al villaggio!', 2600); b.h.position.copy(b.casa); b.h.rotation.y = b.rot; t73Monta(b);
+  await t73Corri(b, bx, bz - 3, Math.hypot(bx - b.h.position.x, bz - 3 - b.h.position.z) / 11, tok); if (tok !== T73.tok) { T73R.va = false; return; }
+  tono(400, 700, .3, 'square', .15); t73Bolla('Ahah! I meloni sono miei!', 2400); b.sacco = t73Meloni; t73Meloni.position.set(b.h.position.x, 2.7, b.h.position.z); await t73Att(900);
+  const h = t73S.h, p = t73S.p; h.position.set(v.x + 24, 0, v.z + 8); p.g.visible = true; t73Monta({ h, p }); t73Bolla('Fermo, bandito!', 2400);
+  const casaX = b.casa.x, casaZ = b.casa.z + 3; t73Corri(t73S, v.x + 4, v.z + 2, 1.6, tok); await t73Corri(b, casaX, casaZ, Math.hypot(casaX - b.h.position.x, casaZ - b.h.position.z) / 12, tok);
+  t73Meloni.position.set(casaX + 1.5, 0, casaZ + 1); b.sacco = null; b.p.g.position.set(b.h.position.x + 1.2, 0, b.h.position.z + .4); b.p.anima('idle'); b.h.position.y = 0; t73Bolla('Sono scappati di nuovo!', 2400); h.position.y = -60; p.g.visible = false;
+  await t73Att(15000); const da = new THREE.Vector3(t73Meloni.position.x, 2, t73Meloni.position.z); await t73Volo(t73Meloni, da, new THREE.Vector3(bx, 0, bz), 1.6, 4, tok); t73Meloni.rotation.y = 0; tono(700, 1000, .2, 'triangle', .15); await t73Att(12000); t73Meloni.visible = false; T73R.va = false; T73R.t = 70 + Math.random() * 50; window.gioco.registro.push('banditi73-razzia'); }
+// ----- il giro: quando il treno arriva, ogni tanto c'è l'assalto -----
+effetti.push(dt => { const T = T28, tt = performance.now() / 1000; t73G.visible = t28Vita.visible;
+  if (t73G.visible) { t73Fiamme.forEach((f, k) => { const s = .85 + Math.sin(tt * 9 + k * 2.1) * .18; f.scale.set(s, .9 + Math.sin(tt * 11 + k) * .3, s); }); t73Fiamme.luce.intensity = .9 + Math.sin(tt * 8) * .25; }
+  if (T.fase === 'attesa') { T73.deciso = false; T73.avviata = false; }
+  if (!T73.va && !T73R.va && T.fase !== 'assalto') { const lon = Math.min(Math.hypot(omino.pos.x - B73X, omino.pos.z - B73Z), Math.hypot(omino.pos.x - iCentro.x, omino.pos.z - iCentro.z)); if (T73R.forza || lon < 170) T73R.t -= dt; if (T73R.t <= 0 || T73R.forza) { T73R.forza = false; T73R.t = 99; t73Razzia(); } }
+  if (T.fase === 'arriva' && !T.tappa && !T73.deciso && !T73.va) { T73.deciso = true; T73.n++; T73.sLog = T28_SSTOP - 55; const q = t28Su(T73.sLog); const vicino = Math.hypot(omino.pos.x - q.x, omino.pos.z - q.z) < 120; T73.sara = !T28.dentro && (T73.forza || (vicino && T73.n % 3 === 2)); T73.forza = false; }
+  if (T.fase === 'arriva' && T73.sara && !T73.va && !T73R.va && T.s >= T73.sLog - 40) { T73.sara = false; T.fase = 'assalto'; T73.a = Math.max(1.5, T.v * T.v / (2 * Math.max(4, T73.sLog - 7 - T.s))); T73.ferma = false; T73.avviata = false; }
+  if (T.fase === 'assalto') { T.v = Math.max(0, T.v - T73.a * dt); T.s += T.v * dt; if (T.v === 0 && !T73.avviata) { T73.avviata = true; t73Assalto(); } }
+  if (document.body.classList.contains('t73dentro') && !T73.esito) { T73.tIdle += dt; if (T73.tIdle > 80) { T73.esito = 'no'; t73Scena(); t73Disegna(); setTimeout(() => { if (t73Risolvi) t73Risolvi(false); }, 2200); } }
+  return true; });
+Object.assign(window.gioco, { s73: { T73, B73, forza: () => { T73.forza = true; }, razzia: () => { T73R.forza = true; }, T73R, meloni: t73Meloni, bande: t73B, tronco: t73Tronco, camp: t73G, risolvi: ok => t73Risolvi && t73Risolvi(ok) } });
+// ---------- fine settimana 73 ----------
 // ---------- settimana 27: il sottomarino e il fondale (utente 07/12/2026: «Ok, costruisci» · «Sì, B e A»: sottomarino al capo del pontile di mezzo, fondale A di giorno e colorato) ----------
 // Il sottomarino giallo e arancione a strisce aspetta al porto in fondo al pontile di mezzo, nell'acqua libera (nessuna barca ci passa). Un clic: l'omino va al pontile, un secondo di buio, poi il fondale (scena a parte, costruita la prima volta).
 // Sul fondale: 10 pesci rari per l'album (una scenetta di 2 secondi ciascuno), il forziere con le monete, il granchio gigante e la tana del kraken con la prigione. Chi il kraken ha preso (K24.prigioniere) sta nella gabbia:
