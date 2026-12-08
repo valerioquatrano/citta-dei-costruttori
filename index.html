@@ -10043,15 +10043,17 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
   { const enc = s => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")', V = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">',   // riquadro in alto e bottone «via»: omino, mattone e stella cartonati come il quadro, non i vecchi disegni 3D
       OM = V + '<g stroke="#2C2C2C" stroke-width="3" stroke-linejoin="round"><rect x="19" y="44" width="10" height="14" rx="3" fill="#3b6fd0"/><rect x="35" y="44" width="10" height="14" rx="3" fill="#3b6fd0"/><rect x="16" y="28" width="32" height="22" rx="7" fill="#ff8c1a"/><circle cx="32" cy="22" r="12" fill="#ffd2a6"/><path d="M19 21a13 13 0 0 1 26 0z" fill="#FFC300"/><rect x="15" y="20" width="34" height="5" rx="2.5" fill="#FFC300"/></g><circle cx="27" cy="28" r="1.8" fill="#2C2C2C"/><circle cx="37" cy="28" r="1.8" fill="#2C2C2C"/></svg>',
       MA = V + '<rect x="6" y="18" width="52" height="28" rx="5" fill="#c4553a" stroke="#2C2C2C" stroke-width="3.5"/><path d="M32 21v11M18 32v11M46 32v11M9 32h46" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none"/></svg>',
+      CA = V + '<path d="M8 30L32 10l24 20v24a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#fff" stroke="#2C2C2C" stroke-width="3.5" stroke-linejoin="round"/><rect x="26" y="38" width="12" height="19" rx="2" fill="#2f7fd8" stroke="#2C2C2C" stroke-width="3"/></svg>',   // «via» = torna in città: una casa
+      MS = V + '<rect x="6" y="26" width="52" height="30" rx="5" fill="#c4553a" stroke="#2C2C2C" stroke-width="3.5"/><path d="M32 29v12M18 41v12M46 41v12M9 41h46" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none"/><polygon points="32,2 36,11 46,12 38,18 41,28 32,22 23,28 26,18 18,12 28,11" fill="#FFC300" stroke="#2C2C2C" stroke-width="2.5" stroke-linejoin="round"/></svg>',   // il mattone che va sulla stella
       ST = V + '<polygon points="32,5 40,24 59,26 45,39 49,59 32,48 15,59 19,39 5,26 24,24" fill="#FFC300" stroke="#2C2C2C" stroke-width="3.5" stroke-linejoin="round"/></svg>', cs = document.createElement('style');
-    cs.textContent = `body.d2 #cartellone>img:first-child,body.d2 #striscia .via img.a{content:${enc(OM)}}body.d2 #cartellone>img.px{content:${enc(ST)};image-rendering:auto}body.d2.d2posa #cartellone>img.px,body.d2 #striscia .via img.b{content:${enc(MA)};image-rendering:auto}`; document.head.appendChild(cs); }
+    cs.textContent = `body.d2 #cartellone>img:first-child,body.d2 #striscia .via img.a{content:${enc(OM)}}body.d2 #cartellone>img.px{content:${enc(ST)};image-rendering:auto}body.d2.d2posa #cartellone>img.px{content:${enc(MS)};image-rendering:auto}body.d2 #striscia .via img.b{content:${enc(CA)};image-rendering:auto}`; document.head.appendChild(cs); }
   const cv = document.createElement('canvas'); cv.id = 'd2'; document.body.appendChild(cv); const g = cv.getContext('2d');
   const fin = document.createElement('div'); fin.id = 'd2fine';
   fin.innerHTML = '<button class="casa" aria-label="città"><svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#fff"/></svg></button><button class="avanti" aria-label="avanti"><svg viewBox="0 0 24 24"><path d="M6 3.5l15 8.5-15 8.5z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></button>';
   document.body.appendChild(fin); for (const ev of ['pointerdown', 'click']) fin.addEventListener(ev, e => e.stopPropagation());
   fin.querySelector('.avanti').addEventListener('click', () => { audio(); if (STR.va) return; const pr = prossimoCartello(); if (pr && pr !== cartelloAttivo && pr.m === 'muratore' && pr.g) clicCartello(CARTELLI.indexOf(pr)); else chiudiStriscia(); });
   fin.querySelector('.casa').addEventListener('click', () => { audio(); chiudiStriscia(); });
-  cv.addEventListener('pointerdown', e => e.stopPropagation());
+  cv.addEventListener('pointerdown', e => { e.stopPropagation(); if (SP.a && SP.a.k !== 'fine') SP.a = null; });
   const S = { on: false, id: null, i0: 0, j0: 0, nc: 6, nr: 5, T: 80, x0: 0, y0: 0, W: 0, H: 0, dpr: 1, reg: 0, fin: null, part: [], tent: null, err: null, ph: 0, pp: null, posato: false, t: 0, n: 0, tPrima: 0 };
   const NERO = '#2C2C2C';
   function linea(w) { g.strokeStyle = NERO; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; }
@@ -10067,7 +10069,7 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
     for (const [dx, dy, r] of [[-.2, .5, .2], [.2, .5, .2], [0, .36, .27]]) { g.beginPath(); g.arc(cx + dx * T, y + dy * T, r * T, 0, 7); g.fill(); g.stroke(); } }
   function acquaCella(x, y, T, mare) { g.fillStyle = mare ? '#2b7fd0' : '#5bb8f0'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = Math.max(2, T * .05); g.lineCap = 'round';
     for (const [a, b] of [[.3, .35], [.62, .7]]) { g.beginPath(); g.moveTo(x + T * (a - .2), y + T * b); g.quadraticCurveTo(x + T * a, y + T * (b - .12), x + T * (a + .2), y + T * b); g.quadraticCurveTo(x + T * (a + .4), y + T * (b + .12), x + T * (a + .6), y + T * b); g.stroke(); } }
-  function mucchioCella(x, y, T) { const w = T * .34, h = T * .2, bx = x + T * .16, by = y + T * .6; mattone(bx, by, w, h); mattone(bx + w + T * .02, by, w, h); mattone(bx + w * .5 + T * .01, by - h - T * .02, w, h); }
+  function mucchioCella(x, y, T, uno) { const w = T * .34, h = T * .2, bx = x + T * .16, by = y + T * .6; mattone(bx, by, w, h); mattone(bx + w + T * .02, by, w, h); if (!uno) mattone(bx + w * .5 + T * .01, by - h - T * .02, w, h); }   /* uno = il muratore ne ha appena preso uno: nel mucchio ne resta uno in meno */
   function gallina(cx, cy, T, t, alt) { const u = T / 100; g.save(); g.translate(cx, cy + 22 * u - alt * T); g.scale(u, u); g.rotate(Math.sin(t * 5) * .04);
     g.fillStyle = '#fff'; linea(3.5); g.beginPath(); g.ellipse(0, -14, 26, 21, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(22, -20); g.lineTo(38, -36); g.lineTo(32, -12); g.closePath(); g.fill(); g.stroke();
     g.beginPath(); g.arc(-22, -34, 12, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#e03a3a'; for (const dx of [-26, -20, -14]) { g.beginPath(); g.arc(dx, -46, 5, 0, 7); g.fill(); g.stroke(); }
@@ -10099,15 +10101,15 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
     const alto = nuvEl.style.display !== 'none' ? nu.bottom + 8 : 20, basso = strEl.style.display !== 'none' ? sr.top - 12 : H - 20;
     const T = Math.max(30, Math.floor(Math.min((W - 40) / S.nc, (basso - alto - 10) / S.nr, 130))); S.T = T; S.x0 = Math.round((W - T * S.nc) / 2); S.y0 = Math.round(alto + (basso - alto - T * S.nr) / 2); }
   function entra() { S.reg = (window.gioco.registro || []).length; S.id = null; fin.style.display = 'none'; S.t = 0; }
-  function esci() { fin.style.display = 'none'; S.fin = null; S.id = null; S.part = []; }
+  function esci() { SP.a = null; document.body.classList.remove('spiega'); fin.style.display = 'none'; S.fin = null; S.id = null; S.part = []; }
   function passo(ora) { const dt = Math.min(.05, (ora - S.tPrima) / 1000 || .016); S.tPrima = ora; S.t += dt;
     const c = cartelloAttivo, att = !NO3D && !!STR.aperta && !!c && c.m === 'muratore' && mac === muratore;
     if (att !== S.on) { S.on = att; window.d2on = att; document.body.classList.toggle('d2', att); if (att) entra(); else esci(); }
     if (!att) return;
-    if (S.id !== c.id) { S.id = c.id; S.sx = null; vista(c); S.fin = null; S.err = null; S.tent = null; S.part = []; S.posato = !!c.posatoOra; fin.style.display = 'none'; S.n = 0; }
+    if (S.id !== c.id) { S.id = c.id; S.sx = null; vista(c); S.fin = null; S.err = null; S.tent = null; S.part = []; S.posato = !!c.posatoOra; fin.style.display = 'none'; S.n = 0; SP.a = null; if (c.id === 'e1') parti('lente', 4.8); else if (c.tipo === 'posa') parti('pp', 4.8); }
     if (S.n++ % 6 === 0) impagina();
     const R = window.gioco.registro || []; if (R.length < S.reg) S.reg = R.length;
-    for (; S.reg < R.length; S.reg++) { const r = R[S.reg]; if (typeof r === 'string' && r.startsWith('cartello:')) { const s = +r.split(':')[2] || 1; S.fin = { t: S.t + 1.3, s, ap: 0 }; const m = c.meta; scoppia(m[0], m[1], 34, ['#FFC300', '#ff8c1a', '#ffffff', '#2f9e4f'], true); } }
+    for (; S.reg < R.length; S.reg++) { const r = R[S.reg]; if (typeof r === 'string' && r.startsWith('cartello:')) { const s = +r.split(':')[2] || 1; S.fin = { t: S.t + 1.3, s, ap: 0 }; const m = c.meta; scoppia(m[0], m[1], 34, ['#FFC300', '#ff8c1a', '#ffffff', '#2f9e4f'], true); parti('fine', 2.6); } }
     if (c.posatoOra && !S.posato) { S.posato = true; scoppia(c.meta[0], c.meta[1], 20, ['#c4553a', '#ffd84a', '#ffffff']); } else if (!c.posatoOra) S.posato = false;
     if (STR.va && S.fin) { S.fin = null; fin.style.display = 'none'; }
     if (S.fin && S.t > S.fin.t && fin.style.display !== 'flex' && !STR.va) fin.style.display = 'flex';
@@ -10117,7 +10119,7 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
         const dd = DIR[STR.prog[ke]], ci = dd ? i + dd[0] : i, cj = dd ? j + dd[1] : j;
         if (!dd || esitoCella(ci, cj) !== 'ok') { S.err = { i: ci, j: cj, t: 0 }; scoppia(ci, cj, 26, ['#ff7a1a', '#FFC300', '#e03a3a', '#ffffff'], true); } } }
     document.body.classList.toggle('d2posa', c.tipo === 'posa'); document.body.classList.toggle('d2fine', fin.style.display === 'flex');   /* a fine livello si illumina solo «avanti»: Prova si spegne */
-    disegna(dt); }
+    aggSp(dt); disegna(dt); spDisegna(); }
   function disegna(dt) { const { T, x0, y0, nc, nr, i0, j0 } = S, W = S.W, H = S.H, c = cartelloAttivo; g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); g.clearRect(0, 0, W, H);
     const cielo = g.createLinearGradient(0, 0, 0, H); cielo.addColorStop(0, '#bfe9fb'); cielo.addColorStop(1, '#e6f6df'); g.fillStyle = cielo; g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(0,0,0,.2)'; rr(x0 - 6, y0 + 2, nc * T + 12, nr * T + 14, 24); g.fill(); g.fillStyle = NERO; rr(x0 - 9, y0 - 9, nc * T + 18, nr * T + 18, 24); g.fill();
@@ -10125,7 +10127,7 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
     const px = i => x0 + (i - i0) * T, py = j => y0 + (j - j0) * T;
     for (let i = i0; i < i0 + nc; i++) for (let j = j0; j < j0 + nr; j++) { const x = px(i), y = py(j), e = dentro(i, j) ? esitoCella(i, j) : 'mare';
       g.fillStyle = (i + j) % 2 ? '#7fd05a' : '#9be46f'; g.fillRect(x, y, T, T);
-      if (MUCCHI.some(p => p[0] === i && p[1] === j)) mucchioCella(x, y, T); else if (e === 'mare') acquaCella(x, y, T, true); else if (e === 'stagno') acquaCella(x, y, T, false); else if (e === 'albero') alberoCella(x, y, T);
+      if (MUCCHI.some(p => p[0] === i && p[1] === j)) mucchioCella(x, y, T, !!muratore.carico && !!c.mucchio && c.mucchio[0] === i && c.mucchio[1] === j); else if (e === 'mare') acquaCella(x, y, T, true); else if (e === 'stagno') acquaCella(x, y, T, false); else if (e === 'albero') alberoCella(x, y, T);
       else if (e === 'blocco') { const b = blocchi.get(`${i},${j},0`), tp = b ? String(b.tipo) : '', ec = CARTELLI.some(k => k.tipo === 'posa' && k.meta[0] === i && k.meta[1] === j);
         if (ec || /brick|mattone/.test(tp)) muro(x, y, T); else if (/wood|plank|trunk|door/.test(tp)) muro(x, y, T, '#b8844a'); else if (/stone|gravel|rock|cobble|concrete|grey|gray/.test(tp)) muro(x, y, T, '#9aa3a8'); else if (b) muro(x, y, T, '#d8b774'); else casaCella(x, y, T); } }
     if (c.tipo === 'posa' && !c.posatoOra && esitoCella(...c.meta) !== 'blocco') { const [mi, mj] = c.meta, x = px(mi), y = py(mj); g.fillStyle = 'rgba(196,85,58,.38)'; g.fillRect(x, y, T, T); g.setLineDash([T * .12, T * .09]); linea(Math.max(3, T * .05)); g.strokeStyle = '#c4553a'; g.strokeRect(x + 3, y + 3, T - 6, T - 6); g.setLineDash([]); g.globalAlpha = .75; mattone(x + T * .2, y + T * .55, T * .6, T * .3); g.globalAlpha = 1; }   /* nel quadrato tratteggiato si vede il mattone che manca */
@@ -10149,15 +10151,69 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
       const sc = Math.max(.01, Math.min(1.3, mac.g.scale.x)) * (1 + Math.sin(S.t * 3) * .015);
       uomo(cx, cy, T, { dir, flip: !vert && fx < 0, cammina, ph: S.ph, az, carico: !!muratore.carico, sc, alt: Math.max(0, mac.g.position.y) * .8 + (cammina ? Math.abs(Math.sin(S.ph)) * .05 : 0), rz: (mac.g.rotation.z || 0) + (S.err ? Math.sin(S.t * 45) * .16 * Math.max(0, 1 - S.err.t / 1.2) : 0) });
       if (S.err && S.err.t < 1.4) for (let k = 0; k < 3; k++) { const an = S.t * 7 + k * 2.1; stella(cx + Math.cos(an) * T * .3, cy - T * .55 + Math.sin(an) * T * .09, T * .09, an, true); }
-      if (typeof lenteSp !== 'undefined' && lenteSp && lenteSp.visible && STR.va) lente(cx + T * .66, cy - T * .66, T * .75, S.t); }
+      if (typeof lenteSp !== 'undefined' && lenteSp && lenteSp.visible && STR.va) lente(cx + T * .62, cy - T * .72, T * .55, S.t); }
     // coriandoli e scintille
     for (let k = S.part.length - 1; k >= 0; k--) { const p = S.part[k]; p.t += dt; p.vy += 4.5 * dt; p.i += p.vx * dt; p.j += p.vy * dt; if (p.t > p.vita) { S.part.splice(k, 1); continue; }
       g.globalAlpha = Math.max(0, 1 - p.t / p.vita); const x = x0 + (p.i - i0 + .5) * T, y = y0 + (p.j - j0 + .5) * T; if (p.st) { g.fillStyle = p.col; stellaPath(x, y, p.r * T * 1.3, p.r * T * .6, p.t * 6); g.fill(); } else { g.fillStyle = p.col; g.beginPath(); g.arc(x, y, p.r * T, 0, 7); g.fill(); } g.globalAlpha = 1; }
     // fine del livello: le stelle guadagnate, poi due bottoni grandi (avanti e città)
     if (S.fin && S.t > S.fin.t) { S.fin.ap = Math.min(1, S.fin.ap + dt * 3); const a = S.fin.ap; g.fillStyle = 'rgba(255,255,255,' + (.6 * a) + ')'; g.fillRect(0, 0, W, H);
       const R = Math.min(W / 13, 52) * (.4 + .6 * a), cy = H * .27; for (let k = 0; k < 3; k++) { const dy = k === 1 ? -R * .35 : 0; stella(W / 2 + (k - 1) * R * 2.3, cy + dy + Math.sin(S.t * 3 + k) * 4, R * (k < S.fin.s ? 1 : .8), Math.sin(S.t * 2 + k) * .12, k < S.fin.s); } } }
+  // ---- spiegazioni disegnate con voce, frasi da massimo 8 parole (utente 08/12/2026: «prima spiega»: lente, prendi/posa, casa, tre stelle)
+  const SP = { fatte: {}, a: null };
+  const DICI = { lente: [() => parla('Premi il bottone viola.'),
+      () => parla('La freccia rossa non va bene.'),
+      () => parla('Tocca la rossa, poi la freccia giù.')],
+    pp: [() => parla('Per prendere un mattone, tocca qui.'),
+      () => parla('Per posarlo sul muro, tocca qui.')],
+    fine: [() => parla('Poche frecce, tre stelle!'),
+      () => parla('La casa torna in città.')] };
+  const FRSP = { lente: ['Premi il bottone viola.', 'La freccia rossa non va bene.', 'Tocca la rossa, poi la freccia giù.'], pp: ['Per prendere un mattone, tocca qui.', 'Per posarlo sul muro, tocca qui.'], fine: ['Poche frecce, tre stelle!', 'La casa torna in città.'] };
+  const TSP = { lente: [0, 4.6, 7.2, 12.8], pp: [0, 3, 6], fine: [0, 3, 6] };   // istante in cui parte ogni frase, e fine
+  function parti(k, ritardo) { if (SP.fatte[k]) return; SP.fatte[k] = 1; SP.a = { k, t: -ritardo, n: -1 }; }
+  function aggSp(dt) { const a = SP.a; document.body.classList.toggle('spiega', !!a && a.t >= 0); if (!a) return; if ((a.k !== 'fine' && STR.va) || (a.k === 'fine' && !S.fin)) { SP.a = null; return; }
+    a.t += dt; const T = TSP[a.k]; for (let n = 0; n < DICI[a.k].length; n++) if (a.n < n && a.t >= T[n]) { a.n = n; DICI[a.k][n](); } if (a.t > T[T.length - 1]) SP.a = null; }
+  const lerp = (a, b, f) => a + (b - a) * f, dolce = f => { f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); };
+  function cartaSp(x, y, w, h) { g.save(); g.fillStyle = 'rgba(0,0,0,.18)'; rr(x + 4, y + 8, w, h, 26); g.fill(); g.fillStyle = 'rgba(255,255,255,.97)'; rr(x, y, w, h, 26); g.fill(); linea(5); g.stroke(); g.restore(); }
+  { const st = document.createElement('style'); st.textContent = 'body.spiega .frecciaDom,body.spiega .freccia8{display:none!important}body.spiega #striscia .acceso,body.spiega #striscia .chiama,body.spiega #striscia .prova{animation:none!important;box-shadow:none!important;outline:none!important;border-color:transparent!important}body.spiega #striscia .bl::before,body.spiega #striscia .bl::after{display:none!important}'; document.head.appendChild(st); }   /* mentre la spiegazione è aperta, le frecce gialle del vecchio tutorial non la coprono */
+  function scrittaSp(s, cx, y, size, maxW, fondo) { g.save(); let sz = size; g.font = `800 ${sz}px "Trebuchet MS", system-ui, sans-serif`; while (g.measureText(s).width > maxW && sz > 12) { sz -= 1; g.font = `800 ${sz}px "Trebuchet MS", system-ui, sans-serif`; }
+    if (fondo) { const tw = g.measureText(s).width + sz * 1.2; g.fillStyle = 'rgba(255,255,255,.94)'; rr(cx - tw / 2, y - sz * .85, tw, sz * 1.7, sz * .6); g.fill(); linea(3); g.stroke(); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = Math.max(4, sz * .2); g.strokeStyle = '#fff'; g.strokeText(s, cx, y); g.fillStyle = NERO; g.fillText(s, cx, y); g.restore(); }
+  function freccia(x, y, s, dir, col) { g.save(); g.translate(x, y); g.rotate({ su: 0, d: Math.PI / 2, giu: Math.PI, s: -Math.PI / 2 }[dir] || 0); g.fillStyle = col; linea(Math.max(2, s * .07)); g.beginPath(); g.moveTo(0, -s * .38); g.lineTo(s * .32, -s * .02); g.lineTo(s * .13, -s * .02); g.lineTo(s * .13, s * .36); g.lineTo(-s * .13, s * .36); g.lineTo(-s * .13, -s * .02); g.lineTo(-s * .32, -s * .02); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+  function blocchetto(x, y, b, dir, st) { g.fillStyle = st === 'ok' ? '#d6f5dc' : st === 'err' ? '#ffd9d9' : '#e3f0ff'; rr(x - b / 2, y - b / 2, b, b, b * .2); g.fill(); linea(Math.max(3, b * .07)); g.strokeStyle = st === 'ok' ? '#2f9e4f' : st === 'err' ? '#e03a3a' : NERO; g.stroke(); freccia(x, y, b * .8, dir, '#2f7fd8'); }
+  function segno(x, y, r, ok) { g.save(); g.fillStyle = ok ? '#2f9e4f' : '#e03a3a'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); linea(Math.max(2, r * .15)); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = Math.max(3, r * .28); g.lineCap = 'round'; g.beginPath();
+    if (ok) { g.moveTo(x - r * .45, y); g.lineTo(x - r * .1, y + r * .35); g.lineTo(x + r * .5, y - r * .35); } else { g.moveTo(x - r * .4, y - r * .4); g.lineTo(x + r * .4, y + r * .4); g.moveTo(x + r * .4, y - r * .4); g.lineTo(x - r * .4, y + r * .4); } g.stroke(); g.restore(); }
+  const rEl = el => { try { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, t: r.top, w: r.width }; } catch (e) { return null; } };
+  const DITO = new Path2D('M9 11V5a1.5 1.5 0 0 1 3 0v5l.5-.1V8.5a1.5 1.5 0 0 1 3 0v2l.4-.1a1.5 1.5 0 0 1 2.6 1V15c0 3.3-2.4 6-5.6 6h-1.3c-1.6 0-3-.7-4-1.9l-3.3-4a1.4 1.4 0 0 1 2.1-1.9L9 15z');
+  function dito(x, y, s, prem) { g.save(); g.translate(x - 10.5 * s, y - 5 * s + (prem ? s * 1.2 : 0)); g.scale(s, s); g.fillStyle = '#fff'; g.fill(DITO); g.lineWidth = 1.2; g.lineJoin = 'round'; g.strokeStyle = NERO; g.stroke(DITO); g.restore(); }
+  function frecciaSu(el, t, s) { const r = rEl(el); if (!r) return; freccia(r.x, r.t - s * .45 + Math.sin(t * 7) * 6, s, 'giu', '#FD42D2'); }
+  function spLente(a, cx, cy, w, h) { const b = Math.min(h * .3, w * .17), t = a.t, pos = k => cx + (k - 1) * b * 1.5, by = cy - b * .1, arr = [.9, 2.2, 3.5], giusta = t > 9.6;
+    const ks = [[0, pos(0) - b * 2], [arr[0], pos(0)], [arr[0] + .7, pos(0)], [arr[1], pos(1)], [arr[1] + .7, pos(1)], [arr[2], pos(2)], [20, pos(2)]]; let lx = ks[0][1];
+    for (let i = 0; i < ks.length - 1; i++) if (t >= ks[i][0] && t < ks[i + 1][0]) lx = lerp(ks[i][1], ks[i + 1][1], dolce((t - ks[i][0]) / (ks[i + 1][0] - ks[i][0])));
+    for (let k = 0; k < 3; k++) { const err = k === 2 && !giusta, st = t > arr[k] + .2 ? (err ? 'err' : 'ok') : null, sh = err && t < 4.8 ? Math.sin(t * 40) * b * .06 * Math.max(0, 1 - (t - arr[2] - .2) / .9) : 0;
+      blocchetto(pos(k) + sh, by, b, k === 2 && giusta ? 'giu' : ['giu', 'giu', 's'][k], st); if (st) segno(pos(k), by - b * .88, b * .22, !err); }
+    if (t < 4.6) { const Tl = b * .8; lente(lx + Tl * .08, by + b * .45 + Tl * .08, Tl, t); } }
+  function spLenteSopra(a) { const t = a.t; if (t < 4.6) frecciaSu(lenteEl, t, 70);
+    if (t >= 7.2 && t < 9.0) frecciaSu(filaEl.children[2], t, 70); else if (t >= 9.0 && t < 10.8) { const q = palEl.querySelector('[data-d="giu"]'); if (q) frecciaSu(q, t, 70); } }
+  function spPP(a, cx, cy, w, h) { const t = a.t, Tc = Math.min(h * .34, w * .19), gy = cy - h * .1, brickFly = (f, x0, y0, x1, y1) => { const e = dolce(f); mattone(lerp(x0, x1, e) - Tc * .17, lerp(y0, y1, e) - Math.sin(Math.PI * e) * Tc * .45 - Tc * .1, Tc * .34, Tc * .2); };
+    for (let k = 0; k < 2; k++) { const px = cx + (k ? 1 : -1) * w * .245, att = k ? t >= 3 : t < 3, xa = px - Tc * 1.05, xb = px - Tc * .05;
+      g.fillStyle = att ? '#fff3b0' : '#eef2f5'; rr(px - w * .225, gy - Tc * .75, w * .45, Tc * 1.95, 20); g.fill(); linea(att ? 6 : 3); g.strokeStyle = att ? '#2f7fd8' : '#9aa3a8'; g.stroke();
+      g.save(); rr(xa, gy, Tc * 2, Tc, 10); g.clip(); for (let q = 0; q < 2; q++) { g.fillStyle = q ? '#7fd05a' : '#9be46f'; g.fillRect(xa + q * Tc, gy, Tc, Tc); }
+      if (!k) { mucchioCella(xa, gy, Tc, t > 1.2); } else { const pt = t - 3, fatto = pt > 2.2; if (fatto) muro(xb, gy, Tc); else { g.save(); g.globalAlpha = .4; muro(xb, gy, Tc); g.restore(); g.setLineDash([Tc * .12, Tc * .09]); linea(Math.max(3, Tc * .05)); g.strokeStyle = '#c4553a'; g.strokeRect(xb + 3, gy + 3, Tc - 6, Tc - 6); g.setLineDash([]); } }
+      g.restore(); linea(5); g.strokeStyle = NERO; rr(xa, gy, Tc * 2, Tc, 10); g.stroke();
+      if (!k) { const pt = t, az = pt > .9 && pt < 2.4, carico = pt >= 2.2; uomo(xb + Tc / 2, gy + Tc * .5, Tc, { dir: 'lato', flip: true, cammina: false, ph: 0, az, carico, sc: 1, alt: 0, rz: 0 }); if (pt > 1.2 && pt < 2.2) brickFly((pt - 1.2) / 1, xa + Tc * .5, gy + Tc * .7, xb + Tc * .5, gy - Tc * .25); }
+      else { const pt = t - 3, az = pt > .9 && pt < 2.4, carico = pt < 1.2; uomo(xa + Tc / 2, gy + Tc * .5, Tc, { dir: 'lato', flip: false, cammina: false, ph: 0, az, carico, sc: 1, alt: 0, rz: 0 }); if (pt > 1.2 && pt < 2.2) brickFly((pt - 1.2) / 1, xa + Tc * .5, gy - Tc * .25, xb + Tc * .5, gy + Tc * .5); } } }
+  function spFine(a) { const W = S.W, H = S.H, t = a.t, s = Math.min(W / 26, 40), y = H * .405;
+    const gruppo = (cx, n, stelle) => { const wt = n * s * 1.1 + s * 1.4 + 3 * s * 1.25, x0g = cx - wt / 2; for (let k = 0; k < n; k++) { const f = dolce((t - k * .16) * 4); if (f > 0) { g.save(); g.globalAlpha = f; blocchetto(x0g + k * s * 1.1 + s * .5, y, s * 1.0, 'd'); g.restore(); } }
+      const ax = x0g + n * s * 1.1 + s * .4; if (t > n * .16 + .1) freccia(ax, y, s * 1.1, 'd', '#2f7fd8'); for (let q = 0; q < 3; q++) { const f = dolce((t - n * .16 - .3 - q * .2) * 4); if (f > 0) stella(ax + s * 1.25 + q * s * 1.25, y, s * .55 * f, 0, q < stelle); } };
+    if (a.n !== 1) { gruppo(W * .26, 3, 3); gruppo(W * .74, 8, 1); }
+    else { const cx = W / 2 - 90, cy = H * .64, bob = Math.sin(t * 7) * 6; g.save(); g.strokeStyle = '#FD42D2'; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy, 64 + Math.sin(t * 6) * 4, 0, 7); g.stroke(); g.restore(); freccia(cx, cy - 94 + bob, 56, 'giu', '#FD42D2'); } }
+  function spDisegna() { const a = SP.a; if (!a || a.t < 0) return; const f = FRSP[a.k], n = Math.max(0, a.n), frase = f[Math.min(n, f.length - 1)];
+    if (a.k === 'fine') { spFine(a); scrittaSp(frase, S.W / 2, a.n === 1 ? S.H * .4 : S.H * .488, Math.min(30, S.H * .04), S.W * .9, true); return; }
+    const bw = S.nc * S.T, bh = S.nr * S.T, w = Math.min(S.W * .92, Math.max(bw, 520) * .98), h = Math.min(bh * .96, 400), cx = S.x0 + bw / 2, cy = S.y0 + bh / 2, ap = dolce(a.t * 5);
+    g.save(); g.globalAlpha = ap; cartaSp(cx - w / 2, cy - h / 2, w, h); if (a.k === 'lente') spLente(a, cx, cy - h * .05, w, h); else spPP(a, cx, cy - h * .05, w, h); scrittaSp(frase, cx, cy + h * .38, Math.min(32, h * .09), w * .9); g.restore();
+    if (a.k === 'lente') spLenteSopra(a); else { const q = palEl.querySelector('[data-d="' + (n === 0 ? 'prendi' : 'posa') + '"]'); if (q) frecciaSu(q, a.t, 70); } }
   function giro(ora) { requestAnimationFrame(giro); try { if (document.hidden && !S.on) return; passo(ora); } catch (e) { try { (window.gioco.errori = window.gioco.errori || []).push('2d: ' + String(e && e.stack || e).slice(0, 400)); } catch (e2) {} } }
-  requestAnimationFrame(giro); window.gioco.d2 = { stato: S, attivo: () => S.on };
+  requestAnimationFrame(giro); window.gioco.d2 = { stato: S, attivo: () => S.on, sp: SP };
 }
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
