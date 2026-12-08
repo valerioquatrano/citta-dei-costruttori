@@ -227,7 +227,7 @@ const scene = new THREE.Scene();
 const CIELO = 0xa8ddff; scene.background = new THREE.Color(CIELO); scene.fog = new THREE.Fog(CIELO, 70, 260);
 const cieloLuce = new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.5); scene.add(cieloLuce);
 const luce = new THREE.DirectionalLight(0xffffff, 2.4); luce.position.set(14, 26, -18); luce.castShadow = true;
-scene.add(luce.target); luce.shadow.mapSize.set(2048, 2048); Object.assign(luce.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, far: 90 }); scene.add(luce);
+scene.add(luce.target); luce.shadow.mapSize.set(2048, 2048); Object.assign(luce.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, far: 90 });   /* ombre solo intorno a chi guarda: meno cose da disegnare due volte (fluidità 8/12/2026) */ scene.add(luce);
 const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 1500);
 
 const tl = new THREE.TextureLoader(), tc = {};
@@ -257,12 +257,17 @@ const blocchi = new Map(); // "i,j,y" -> { tipo, o, i, j, y }
 const occupata = (i, j, y) => blocchi.has(`${i},${j},${y}`) || occAlbero.has(`${i},${j},${y}`) || occCitta.has(`${i},${j},${y}`);
 // la prima volta tutta l'isola; dopo solo la città di prima più il rettangolo dove ci sono blocchi e cose della città (il resto non cambia mai)
 let liberoFatto = false;
-function aggiornaLibero() { let a0 = 0, a1 = NX - 1, b0 = 0, b1 = N - 1;
-  if (!liberoFatto) { a0 = I0; a1 = I1 - 1; b0 = J0; b1 = J1 - 1; liberoFatto = true; }
-  else for (const s of [blocchi.keys(), occCitta.keys()]) for (const k of s) { const p = k.split(','), i = +p[0], j = +p[1]; if (i < a0) a0 = i; if (i > a1) a1 = i; if (j < b0) b0 = j; if (j > b1) b1 = j; }
-  a0 = Math.max(I0, a0 - 1); a1 = Math.min(I1 - 1, a1 + 1); b0 = Math.max(J0, b0 - 1); b1 = Math.min(J1 - 1, b1 + 1);
-  for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const k = KEY(i, j);
-    libero[k] = TERRA[k] && (stagno(i, j) ? blocchi.has(`${i},${j},-1`) : true) && !occupata(i, j, 0) && !occupata(i, j, 1) ? 1 : 0; } }
+let libSnap = null;
+/* ricalcola «libero» solo nelle caselle il cui contenuto è cambiato dall'ultima volta (prima rifaceva tutta la città a ogni cartello nuovo: 150-400 ms di blocco, utente 8/12/2026: «continua ad andare a scatti») */
+function aggiornaLibero() { const cur = new Set(); for (const s of [blocchi.keys(), occCitta.keys(), occAlbero.keys()]) for (const k of s) cur.add(k);
+  const una = (i, j) => { if (i < I0 || j < J0 || i >= I1 || j >= J1) return; const k = KEY(i, j); libero[k] = TERRA[k] && (stagno(i, j) ? blocchi.has(`${i},${j},-1`) : true) && !occupata(i, j, 0) && !occupata(i, j, 1) ? 1 : 0; };
+  if (!liberoFatto || !libSnap) { let a0 = 0, a1 = NX - 1, b0 = 0, b1 = N - 1;
+    if (!liberoFatto) { a0 = I0; a1 = I1 - 1; b0 = J0; b1 = J1 - 1; liberoFatto = true; }
+    else for (const s of [blocchi.keys(), occCitta.keys()]) for (const k of s) { const p = k.split(','), i = +p[0], j = +p[1]; if (i < a0) a0 = i; if (i > a1) a1 = i; if (j < b0) b0 = j; if (j > b1) b1 = j; }
+    a0 = Math.max(I0, a0 - 1); a1 = Math.min(I1 - 1, a1 + 1); b0 = Math.max(J0, b0 - 1); b1 = Math.min(J1 - 1, b1 + 1);
+    for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) una(i, j); }
+  else { for (const k of cur) if (!libSnap.has(k)) { const p = k.split(','); una(+p[0], +p[1]); } for (const k of libSnap) if (!cur.has(k)) { const p = k.split(','); una(+p[0], +p[1]); } }
+  libSnap = cur; }
 const dentro = (i, j) => i >= I0 && j >= J0 && i < I1 && j < J1 && TERRA[KEY(i, j)] === 1;
 const cammina = (i, j) => (dentro(i, j) && libero[KEY(i, j)] === 1) || poCam.has(KEY(i, j)), camminaT = cammina;
 // gli alberi della campagna nuova vanno in occAlbero prima del primo aggiornaLibero (sotto, con le decorazioni dell'isola)
@@ -1691,7 +1696,7 @@ function muro() { muroG.clear(); if (!CS.prendi) return;
   if (n >= 1) add(new THREE.BoxGeometry(.06, .7, .9), new THREE.MeshLambertMaterial({ map: tex('glass_frame') }), wx(38) + .53, 1.5, wx(27.5));                    // la finestra
   if (n >= 2) add(new THREE.BoxGeometry(.9, 1.8, .08), new THREE.MeshLambertMaterial({ map: tex('wood_red') }), wx(37), .9, wx(26) - .46);                       // la porta
   if (n >= 3) { add(new THREE.BoxGeometry(.6, 1.4, .6), matMatt, wx(36), 5.7, wx(28)); for (let k = 0; k < 3; k++) { const f = sprite('clouds', wx(36), 6.8 + k * .5, wx(28), .5 + k * .2); f.material.opacity = .6; muroG.add(f); } }   // il camino che fuma
-  aggiornaLibero(); }
+  { const pc = CARTELLI.filter(c => c.tipo === 'posa' && !c.merce).map(c => c.meta); pc.push([36, 26], [38, 28]); aggiornaLibero([Math.min(...pc.map(q => q[0])), Math.min(...pc.map(q => q[1])), Math.max(...pc.map(q => q[0])), Math.max(...pc.map(q => q[1]))]); } }
 // la chioccia del cartello 6: sta ferma accanto al mucchio
 let chioccia = null;
 function mettiChioccia() { if (chioccia || !CS.prendi) return; chiocciaCella = CHIOCCIA; occCitta.add(`${CHIOCCIA[0]},${CHIOCCIA[1]},0`); aggiornaLibero();
@@ -2156,8 +2161,20 @@ function pesoNuovi() { if (!pesoT0) { pesoT0 = true; pesoTerreno(); } scene.trav
   if (cubo1 && Array.isArray(o.material) && o.material.length === 6) o.geometry = geoUnita(o.material, o.isInstancedMesh && ['prato', 'acqua', 'mare'].includes(o.userData.tipo));
   if (o.isInstancedMesh && o.parent === scene && o.count && !o.userData.lontano) { if (!o.boundingSphere) o.computeBoundingSphere(); let mx = 0;
     for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, pesoM4); pesoM4.decompose(pesoV, pesoQ, pesoS); mx = Math.max(mx, pesoS.x, pesoS.y, pesoS.z); }
+    o.matrixAutoUpdate = false; o.updateMatrix();   /* fermi: la posizione non si ricalcola più a ogni immagine (pratica 3) */
     pesoLotti.push({ o, piccolo: mx <= .7 }); } }); }
 const pesoM4 = new THREE.Matrix4();
+/* tetto di abitanti per schermata (via libera di Valerio 8/12/2026: «possiamo fare che in ogni schermata ci deve stare un numero massimo di NPC»): si disegnano solo i 25 più vicini alla vista, gli altri stanno nascosti lontano e tornano appena si avvicinano */
+const TETTO_NPC = 25;
+function npcLista() { const L = []; const aggiungi = (nome, f) => { try { for (const x of eval(nome)) { const o = f(x); if (o && o.parent) L.push(o); } } catch (e) {} }; aggiungi('PERSONE', p => p.g); aggiungi('animali', a => a.o); aggiungi('SCIMMIE', a => a.o); aggiungi('MONTANARI', m => m.g); return L; }
+function tettoNPC() { const L = npcLista().filter(o => o.visible || o.userData.tettoNasc), cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+  const dist = o => { const e = o.matrixWorld.elements; return (e[12] - cx) ** 2 + (e[13] - cy) ** 2 + (e[14] - cz) ** 2; };
+  L.map(o => [dist(o), o]).sort((a, b) => a[0] - b[0]).forEach(([d, o], k) => { if (k >= TETTO_NPC) { if (!o.userData.tettoNasc) { o.traverse(x => x.layers.set(1)); o.userData.tettoNasc = true; } } else if (o.userData.tettoNasc) { o.traverse(x => x.layers.set(0)); o.userData.tettoNasc = false; } }); }   /* si nasconde con i «livelli» e non con visible, perché altre parti del gioco riaccendono visible a ogni immagine */
+/* le case e le cose piccole lontanissime (oltre metà nebbia) non si disegnano: si vedono già quasi solo come macchie nella nebbia; tornano quando ci si avvicina */
+function lontanoGruppi() { const R2 = (scene.fog.far * .45) ** 2, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, npc = new Set(npcLista());
+  for (const o of scene.children) { if (!o.isGroup || o.userData.vistaProxy || npc.has(o) || o.userData.tettoNasc || nuvole.includes(o)) continue; if (!o.visible && !o.userData.lontanoNasc) continue; const e = o.matrixWorld.elements, d2 = (e[12] - cx) ** 2 + (e[13] - cy) ** 2 + (e[14] - cz) ** 2;
+    if (d2 > R2) { if (!o.userData.lontanoNasc) { o.traverse(x => x.layers.set(1)); o.userData.lontanoNasc = true; } } else if (o.userData.lontanoNasc) { o.traverse(x => x.layers.set(0)); o.userData.lontanoNasc = false; } } }
+window.__fluidita = { npcVisibili: () => npcLista().filter(o => o.visible && !o.userData.tettoNasc).length };
 function pesoDistanze() { const f = scene.fog.far; for (let n = pesoLotti.length - 1; n >= 0; n--) { const l = pesoLotti[n]; if (l.o.parent !== scene) { pesoLotti.splice(n, 1); continue; }
   const s = l.o.boundingSphere, d = cam.position.distanceTo(pesoV.copy(s.center).applyMatrix4(l.o.matrixWorld)) - s.radius;
   l.o.visible = d < (l.piccolo ? Math.min(f, 50) : f); }   // oltre la nebbia non si vede niente: non si disegna
@@ -2169,10 +2186,25 @@ const FLU = { t0: performance.now(), n: 0, somma: 0, pr: Math.min(devicePixelRat
 function fluidita() { const ora = performance.now(); if (FLU.ultimo) { const d = ora - FLU.ultimo; if (d < 250) { FLU.n++; FLU.somma += d; } } FLU.ultimo = ora;
   if (ora - FLU.t0 > 2000) { if (FLU.n > 20 && FLU.somma / FLU.n > 20 && FLU.pr > .7) { FLU.pr = FLU.pr > 1 ? 1 : FLU.pr > .8 ? .8 : .7; renderer.setPixelRatio(FLU.pr); renderer.setSize(innerWidth, innerHeight); } FLU.t0 = ora; FLU.n = 0; FLU.somma = 0; } }
 /* se un errore nascosto fermasse questo ciclo, la città resterebbe congelata con i bottoni ancora vivi: l'immagine dopo si chiede PRIMA, e ogni errore si scrive in console e nel registro invece di fermare tutto (utente 08/12/2026: «tutto bloccato») */
+/* oggetti fermi: se una casa o un gruppo non si muove da qualche secondo, la sua posizione smette di essere ricalcolata a ogni immagine (matrixAutoUpdate = false, pratica 3 della skill fluidita-giochi); un controllo continuo a pezzetti lo risveglia al primo movimento, anche se nessuno lo ha previsto */
+const CONG = { G: [], visti: new Set(), coda: [], giro: 0, i: 0 };
+function congNodi(o) { const L = []; o.traverse(x => L.push(x)); return L; }
+function congFirma(L, out) { let k = 0; for (const x of L) { const p = x.position, r = x.rotation, c = x.scale; out[k++] = p.x; out[k++] = p.y; out[k++] = p.z; out[k++] = r.x; out[k++] = r.y; out[k++] = r.z; out[k++] = c.x; out[k++] = c.y; out[k++] = c.z; x.visible === false ? out[k++] = 0 : out[k++] = 1; } return out; }
+function congUguali(a, b) { if (a.length !== b.length) return false; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false; return true; }
+function congela() { if (tempo < 14) return; scene.matrixAutoUpdate = false;
+  if (CONG.giro++ % 240 === 0) { const npc = new Set(npcLista()); for (const o of scene.children) if (o.isGroup && !CONG.visti.has(o) && !npc.has(o) && !o.userData.vistaProxy && !nuvole.includes(o)) { CONG.visti.add(o); CONG.coda.push(o); } }
+  const o1 = CONG.coda.shift(); if (o1) { const L = congNodi(o1); CONG.G.push({ o: o1, L, snap: congFirma(L, new Array(L.length * 10)), stabile: 0, t: tempo, fermo: false }); }
+  let budget = 500; const n = CONG.G.length; if (!n) return;
+  for (let c = 0; c < n && budget > 0; c++) { const g = CONG.G[CONG.i++ % n]; budget -= g.L.length; if (g.o.parent !== scene) continue;
+    const nuova = congFirma(g.L, new Array(g.L.length * 10)), uguale = congUguali(nuova, g.snap);
+    if (g.fermo) { if (!uguale) { for (const x of g.L) x.matrixAutoUpdate = true; g.fermo = false; g.snap = nuova; g.stabile = 0; g.t = tempo; } }
+    else if (!uguale) { g.snap = nuova; g.stabile = 0; g.t = tempo; }
+    else if (tempo - g.t >= 1.2) { g.t = tempo; if (++g.stabile >= 4) { for (const x of g.L) { x.updateMatrix(); x.matrixAutoUpdate = false; } g.fermo = true; } } } }
+window.__fluidita.fermi = () => CONG.G.filter(g => g.fermo).length + '/' + CONG.G.length; window.__fluidita.CONG = CONG;
 function ciclo() { requestAnimationFrame(ciclo); try { cicloPasso(); } catch (e) { console.error('ciclo:', e); try { (window.gioco.errori = window.gioco.errori || []).push(String(e && e.stack || e).slice(0, 400)); } catch (e2) {} } }
-function cicloPasso() { const dt = Math.min(orol.getDelta(), .05); fluidita(); tempo += dt;
-  if (pesoF++ % 60 === 0) pesoNuovi(); if (pesoF % 6 === 0) pesoDistanze();
-  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (cam.position.distanceTo(controls.target) < 60 && pesoF % 2 === 0) || pesoF % 6 === 0;   /* le ombre si ricalcolano un'immagine su due (da vicino) invece di ogni immagine: dimezza i disegni delle ombre e a occhio non si nota (08/12/2026, fluidità) */   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su 6; prima 1 su 3 tre
+function cicloPasso() { const dt = Math.min(orol.getDelta(), .05); fluidita(); tempo += dt; congela();
+  if (pesoF++ % 60 === 0) pesoNuovi(); if (pesoF % 6 === 0) pesoDistanze(); if (pesoF % 6 === 3) tettoNPC(); if (pesoF % 6 === 5) lontanoGruppi();
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (cam.position.distanceTo(controls.target) < 60 && pesoF % 4 === 0) || pesoF % 8 === 0;   /* le ombre si ricalcolano un'immagine su due (da vicino) invece di ogni immagine: dimezza i disegni delle ombre e a occhio non si nota (08/12/2026, fluidità) */   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su 6; prima 1 su 3 tre
   if (omino.o) {
     if (omino.saltone) { const s = omino.saltone; s.t += dt; const u = Math.min(1, s.t / (s.dur || .9)); omino.pos.lerpVectors(s.da, s.a, u); omino.o.position.y = Math.sin(u * Math.PI) * (s.alt === undefined ? 4.5 : s.alt);
       if (u >= 1) { omino.saltone = null; omino.o.position.y = 0; anima('idle'); suona('sfx_bump', .3, 1.2); if (s.fine) s.fine(); } }
@@ -6789,11 +6821,12 @@ const FERMI = [];
 const fermiPezzo = m => m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && !m.children.length && m.material !== matPresa && m.material !== matPresaC && [].concat(m.material).every(q => q && q.visible && !q.transparent && (q.isMeshLambertMaterial || q.isMeshBasicMaterial)) && m.layers.mask === 1 && ![].concat(m.material).some(q => q.polygonOffset);
 const fermiFirma = L => { let f = ''; for (const m of L) { const p = m.position, r = m.quaternion, s = m.scale; f += (m.visible && m.parent ? 1 : 0) + ',' + p.x.toFixed(2) + p.y.toFixed(2) + p.z.toFixed(2) + r.x.toFixed(2) + r.y.toFixed(2) + r.z.toFixed(2) + s.x.toFixed(2) + s.y.toFixed(2) + s.z.toFixed(2); for (const q of [].concat(m.material)) f += q.uuid.slice(0, 6) + q.color.getHex() + (q.emissive ? q.emissive.getHex() + ':' + q.emissiveIntensity : '') + (q.map ? q.map.uuid.slice(0, 4) : ''); } return f; };
 function fondiFermi(radice) { if (VISTE.some(v => v.radici().includes(radice))) return; radice.traverse(g => { if (g.userData.vistaProxy) return; const L = g.children.filter(fermiPezzo); if (L.length >= 6) FERMI.push({ nome: 'fermi', dentro: g, pezzi: L, copia: null, firma: fermiFirma(L), calma: 0, on: false, inv: new THREE.Matrix4() }); }); }
-let fermiT = 0, fermiFatto = false;
-effetti.push(() => { if (!fermiFatto) { if (tempo < 9 || !carro8.buoi.length) return true; fermiFatto = true;
-    const omini = new Set(PERSONE.map(p => p.g)); for (const o of [...scene.children]) if (o.isGroup && !omini.has(o) && !o.userData.vistaProxy) fondiFermi(o); }
-  fermiT++; FERMI.forEach((v, k) => { if (v.on) v.copia.visible = vistaSi(v.dentro); if ((fermiT + k) % 3) return; const f = fermiFirma(v.pezzi); if (f !== v.firma) { v.firma = f; v.calma = 0; if (v.on) { v.on = false; vistaOriginali(v, false); v.copia.visible = false; } return; }
-    if (v.on || ++v.calma < 20) return; const L = v.pezzi.filter(m => m.parent === v.dentro); if (!L.length) return;
+let fermiT = 0, fermiFatto = false, fermiCoda = null;   /* un gruppo per immagine, mai tutti insieme: prima la fusione bloccava il gioco mezzo secondo (utente 8/12/2026: «si blocca») */
+effetti.push(() => { if (!fermiFatto) { if (tempo < 9 || !carro8.buoi.length) return true;
+    if (!fermiCoda) { const omini = new Set(PERSONE.map(p => p.g)); fermiCoda = [...scene.children].filter(o => o.isGroup && !omini.has(o) && !o.userData.vistaProxy); }
+    const o1 = fermiCoda.shift(); if (o1) fondiFermi(o1); if (!fermiCoda.length) fermiFatto = true; return true; }
+  fermiT++; let unaSola = false; FERMI.forEach((v, k) => { if (v.on) v.copia.visible = vistaSi(v.dentro); if ((fermiT + k) % 3) return; const f = fermiFirma(v.pezzi); if (f !== v.firma) { v.firma = f; v.calma = 0; if (v.on) { v.on = false; vistaOriginali(v, false); v.copia.visible = false; } return; }
+    if (v.on || ++v.calma < 20) return; if (unaSola) { v.calma = 19; return; } unaSola = true; const L = v.pezzi.filter(m => m.parent === v.dentro); if (!L.length) return;
     v.dentro.updateWorldMatrix(true, true); v.inv.copy(v.dentro.matrixWorld).invert();
     const vis = []; for (const o of [...L, v.dentro]) for (let q = o; q && q !== scene; q = q.parent) if (!q.visible && q !== o) { vis.push(q); q.visible = true; }
     vistaCopia(v, L); vis.forEach(o => o.visible = false); vistaOriginali(v, true); v.on = true; v.copia.visible = vistaSi(v.dentro); }); return true; });
@@ -9146,8 +9179,11 @@ function t28Pulisci() {   // via alberi e cactus sotto il binario, la stazione e
   const m4 = new THREE.Matrix4(), p3 = new THREE.Vector3(); const sotto = (i, j) => T28_PT.some(([a, b]) => Math.abs(a - i) <= 3 && Math.abs(b - j) <= 3) || ([[T28_IS, T28_RS], [T28_IS2, T28_RJ]].some(([IS, RS]) => i >= IS - 24 && i <= IS + 22 && j >= RS - 9 && j <= RS + 15)) || (Math.abs(j - T28_RJ) <= 17 && (i >= T28_IW - 26 && i <= T28_IW + 4)) || (i >= T28_GI - 4 && i <= T28_GI + 4 && j >= T28_GB + 3 && j <= T28_GJ + 4) || (j >= T28_GJ - 3 && j <= T28_GJ + 3 && i >= 222 && i <= 234);
   const galleria = (i, j) => i >= T28_GI - 1 && i <= T28_GI + 1 && j >= T28_GF && j <= T28_GB + 2;   // le caselle del tunnel: dal pavimento fino a 5 di altezza si toglie la roccia
   const dentroMonte = (i, j) => i >= T28_GI - 4 && i <= T28_GI + 4 && j >= T28_GF - 2 && j <= T28_GB - 1;   // dentro la montagna dei monti della diga il binario non scava un corridoio largo 7: si toglie solo il tunnel (3 caselle, 5 di altezza), la roccia sopra e ai lati resta (utente 08/12/2026: «Qua perché sta montagna non la chiudi?»)
-  scene.traverse(o => { if (!o.isInstancedMesh || o.parent === t28G || o.userData.t28) return; let t = false; for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); p3.setFromMatrixPosition(m4); p3.applyMatrix4(o.matrixWorld); const i = Math.round(p3.x + MEZZO), j = Math.round(p3.z + MEZZO); if (p3.y > .12 && ((!dentroMonte(i, j) && sotto(i, j)) || (p3.y < 5 && galleria(i, j)))) { m4.scale(new THREE.Vector3(0, 0, 0)); o.setMatrixAt(n, m4); t = true; } } if (t) o.instanceMatrix.needsUpdate = true; });
+  const lista28 = []; scene.traverse(o => { if (o.isInstancedMesh && o.parent !== t28G && !o.userData.t28) lista28.push(o); });   /* un pezzo alla volta, 6 ms per immagine: prima era un blocco unico di mezzo secondo (utente 8/12/2026: «si blocca») */
+  const fai28 = o => { let t = false; for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); p3.setFromMatrixPosition(m4); p3.applyMatrix4(o.matrixWorld); const i = Math.round(p3.x + MEZZO), j = Math.round(p3.z + MEZZO); if (p3.y > .12 && ((!dentroMonte(i, j) && sotto(i, j)) || (p3.y < 5 && galleria(i, j)))) { m4.scale(new THREE.Vector3(0, 0, 0)); o.setMatrixAt(n, m4); t = true; } } if (t) o.instanceMatrix.needsUpdate = true; };
+  const fine28 = () => {
   for (const [i, j] of T28_PT) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (terraK(i + a, j + b) && !fiume(i + a, j + b)) libero[KEY(i + a, j + b)] = 1; }   // dove ho tolto cactus e alberi si cammina (il binario non ha muri invisibili)
+  let q28 = 0; const passo28 = () => { const t0 = performance.now(); while (q28 < lista28.length && performance.now() - t0 < 6) fai28(lista28[q28++]); if (q28 < lista28.length) setTimeout(passo28, 0); else fine28(); }; passo28(); }
 setTimeout(t28Pulisci, 4000); setTimeout(t28Pulisci, 12000);
 let t28UltimoFumo = 0;
 effetti.push(dt => {
@@ -10136,7 +10172,7 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
     // la gallina del cartello 6: ferma accanto al mucchio, salta quando il muratore prova a prenderla
     if (chioccia && chioccia.o) { const gi = chioccia.o.position.x + MEZZO, gj = chioccia.o.position.z + MEZZO; if (gi > i0 - .5 && gi < i0 + nc && gj > j0 - .5 && gj < j0 + nr) gallina(x0 + (gi - i0 + .5) * T, y0 + (gj - j0 + .5) * T, T, S.t, chioccia.o.position.y * .5); }
     // la stella sulla meta (sparisce quando il muratore arriva)
-    if (metaSp && metaSp.parent) { const [mi, mj] = c.meta, sx = px(mi) + T / 2, sy = py(mj) + T / 2 - T * .12 + Math.sin(S.t * 3) * T * .06; g.fillStyle = 'rgba(255,230,120,' + (.35 + .15 * Math.sin(S.t * 4)) + ')'; g.beginPath(); g.arc(sx, sy, T * .44, 0, 7); g.fill(); stella(sx, sy, T * .34, Math.sin(S.t * 2) * .2); }
+    if (metaSp && metaSp.parent) { const [mi, mj] = c.meta, sx = px(mi) + T / 2, sy = py(mj) + T / 2; g.fillStyle = 'rgba(255,230,120,.4)'; g.beginPath(); g.arc(sx, sy, T * .4, 0, 7); g.fill(); stella(sx, sy, T * .32, 0); }   /* ferma e centrata nella sua casella (utente 8/12/2026: «svolazza fuori dal quadrato») */
     // l'errore: la casella dove il muratore non può andare lampeggia in rosso
     if (S.err) { S.err.t += dt; const e = S.err, a = Math.max(0, 1 - e.t / 1.8), x = px(e.i), y = py(e.j); if (e.t > 1.8) S.err = null; else { g.save(); g.globalAlpha = a * (.55 + .45 * Math.sin(e.t * 14)); g.fillStyle = 'rgba(224,58,58,.5)'; g.fillRect(x, y, T, T); linea(Math.max(4, T * .07)); g.strokeStyle = '#e03a3a'; g.strokeRect(x + 3, y + 3, T - 6, T - 6); g.lineWidth = Math.max(6, T * .12); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(x + T * .28, y + T * .28); g.lineTo(x + T * .72, y + T * .72); g.moveTo(x + T * .72, y + T * .28); g.lineTo(x + T * .28, y + T * .72); g.stroke(); g.restore();
         { const bx = x + T / 2, by = y + T / 2, pu = 1 + Math.sin(e.t * 18) * .12, Rb = T * 1.15 * pu * Math.min(1, e.t * 8 + .3), N = 16;   // lo scoppio del botto: stella a punte arancione e gialla, e stelline che girano sopra la testa
@@ -10174,7 +10210,7 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
     a.t += dt; const T = TSP[a.k]; for (let n = 0; n < DICI[a.k].length; n++) if (a.n < n && a.t >= T[n]) { a.n = n; DICI[a.k][n](); } if (a.t > T[T.length - 1]) SP.a = null; }
   const lerp = (a, b, f) => a + (b - a) * f, dolce = f => { f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); };
   function cartaSp(x, y, w, h) { g.save(); g.fillStyle = 'rgba(0,0,0,.18)'; rr(x + 4, y + 8, w, h, 26); g.fill(); g.fillStyle = 'rgba(255,255,255,.97)'; rr(x, y, w, h, 26); g.fill(); linea(5); g.stroke(); g.restore(); }
-  { const st = document.createElement('style'); st.textContent = 'body.spiega .frecciaDom,body.spiega .freccia8{display:none!important}body.spiega #striscia .acceso,body.spiega #striscia .chiama,body.spiega #striscia .prova{animation:none!important;box-shadow:none!important;outline:none!important;border-color:transparent!important}body.spiega #striscia .bl::before,body.spiega #striscia .bl::after{display:none!important}'; document.head.appendChild(st); }   /* mentre la spiegazione è aperta, le frecce gialle del vecchio tutorial non la coprono */
+  { const st = document.createElement('style'); st.textContent = 'body.spiega .frecciaDom,body.spiega .freccia8,body.d2 .frecciaDom,body.d2 .freccia8{display:none!important}body.spiega #striscia .acceso,body.spiega #striscia .chiama,body.spiega #striscia .prova{animation:none!important;box-shadow:none!important;outline:none!important;border-color:transparent!important}body.spiega #striscia .bl::before,body.spiega #striscia .bl::after{display:none!important}'; document.head.appendChild(st); }   /* mentre la spiegazione è aperta, le frecce gialle del vecchio tutorial non la coprono */
   function scrittaSp(s, cx, y, size, maxW, fondo) { g.save(); let sz = size; g.font = `800 ${sz}px "Trebuchet MS", system-ui, sans-serif`; while (g.measureText(s).width > maxW && sz > 12) { sz -= 1; g.font = `800 ${sz}px "Trebuchet MS", system-ui, sans-serif`; }
     if (fondo) { const tw = g.measureText(s).width + sz * 1.2; g.fillStyle = 'rgba(255,255,255,.94)'; rr(cx - tw / 2, y - sz * .85, tw, sz * 1.7, sz * .6); g.fill(); linea(3); g.stroke(); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = Math.max(4, sz * .2); g.strokeStyle = '#fff'; g.strokeText(s, cx, y); g.fillStyle = NERO; g.fillText(s, cx, y); g.restore(); }
@@ -10213,7 +10249,7 @@ body.d2fine #striscia .acceso{animation:none!important;border-color:transparent!
     g.save(); g.globalAlpha = ap; cartaSp(cx - w / 2, cy - h / 2, w, h); if (a.k === 'lente') spLente(a, cx, cy - h * .05, w, h); else spPP(a, cx, cy - h * .05, w, h); scrittaSp(frase, cx, cy + h * .38, Math.min(32, h * .09), w * .9); g.restore();
     if (a.k === 'lente') spLenteSopra(a); else { const q = palEl.querySelector('[data-d="' + (n === 0 ? 'prendi' : 'posa') + '"]'); if (q) frecciaSu(q, a.t, 70); } }
   function giro(ora) { requestAnimationFrame(giro); try { if (document.hidden && !S.on) return; passo(ora); } catch (e) { try { (window.gioco.errori = window.gioco.errori || []).push('2d: ' + String(e && e.stack || e).slice(0, 400)); } catch (e2) {} } }
-  requestAnimationFrame(giro); window.gioco.d2 = { stato: S, attivo: () => S.on, sp: SP };
+  requestAnimationFrame(giro); window.gioco.d2 = { stato: S, attivo: () => S.on, sp: SP }; window.gioco.scena = scene;
 }
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
