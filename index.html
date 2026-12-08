@@ -1531,11 +1531,23 @@ function mettiGriglia(c) { togliGriglia(); const pp = [c.start, c.meta, ...(c.mu
   for (let i = Math.min(...xs) - 2; i <= Math.max(...xs) + 2; i++) for (let j = Math.min(...zs) - 2; j <= Math.max(...zs) + 2; j++) if (dentro(i, j) && esitoCella(i, j) === 'ok') celle.push([i, j]);
   griglia = new THREE.InstancedMesh(new THREE.PlaneGeometry(.97, .97), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false }), celle.length); /* a scacchiera chiara e scura: i passi si contano come i quadretti (utente 26/11/2026, "tutte A") */ griglia.renderOrder = 2; griglia.raycast = () => {};
   const o = new THREE.Object3D(); celle.forEach(([i, j], k) => { o.position.set(wx(i), .05, wx(j)); o.rotation.set(-Math.PI / 2, 0, 0); o.updateMatrix(); griglia.setMatrixAt(k, o.matrix); griglia.setColorAt(k, new THREE.Color((i + j) % 2 ? 0x0f4a18 : 0xffffff)); }); scene.add(griglia); }
+/* la vista di ogni esercizio è sempre dritta (destra e sinistra delle frecce = quelle dello schermo) e si sceglie la migliore: la prima, dalla più bassa alla più alta, in cui nessun edificio copre carretto, meta o mucchio (utente 08/12/2026: «mi devi mettere la migliore vista possibile… puoi evitare di farmi fare il giro a 360 gradi») */
+const OFF_VISTE = [[0, 18, 9], [0, 22, 7], [0, 27, 5.5], [0, 33, 4.5], [0, 40, 4.5]];
+function migliorVista(c, m) {
+  const punti = [c.start, c.meta, ...(c.mucchio ? [c.mucchio] : [])].map(p => new THREE.Vector3(wx(p[0]), 1, wx(p[1]))), rc = new THREE.Raycaster(); rc.camera = cam; rc.layers.enable(1);
+  const mio = o => { for (let p = o; p; p = p.parent) if (p === m.g || p === metaSp) return true; return false; };
+  let migliore = OFF_VISTE[0], minimo = 1e9;
+  for (const off of OFF_VISTE) { const o = new THREE.Vector3(...off); let coperti = 0;
+    for (const p of punti) { const da = p.clone().add(o), dir = p.clone().sub(da), l = dir.length(); rc.set(da, dir.normalize()); rc.far = l - .3;
+      let hit = false; try { hit = rc.intersectObjects(scene.children, true).some(h => h.point.y > 1.3 && h.object.visible !== false && !(h.object.isSprite || h.object.isPoints || h.object.isLine) && !mio(h.object) && h.object.material && !(h.object.material.transparent && h.object.material.opacity < .5)); } catch (e) {}
+      if (hit) coperti++; }
+    if (coperti < minimo) { minimo = coperti; migliore = off; } if (!coperti) break; }
+  return new THREE.Vector3(...migliore); }
 function togliGriglia() { if (griglia) { scene.remove(griglia); griglia.geometry.dispose(); griglia.dispose(); griglia = null; } }
 function clicCartello(n) { const c = CARTELLI[n]; if (!c) return 'cartello'; for (const k of CARTELLI) if (k.salta6 > 0) k.salta6 = .01;   /* il prossimo salta finché non lo clicca */ clearTimeout(tFumC); audio(); const m = MAC[c.m]; if (STR.va) return 'cartello';
   if (STR.aperta) chiudiStriscia(); cartelloAttivo = c; aiutoUsato = false; c.guida = false; erroriFila = 0; c.min = minCartello(c); c.lenteDetta = false;
   pezzi(m.g.position.x, .8, m.g.position.z, 12, 0xffffff, 3); puff(); mettiMac(m, ...c.start); m.g.rotation.set(0, 0, 0); pezzi(m.g.position.x, .8, m.g.position.z, 14, 0xffd84a, 3); plop();
-  if (metaSp) scene.remove(metaSp); metaSp = stellaGrande(wx(c.meta[0]), 2, wx(c.meta[1]), 1.7); metaSp.material.fog = true;
+  if (metaSp) scene.remove(metaSp); metaSp = stellaGrande(wx(c.meta[0]), 2, wx(c.meta[1]), 1.7); metaSp.material.fog = true; m.camOff = migliorVista(c, m);
   mostraNuvola(c); parla(c.voce); fumetto.textContent = c.voce; fumetto.style.display = 'block'; setTimeout(() => { if (cartelloAttivo === c && tut < 0) fumetto.style.display = 'none'; }, 5000);
   c.g.children[1].scale.set(1.2, 1.2, 1.2); setTimeout(() => c.g && c.g.children[1].scale.set(1, 1, 1), 200);
   mettiAnello(...c.start); manina.userData.su = 2.3; if (m.anima) { m.anima('emote-yes', true); setTimeout(() => { if (!STR.va) m.anima('idle'); }, 1300); } setTimeout(blabla, 300);   // anello giallo e freccia sul muratore (o sul carro): il bambino vede chi deve portare
@@ -1795,6 +1807,7 @@ function aggCarro(dt) {
   for (const p of PACCHI) if (p.g && !p.aperto) { p.t += dt; const f = p.t % 3.2; p.g.position.y = f < .4 ? Math.sin(f / .4 * Math.PI) * .35 : 0;
     if (p.domanda) p.domanda.position.y = 1.25 + Math.sin(p.t * 3) * .08; if (p.trema > 0) { p.trema -= dt; p.g.rotation.y = Math.sin(p.trema * 40) * .3 * p.trema; } else p.g.rotation.y = 0; }
   if (stellaCarro) { stellaCarro.t += dt; stellaCarro.sp.position.y = 1 + Math.abs(Math.sin(stellaCarro.t * 3)) * .5; stellaCarro.sp.material.rotation = Math.sin(stellaCarro.t * 2) * .3; }
+  controls.enableRotate = !STR.aperta;   /* negli esercizi la vista non gira: è già la migliore */
   if (STR.aperta) { const voluto = new THREE.Vector3(mac.g.position.x, mac.g.position.y || .5, mac.g.position.z), k = Math.min(1, dt * 4);
     /* durante gli esercizi si gira tutto intorno (utente 05/12/2026: «Non mi fa girare, tu mi devi permettere di girare completamente»): la vista di partenza si mette solo all'apertura, poi segue il carretto senza raddrizzarsi; dentro la miniera resta fissa */
     if (STR.avvio > 0 || !controls.enabled) { STR.avvio -= dt; controls.target.lerp(voluto, k); cam.position.lerp(voluto.clone().add(mac.camOff || new THREE.Vector3(0, 18, 9)), k); } else { const sp = voluto.sub(controls.target).multiplyScalar(k); controls.target.add(sp); cam.position.add(sp); } }
@@ -8896,7 +8909,7 @@ function t28Costruisci(IS, tipo, zz) { const porto = tipo === 'porto', L = mt8(p
   boxG(t28Staz, 1.2, 2.2, .12, xs - 3, 1.1, zz - 2.65, NE); for (const dx of [-2.2, 2.2]) boxG(t28Staz, 1.1, 1.1, .12, xs - 3 + dx, 1.9, zz - 2.65, AZ);
   // niente tetto sulla banchina: da sud si vedrebbe solo il tetto e non il treno né gli amici
   // la torre dell'acqua: quattro gambe, il serbatoio a botte e il becco
-  const tx = wx(IS - 17), tz = zz - 4.5; if (!porto) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) boxG(t28Staz, .35, 5.2, .35, tx + a * 1, 2.6, tz + b * 1, L);
+  const tx = wx(IS - 24), tz = zz - 13;   /* lontana dai binari: da vicino non copre il treno (utente 08/12/2026) */ if (!porto) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) boxG(t28Staz, .35, 5.2, .35, tx + a * 1, 2.6, tz + b * 1, L);
   if (!porto) { boxG(t28Staz, 3.2, .3, 3.2, tx, 5.3, tz, L2); const bot = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 3, 14), mt8(0xa8452d)); bot.position.set(tx, 6.9, tz); bot.castShadow = true; t28Staz.add(bot);
   const tet = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.1, 14), RO); tet.position.set(tx, 8.9, tz); t28Staz.add(tet); boxG(t28Staz, .3, .3, 4.6, tx, 4.6, tz + 2.6, NE); }
   // il cartello giallo con il disegno del treno
@@ -9148,7 +9161,7 @@ const t73Fiamme = [];
 { const fx = B73X, fz = B73Z + 1.5; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; boxG(t73G, .55, .35, .55, fx + Math.cos(a) * 1.35, .18, fz + Math.sin(a) * 1.35, mt8(k % 2 ? 0x8f8b86 : 0x6f6c68)); }
   for (const r of [0, 1.05]) { const l = boxG(t73G, 1.7, .25, .3, fx, .25 + r * .2, fz, mt8(0x5a3a22)); l.rotation.y = r; }
   for (const [c, s, y] of [[0xff7a1a, .8, .55], [0xffc02a, .55, .8], [0xfff2a0, .32, 1.0]]) { const f = boxG(t73G, s, s * 1.3, s, fx, y, fz, new THREE.MeshBasicMaterial({ color: c })); f.castShadow = false; t73Fiamme.push(f); }
-  const luce = new THREE.PointLight(0xff9a40, 0, 14); luce.position.set(fx, 1.4, fz); t73G.add(luce); t73Fiamme.luce = luce;
+  const luce = new THREE.PointLight(0xff9a40, 0, 14); luce.position.set(fx, 1.4, fz); scene.add(luce); t73Fiamme.luce = luce;   // fuori dal gruppo: se la luce comparisse e sparisse con t73G.visible, cambiando il numero di luci il browser ricompilerebbe tutti gli shader a ogni avvicinamento (scatti, 08/12/2026)
   const oro = mt8(0xffc300), sc = mt8(0x8a6a3a); for (const [x, z] of [[B73X + 3.2, B73Z + 2.8], [B73X + 4.1, B73Z + 3.4], [B73X - 3.6, B73Z + 3.6]]) { boxG(t73G, .7, .6, .6, x, .3, z, sc); boxG(t73G, .5, .2, .4, x, .7, z, oro); }
   for (const [x, z] of [[B73X - 7.4, B73Z + 2], [B73X - 6.2, B73Z + 3.2]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.55, .5, 1.1, 10), mt8(0x7a4a24)); b.position.set(x, .55, z); b.castShadow = true; t73G.add(b); }
   boxG(t73G, .12, 3.6, .12, B73X - 9, 1.8, B73Z - 4, mt8(0x5a3a22)); boxG(t73G, 1.4, .9, .06, B73X - 8.3, 3, B73Z - 4, mt8(0x14141a)); boxG(t73G, 1.1, .1, .08, B73X - 8.3, 3.1, B73Z - 4, mt8(0xf4f4f4));   // la bandiera nera del campo
@@ -9175,7 +9188,7 @@ const t73Polvere = (x, z) => { const m = t28Fumo.find(f => f.userData.t > 2.2); 
 // ----- il pannello del lazo -----
 { const st = document.createElement('style'); st.textContent = `
 body.t73dentro #zaino,body.t73dentro #striscia,body.t73dentro #cartellone,body.t73dentro .frecciaDom,body.t73dentro .freccia8,body.t73dentro #maestro,body.t73dentro #casetta,body.t73dentro #ricettaP,body.t73dentro #pesci8,body.t73dentro #sm,body.t73dentro #posXYZ{display:none!important}
-body.t73dentro #fumetto{display:none!important}   /* la scritta in alto non copre il pannello del lazo: il titolo dice già cosa fare */
+body.t73dentro #fumetto{display:none!important}body.t73dentro .ruggito{display:none!important}   /* «Hic!» e gli altri fumetti dei personaggi non finiscono sopra Rifai: il pannello sta davanti a tutto */   /* la scritta in alto non copre il pannello del lazo: il titolo dice già cosa fare */
 #t73Scena{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:none;background:rgba(44,44,44,.9);border-radius:18px;padding:8px 14px;z-index:7;color:#fff;font:700 16px Arial;text-align:center}body.t73dentro #t73Scena{display:block}
 #t73Scena .gr{position:relative;display:grid;grid-template-columns:repeat(6,50px);grid-template-rows:repeat(5,40px);gap:3px;margin:4px 0 2px 0}
 #t73Scena .c{background:#efe3b8;border-radius:6px}#t73Scena .c.t{background:#2f6fb5;outline:3px solid #fff}#t73Scena .c.g{background:#FFC300;outline:4px solid #fff}
@@ -9270,7 +9283,8 @@ function t73Spingi(pos, m) { for (const [x0, x1, z0, z1] of t73Ostacoli.box) { c
 // ----- il giro: quando il treno arriva, ogni tanto c'è l'assalto -----
 effetti.push(dt => { const T = T28, tt = performance.now() / 1000; t73G.visible = t28Vita.visible;
   if (T73.va || T73R.va) { for (const q of [...t73B, t73S]) { if (q.h.position.y > -10) { t73Spingi(q.h.position, 1.3); if (q.p.g.visible && q.p.g.position.y < .5) t73Spingi(q.p.g.position, .5); } } }
-  if (t73G.visible) { t73Fiamme.forEach((f, k) => { const s = .85 + Math.sin(tt * 9 + k * 2.1) * .18; f.scale.set(s, .9 + Math.sin(tt * 11 + k) * .3, s); }); t73Fiamme.luce.intensity = .9 + Math.sin(tt * 8) * .25; }
+  if (t73G.visible) { t73Fiamme.forEach((f, k) => { const s = .85 + Math.sin(tt * 9 + k * 2.1) * .18; f.scale.set(s, .9 + Math.sin(tt * 11 + k) * .3, s); }); }
+  t73Fiamme.luce.intensity = t73G.visible ? .9 + Math.sin(tt * 8) * .25 : 0;   // sempre nella scena, da lontano spenta con l'intensità
   if (T.fase === 'attesa') { T73.deciso = false; T73.avviata = false; }
   if (!T73.va && !T73R.va && T.fase !== 'assalto') { const lon = Math.min(Math.hypot(omino.pos.x - B73X, omino.pos.z - B73Z), Math.hypot(omino.pos.x - iCentro.x, omino.pos.z - iCentro.z)); if (T73R.forza || lon < 170) T73R.t -= dt; if (T73R.t <= 0 || T73R.forza) { T73R.forza = false; T73R.t = 99; t73Razzia(); } }
   if (T.fase === 'arriva' && !T.tappa && !T73.deciso && !T73.va) { T73.deciso = true; T73.n++; T73.sLog = T28_SSTOP - 55; const q = t28Su(T73.sLog); const vicino = Math.hypot(omino.pos.x - q.x, omino.pos.z - q.z) < 120; T73.sara = !T28.dentro && (T73.forza || (vicino && T73.n % 3 === 2)); T73.forza = false; }
@@ -9982,6 +9996,9 @@ effetti.push(dt => {
 Object.assign(window.gioco, { md: { MD, MDS, LIVM, entra: entraMD, esci: esciMD, apri: mdApriLiv, aggiungi: mdAggiungi, togli: mdTogli, rifai: mdRifai, prova: mdProva, giro: mdGiro, menu: mdMenu, clicMenu: mdClicMenu, clicEntrata: mdClicEntrata,
   sceneM, camM, simula: () => livM && livM.carrelli.map(c => mdSimula(c, MD.prog, livM)), livello: () => livM, presa: presaMD, salva: salvaMDS, veloce: k => { rapido = k; }, disegni: () => renderer.info.render.calls, totale: mdTotale } });
 // ---------- fine dentro la miniera ----------
+/* precompilazione degli shader (utente 08/12/2026: «il gioco non scorre fluido»): la misura ha mostrato che il tempo se ne va nella compilazione dei programmi grafici mentre si gioca;
+   si compilano tutti una volta sola, subito dopo il caricamento; gli oggetti nascosti (che il gioco mostra solo più avanti, da vicino) si rendono visibili per un istante, solo per compilare, poi tornano nascosti (le luci no: il loro numero deve restare quello vero) */
+setTimeout(() => { const nasc = []; try { scene.traverse(o => { if (!o.visible && !o.isLight) { o.visible = true; nasc.push(o); } }); renderer.compile(scene, cam); } catch (e) {} finally { for (const o of nasc) o.visible = false; } }, 1500);
 </script><script>
 (() => { const U = 'B'; // barra a caselle colorate e bottoni con icona e nome (proposta B scelta dall'utente 26/11/2026)
   const BG = { cammina: '#ffe9a8', legno: '#ffe0b8', pietra: '#d8ecff', mattoni: '#e6eef6', vetro: '#e3f6ff', foglie: '#dff5d8', lanterna: '#fff3c4', fiori: '#ffe0ec', bandiera: '#ffe1e1', lava: '#ffd8b8', fieno: '#fff1c4', staccionata: '#f0dcc0', orto: '#e6dccb', piccone: '#efe2d0' };
