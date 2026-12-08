@@ -8751,25 +8751,27 @@ Object.assign(window.gioco, { vita: { VIVI, VIVE_MUCCHE, carro8, dentroCarro, ca
 // tre amici aspettano, «🪙 +1» fa salire uno e fa crescere i pallini, «❓ ●●● 🚂» fa partire il treno quando i pallini sono 3. Il treno parte da solo dopo un po' anche se nessuno lo programma.
 // Il binario gira a sud con due curve a 45° per arrivare alla stazione, molto a fondo nel deserto e lontana dalle tende (utente 07/12/2026: «il treno non può fermarsi dove stanno gli indiani»). Collina ovest ed est sono due colline mie, a gradini, con la bocca scura del tunnel: non tocco le montagne del mondo. Prova: ?treno mette il treno fermo alla stazione (non salva).
 // Questo pezzo si scrive in strumenti/pezzi/treno-gioco.js e si mette nel gioco con strumenti/metti-pezzo.py (tra questa riga e «fine settimana 28»).
-const T28_RJ = 130, T28_IW = -150, T28_IE = 198, T28_RS = 130, T28_IS = -125, T28_STOP = -116, T28_IS2 = 120, T28_STOP2 = 129;   // seconda stazione = quella del porto; la montagna ovest ha la bocca a -150 e arriva fino al mare (-174), la est ha la bocca a 198 e arriva alla costa (214)
+const T28_RJ = 130, T28_IW = -158, T28_RS = 178, T28_IS = -91, T28_STOP = -82, T28_IS2 = 120, T28_STOP2 = 129;   // seconda stazione = quella del porto; la montagna ovest ha la bocca a -150 e arriva fino al mare (-174)
+// Dopo il porto il binario non finisce più in un paraurti (utente 08/12/2026: «Sì, prolunga il binario fino alla montagna»): passa a sud della città della diga, la supera, gira a sinistra (nord) ed entra in un tunnel scavato nella montagna vera dei monti della diga (la stessa catena del mondo, non una collina mia).
+const T28_GI = 278, T28_GJ = 100, T28_GB = 60, T28_GF = 47;   // colonna della galleria, riga del binario a sud della città, riga della bocca, riga del fondo del tunnel
 //   // riga del binario a ponte, bocca del tunnel ovest e est, riga della stazione (molto a sud, lontana dalle tende), centro stazione, dove si ferma la testa del treno
-const T28_Z = wx(T28_RJ), T28_ZS = wx(T28_RS), T28_XW = wx(T28_IW), T28_XE = wx(T28_IE), T28_XS = wx(T28_STOP), T28_XS2 = wx(T28_STOP2);
+const T28_Z = wx(T28_RJ), T28_ZS = wx(T28_RS), T28_XW = wx(T28_IW), T28_XS = wx(T28_STOP), T28_XS2 = wx(T28_STOP2), T28_ZS2 = T28_Z;   // T28_ZS = riga della stazione del deserto (molto a sud, lontana dalle tende, come prima); T28_ZS2 = riga della stazione del porto
 // il percorso del binario (colonna i, riga j): dal tunnel ovest verso est, curva a sud, rettilineo della stazione, curva a nord, ponte, tunnel est. Le curve sono a 45° e le carrozze le seguono.
-const T28_PERC = [[T28_IW, 130], [T28_IE, 130]].map(([i, j]) => [wx(i), wx(j)]);
+const T28_PERC = [[T28_IW - 10, 130], [-136, 130], [-126, 140], [-126, 168], [-116, 178], [-60, 178], [-50, 168], [-50, 140], [-40, 130], [176, 130], [206, 100], [272, 100], [T28_GI, 94], [T28_GI, T28_GF + 3]].map(([i, j]) => [wx(i), wx(j)]);   // stesso giro di prima (bocca ovest, curva a sud, stazione del deserto, curva a nord, ponte), poi dritto fino alla stazione del porto e alla montagna est; i primi e gli ultimi 10 sono il tunnel dentro le montagne
 const T28_SEG = []; let T28_L = 0; for (let k = 0; k + 1 < T28_PERC.length; k++) { const [x0, z0] = T28_PERC[k], [x1, z1] = T28_PERC[k + 1], l = Math.hypot(x1 - x0, z1 - z0); T28_SEG.push({ x0, z0, dx: (x1 - x0) / l, dz: (z1 - z0) / l, l, s0: T28_L }); T28_L += l; }
 function t28Su(s) { const q = s < 0 ? T28_SEG[0] : s > T28_L ? T28_SEG[T28_SEG.length - 1] : T28_SEG.find(g => s <= g.s0 + g.l), u = s - q.s0; return { x: q.x0 + q.dx * u, z: q.z0 + q.dz * u, a: -Math.atan2(q.dz, q.dx) }; }   // punto del binario a distanza s dal tunnel ovest
 const PROVA_T28 = /[?&]treno/.test(location.search), PROVA_T28_P = /[?&]treno=porto/.test(location.search);   // ?treno = fermo al deserto; ?treno=porto = fermo al porto (non salvano)
 const FRASI_T28 = { invito: 'Un treno! Clicca per salire!', intro: 'Tre amici aspettano. Il treno parte quando sono in tre!', sale: 'Uno è salito sul treno!', conta: 'Il treno conta i pallini.', tre: 'Tre pallini: il treno può partire!',
   nessuno: 'Nessuno è salito: il treno resta fermo.', manca: 'Sono saliti tutti, ma il treno non sa quando partire.', due: 'Il treno parte con due. Il terzo amico resta giù!', bravo: 'Evviva! Tre amici sul treno, si parte!', partito: 'Il treno è partito. Aspetta il prossimo!',
   pieno: 'Basta blocchi, la fila è piena!', n_sale: 'Sale un amico', n_tre: 'Se sono tre, parte', n_due: 'Se sono due, parte', n_prova: 'Prova', n_rifai: 'Togli tutto' };
-const T28 = { tappa: 0, tok: 0, fase: 'attesa', t: PROVA_T28 ? 0 : 9, s: -22, v: 0, dentro: false, occ: false, va: false, prog: [], pass: 0, fatti: 0, aiuto: null, fermo: 0, errori: 0, visto: false };
+const T28 = { dir: 1, tappa: 0, tok: 0, fase: 'attesa', t: PROVA_T28 ? 0 : 9, s: -22, v: 0, dentro: false, occ: false, va: false, prog: [], pass: 0, fatti: 0, aiuto: null, fermo: 0, errori: 0, visto: false };
 try { T28.fatti = +(localStorage.getItem('citta-s28') || 0); } catch (e) {}
 const salva28 = () => { if (PROVA_T28) return; try { localStorage.setItem('citta-s28', String(T28.fatti)); } catch (e) {} };
 
 // ----- il binario: traversine e due rotaie lungo il percorso, ponte di legno sul fiume (riga del ponte) -----
 const t28G = new THREE.Group(); scene.add(t28G);
 { const PONTE0 = 25, PONTE1 = 36, mLegno = mt8(0x6b4423), mFerro = mt8(0x8d949b), mScuro = mt8(0x4a3a2a);
-  const tr = []; for (let s = 1; s < T28_L - .5; s += 1) { const p = t28Su(s), i = Math.round(p.x + MEZZO), j = Math.round(p.z + MEZZO); if (!(j === T28_RJ && i >= PONTE0 && i <= PONTE1)) tr.push(p); }
+  const tr = []; for (let s = 1; s < T28_L - .5; s += 1) { const p = t28Su(s), i = Math.round(p.x + MEZZO), j = Math.round(p.z + MEZZO); if (!(j === T28_RJ && i >= PONTE0 && i <= PONTE1) && !(j === T28_GJ && i >= 224 && i <= 232)) tr.push(p); }
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(.38, .14, 2.1), mLegno, tr.length), d = new THREE.Object3D(); tr.forEach((p, n) => { d.position.set(p.x, .09, p.z); d.rotation.y = p.a; d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.receiveShadow = true; t28G.add(im);
   for (const q of T28_SEG) for (const o of [-.55, .55]) { const r = boxG(t28G, q.l + .2, .12, .16, 0, .24, 0, mFerro); r.position.set(q.x0 + q.dx * q.l / 2 - q.dz * o, .24, q.z0 + q.dz * q.l / 2 + q.dx * o); r.rotation.y = -Math.atan2(q.dz, q.dx); }
   const lungo = (a, b, y, z, h, m) => boxG(t28G, wx(b) - wx(a), h, .16, (wx(a) + wx(b)) / 2, y, z, m);
@@ -8778,61 +8780,91 @@ const t28G = new THREE.Group(); scene.add(t28G);
   for (const z of [-.55, .55]) lungo(PONTE0, PONTE1, .46, T28_Z + z, .12, mFerro);
   for (let i = PONTE0 + 1; i <= PONTE1; i += 3) for (const z of [-1.5, 1.5]) boxG(t28G, .3, 2.2, .3, wx(i), -.3, T28_Z + z, mLegno);
   for (const z of [-1.5, 1.5]) { lungo(PONTE0, PONTE1, .95, T28_Z + z, .14, mLegno); for (let i = PONTE0; i <= PONTE1; i += 3) boxG(t28G, .16, .8, .16, wx(i), .6, T28_Z + z, mLegno); }
-  for (const [i, sg] of [[T28_IW + 1, 1], [T28_IE - 1, -1]]) boxG(t28G, .5, .9, 2.4, wx(i) - sg * .4, .5, T28_Z, mLegno); }
+  for (const [i, sg] of [[T28_IW + 1, 1]]) boxG(t28G, .5, .9, 2.4, wx(i) - sg * .4, .5, T28_Z, mLegno);
+  // il secondo ponte di legno: il fiumiciattolo della diga, a sud della città (riga 100)
+  { const ZB = wx(T28_GJ), A = 224, B = 232; boxG(t28G, wx(B) - wx(A), .3, 3.2, (wx(A) + wx(B)) / 2, .12, ZB, mScuro);
+    for (let i = A; i <= B; i++) boxG(t28G, .38, .12, 2.5, wx(i), .33, ZB, mLegno);
+    for (const z of [-.55, .55]) boxG(t28G, wx(B) - wx(A), .12, .16, (wx(A) + wx(B)) / 2, .46, ZB + z, mFerro);
+    for (let i = A + 1; i <= B; i += 2) for (const z of [-1.5, 1.5]) boxG(t28G, .3, 2.2, .3, wx(i), -.3, ZB + z, mLegno);
+    for (const z of [-1.5, 1.5]) { boxG(t28G, wx(B) - wx(A), .14, .16, (wx(A) + wx(B)) / 2, .95, ZB + z, mLegno); for (let i = A; i <= B; i += 2) boxG(t28G, .16, .8, .16, wx(i), .6, ZB + z, mLegno); } } }
 
-// ----- le due montagne con la bocca del tunnel (grigie, con la cima innevata) -----
-function t28Collina(ip, verso, prof, larg) {   // ip = colonna della bocca; verso +1: la montagna sta a ovest della bocca (la bocca guarda a est)
-  const g = new THREE.Group(); scene.add(g); const sx = -verso, x0 = wx(ip);
-  const pietra = mt8(0x868b91), pietra2 = mt8(0x9ba0a6), neve = mt8(0xf4f8fb), scuro = mt8(0x1b1a1f), erba = mt8(0x5aa84a);
-  const strati = [[prof, larg, 4, pietra], [prof * .86, larg * .82, 4, pietra2], [prof * .68, larg * .62, 4, pietra], [prof * .5, larg * .42, 3.5, pietra2], [prof * .3, larg * .24, 3.4, neve]];   // profondità, larghezza, altezza
-  let y = 0; for (const [p, w, h, m] of strati) { boxG(g, p, h, w, x0 + sx * p / 2, y + h / 2, T28_Z, m); y += h; }
-  boxG(g, 1.6, 3.9, .7, x0 + sx * .2, 1.95, T28_Z - 2.35, pietra2); boxG(g, 1.6, 3.9, .7, x0 + sx * .2, 1.95, T28_Z + 2.35, pietra2); boxG(g, 1.6, .9, 5.4, x0 + sx * .2, 4.15, T28_Z, pietra2);   // la cornice della bocca
-  boxG(g, .3, 3.5, 3.9, x0 + sx * .05, 1.8, T28_Z, scuro);   // il buio
-  let r = ip * 7 + 3; const cas = () => (r = (r * 9301 + 49297) % 233280) / 233280;   // sassi e cespugli sparsi, sempre uguali
-  for (let k = 0; k < 14; k++) { const dp = 2 + cas() * (prof - 3), dz = (cas() - .5) * (larg - 2), h = .8 + cas() * 1.4; boxG(g, h, h * .8, h, x0 + sx * dp, 1.0 + (k % 3) * .2 + (dp < prof * .5 ? 8 : 0) * (cas() < .5 ? 0 : 0), T28_Z + dz, k % 4 === 0 ? erba : pietra2); }
-  for (let k = 0; k < 6; k++) { const dz = (k < 3 ? -1 : 1) * (larg / 2 + .4), dp = 2 + k * prof / 7; boxG(g, 1.2 + cas() * .8, 1.1, 1.2, x0 + sx * dp, .55, T28_Z + dz, erba); }
+// ----- le due montagne con la bocca del tunnel: cubetti a gradini irregolari come le montagne del mondo (terra e erba in basso, pietra grigia, neve in cima), scavate dal tunnel -----
+function t28Collina(ip, verso, lung, picco, rzN, rzS) {   // ip = colonna della bocca; verso +1: la montagna sta a ovest della bocca (la bocca guarda a est); lung = quante caselle entra; picco = altezza massima
+  const g = new THREE.Group(); scene.add(g); const sg = -verso, seme = ip * .37;
+  const hs = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233 + seme) * 43758.5453; return v - Math.floor(v); };
+  const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy); return (hs(i, j) * (1 - u) + hs(i + 1, j) * u) * (1 - w) + (hs(i, j + 1) * (1 - u) + hs(i + 1, j + 1) * u) * w; };
+  const H = new Map(), key = (d, z) => d + ',' + z, W = lung + 4;
+  for (let d = -1; d <= lung + 2; d++) for (let z = -rzN - 2; z <= rzS + 2; z++) {
+    const rz = z < 0 ? rzN : rzS, f = Math.pow(Math.sin(Math.PI * Math.max(0, Math.min(1, (d + 3) / (lung + 3)))), .8), q = Math.max(0, 1 - Math.pow(Math.abs(z) / rz, 2)), r0 = (z < 0 && rzN > 30) ? (Math.abs(z) <= rz ? (.55 + .45 * q) * Math.min(1, .5 + (rz - Math.abs(z)) / 14) : 0) : Math.pow(q, .8), r = r0 * (.78 + .44 * vn(d / 4 + 7, z / 4 + 1));   // la montagna ovest continua verso nord fino all'altra montagna: lì non scende a zero
+    const cresta = 1 - Math.abs(2 * vn(d / 7 + 5, z / 7 + 2) - 1); let h = picco * f * r * (.55 + .6 * cresta) + (vn(d / 3 + 3, z / 3) - .5) * 7 * Math.min(1, f * r * 2) + (vn(d / 1.3, z / 1.3 + 9) - .5) * 2.4 * Math.min(1, f * r * 3);   // creste e valli come le montagne del mondo
+    h = Math.round(h); if (d >= 0 && d <= 14 && Math.abs(z) <= 4) h = Math.max(h, 7 + Math.round(vn(d, z) * 2)); if (Math.abs(z) > 6 && d < Math.floor(24 * vn(z / 13 + 2, 3.7) * Math.min(1, (Math.abs(z) - 6) / 10))) h = 0;   // il fianco verso il deserto rientra e sporge, non è un muro dritto
+    if (d < 0 || h < 3) h = 0; H.set(key(d, z), Math.max(0, h)); }   // niente zoccolo basso e piatto attorno: il bordo è irregolare come nelle montagne del mondo
+  const hh = (d, z) => H.get(key(d, z)) || 0, cubi = [], tun = (d, z, y) => d >= 0 && d <= 13 && Math.abs(z) <= 1 && y < 5;
+  for (let d = 0; d <= lung + 2; d++) for (let z = -rzN - 2; z <= rzS + 2; z++) { const h = hh(d, z); if (!h) continue; const vis = Math.min(hh(d - 1, z), hh(d + 1, z), hh(d, z - 1), hh(d, z + 1));
+    for (let y = (d <= 13 && Math.abs(z) <= 2) ? (Math.abs(z) === 2 ? 0 : 5) : Math.max(0, Math.min(vis, h - 1)); y < h; y++) { if (tun(d, z, y)) continue;   // pareti e tetto del tunnel pieni dal pavimento: prima mancavano i cubetti tra il pavimento e l'altezza dei vicini e dalle fessure si vedeva il mare
+      const t = y / Math.max(1, picco), j = hs(d * 3 + y, z * 5 + 1); let col;
+      if (Math.abs(z) === 2 && y < 5 && d <= 13) col = 0x2a2a2f;   // le pareti del tunnel sono scure
+      else if (y >= h - 1 && t > .62) col = j < .5 ? 0xf4f8fb : 0xe2e9ef;   // la neve sta in cima
+      else if (t < .13) col = j < .35 ? 0xe3c07a : (j < .6 ? 0x5aa84a : (j < .8 ? 0x8a6a45 : 0x80858b));   // sabbia, erba, terra e sassi mescolati in basso
+      else if (t < .3 && j < .3) col = 0x8a6a45; else col = j < .34 ? 0x80858b : (j < .67 ? 0x8d9298 : 0x757a80);   // pietra grigia a tre toni
+      if (d <= 1 && (Math.abs(z) === 2 || y === 5) && y < 6 && Math.abs(z) <= 2) col = 0xb9bec4;   // la cornice chiara della bocca
+      cubi.push([d, z, y, col]); } }
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), cubi.length), m4 = new THREE.Matrix4(), c = new THREE.Color();
+  cubi.forEach(([d, z, y, col], n) => { m4.makeTranslation(wx(ip) + sg * (d + .5), y + .5, T28_Z + z); im.setMatrixAt(n, m4); im.setColorAt(n, c.setHex(col)); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.castShadow = im.receiveShadow = true; im.userData.t28 = true; im.raycast = () => {}; g.add(im);
+  for (const k of H.keys()) { const [d, z] = k.split(',').map(Number); if (H.get(k) > 0 && !(d <= 14 && Math.abs(z) <= 2)) occCitta.add(`${ip + sg * d},${T28_RJ + z},0`); }   // la montagna non si attraversa: solo il tunnel (né l'omino né gli animali)
+  boxG(g, .3, 4.9, 3, wx(ip) + sg * 13.6, 2.45, T28_Z, mt8(0x0d0d10));   // il fondo nero del tunnel
+  boxG(g, 14.2, 2.2, 3, wx(ip) + sg * 6.9, -1.1, T28_Z, mt8(0x3a3a40));   // il pavimento del tunnel arriva fino al fondo del mare: niente acqua che si vede dentro la bocca
   return g; }
-const t28Col = [t28Collina(T28_IW, 1, 24, 30), t28Collina(T28_IE, -1, 16, 22)];
+// ----- il tunnel nella montagna vera dei monti della diga: non costruisco una collina, scavo la catena che c'è (le caselle del tunnel si tolgono, restano il tetto di roccia e le pareti, ora scure) -----
+const t28GAl = [[62, 0, 2], [61, 1, 4], [60, 2, 6], [59, 4, 7]];   // altezza della roccia a sinistra e a destra del tunnel nelle righe dove la salita comincia (misurata sulla montagna vera: j, sinistra, destra)
+function t28Galleria() { const g = new THREE.Group(); scene.add(g); const NE = mt8(0x2a2a30), x0 = wx(T28_GI), zA = wx(T28_GF) - .5, zB = wx(T28_GB + 2) + .5, alt = j => { const r = t28GAl.find(a => a[0] === j); return r ? [r[1], r[2]] : (j > 62 ? [0, 0] : [5, 5]); };
+  for (let j = T28_GF; j <= T28_GB + 2; j++) { const [l, r] = alt(j), zc = wx(j); if (l > 0) boxG(g, .08, Math.min(5, l), 1, x0 - 1.46, Math.min(5, l) / 2, zc, NE); if (r > 0) boxG(g, .08, Math.min(5, r), 1, x0 + 1.46, Math.min(5, r) / 2, zc, NE); }   // pareti scure del tunnel, alte quanto la roccia accanto
+  boxG(g, 2.9, .06, wx(T28_GB - 1) - zA, x0, 4.97, (zA + wx(T28_GB - 1)) / 2, NE);   // il tetto scuro dove sopra c'è la roccia
+  boxG(g, 2.9, .06, wx(T28_GB + 2) - zA, x0, .03, (zA + wx(T28_GB + 2)) / 2, mt8(0x3a3a40));   // il pavimento del tunnel
+  boxG(g, 3, 4.9, .3, x0, 2.45, wx(T28_GF) - .3, mt8(0x0d0d10));   // il fondo nero
+  for (const sx of [-1, 1]) boxG(g, .5, 5.3, .6, x0 + sx * 1.95, 2.65, wx(T28_GB + 2), mt8(0xb9bec4)); boxG(g, 4.4, .55, .6, x0, 5.55, wx(T28_GB + 2), mt8(0xb9bec4));   // la cornice chiara della bocca
+  g.userData.t28 = true; return g; }
+const t28Col = [t28Collina(T28_IW, 1, 40, 27, 126, 22)], t28Gal = t28Galleria();   // solo la montagna ovest: quella dopo il porto è tolta (utente 08/12/2026: «Leva quella montagnella… Levalo»); dopo il porto il binario finisce in un paraurti e il treno torna indietro verso la montagna ovest
 
 // ----- la stazione di legno: banchina a sud (scoperta), casetta e torre dell'acqua a nord, cartello con il treno -----
 const t28Staz = new THREE.Group(); scene.add(t28Staz);
-function t28Costruisci(IS, tipo) { const porto = tipo === 'porto', L = mt8(porto ? 0xdfe6ee : 0x8a5a2b), L2 = mt8(0xb07a3e), RO = mt8(porto ? 0x2f6fb5 : 0xc8372d), BI = mt8(0xf5f1e6), GI = mt8(0xffc300), NE = mt8(0x2c2c2c), AZ = mt8(0x3b8fe0);
+function t28Costruisci(IS, tipo, zz) { const porto = tipo === 'porto', L = mt8(porto ? 0xdfe6ee : 0x8a5a2b), L2 = mt8(0xb07a3e), RO = mt8(porto ? 0x2f6fb5 : 0xc8372d), BI = mt8(0xf5f1e6), GI = mt8(0xffc300), NE = mt8(0x2c2c2c), AZ = mt8(0x3b8fe0);
   const xs = wx(IS);
-  boxG(t28Staz, 24, .45, 2.6, xs, .22, T28_ZS + 3.3, L2); boxG(t28Staz, 24.2, .12, .3, xs, .5, T28_ZS + 4.5, BI);   // la banchina bassa e il bordo bianco
-  for (let k = -11; k <= 11; k += 2) boxG(t28Staz, .12, .02, 2.6, xs + k, .46, T28_ZS + 3.3, L);
+  boxG(t28Staz, 24, .45, 2.6, xs, .22, zz + 3.3, L2); boxG(t28Staz, 24.2, .12, .3, xs, .5, zz + 4.5, BI);   // la banchina bassa e il bordo bianco
+  for (let k = -11; k <= 11; k += 2) boxG(t28Staz, .12, .02, 2.6, xs + k, .46, zz + 3.3, L);
   // la casetta a nord con il tetto rosso, la porta e due finestre
-  boxG(t28Staz, 7, 3.2, 3.2, xs - 3, 1.6, T28_ZS - 4.3, L); boxG(t28Staz, 7.6, .5, 4, xs - 3, 3.45, T28_ZS - 4.3, RO); boxG(t28Staz, 6.4, .5, 2.8, xs - 3, 3.95, T28_ZS - 4.3, RO);
-  boxG(t28Staz, 1.2, 2.2, .12, xs - 3, 1.1, T28_ZS - 2.65, NE); for (const dx of [-2.2, 2.2]) boxG(t28Staz, 1.1, 1.1, .12, xs - 3 + dx, 1.9, T28_ZS - 2.65, AZ);
+  boxG(t28Staz, 7, 3.2, 3.2, xs - 3, 1.6, zz - 4.3, L); boxG(t28Staz, 7.6, .5, 4, xs - 3, 3.45, zz - 4.3, RO); boxG(t28Staz, 6.4, .5, 2.8, xs - 3, 3.95, zz - 4.3, RO);
+  boxG(t28Staz, 1.2, 2.2, .12, xs - 3, 1.1, zz - 2.65, NE); for (const dx of [-2.2, 2.2]) boxG(t28Staz, 1.1, 1.1, .12, xs - 3 + dx, 1.9, zz - 2.65, AZ);
   // niente tetto sulla banchina: da sud si vedrebbe solo il tetto e non il treno né gli amici
   // la torre dell'acqua: quattro gambe, il serbatoio a botte e il becco
-  const tx = wx(IS - 17), tz = T28_ZS - 4.5; if (!porto) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) boxG(t28Staz, .35, 5.2, .35, tx + a * 1, 2.6, tz + b * 1, L);
+  const tx = wx(IS - 17), tz = zz - 4.5; if (!porto) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) boxG(t28Staz, .35, 5.2, .35, tx + a * 1, 2.6, tz + b * 1, L);
   if (!porto) { boxG(t28Staz, 3.2, .3, 3.2, tx, 5.3, tz, L2); const bot = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 3, 14), mt8(0xa8452d)); bot.position.set(tx, 6.9, tz); bot.castShadow = true; t28Staz.add(bot);
   const tet = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.1, 14), RO); tet.position.set(tx, 8.9, tz); t28Staz.add(tet); boxG(t28Staz, .3, .3, 4.6, tx, 4.6, tz + 2.6, NE); }
   // il cartello giallo con il disegno del treno
-  boxG(t28Staz, .2, 3.4, .2, xs + 11.5, 1.7, T28_ZS + 2.4, L); boxG(t28Staz, 2.6, 1.9, .2, xs + 11.5, 3.7, T28_ZS + 2.4, GI); boxG(t28Staz, 1.7, .6, .1, xs + 11.4, 3.6, T28_ZS + 2.52, NE); boxG(t28Staz, .5, .9, .1, xs + 11.9, 3.9, T28_ZS + 2.52, NE); boxG(t28Staz, .26, .5, .1, xs + 10.9, 4.1, T28_ZS + 2.52, NE); }
+  boxG(t28Staz, .2, 3.4, .2, xs + 11.5, 1.7, zz + 2.4, L); boxG(t28Staz, 2.6, 1.9, .2, xs + 11.5, 3.7, zz + 2.4, GI); boxG(t28Staz, 1.7, .6, .1, xs + 11.4, 3.6, zz + 2.52, NE); boxG(t28Staz, .5, .9, .1, xs + 11.9, 3.9, zz + 2.52, NE); boxG(t28Staz, .26, .5, .1, xs + 10.9, 4.1, zz + 2.52, NE); }
 
-t28Costruisci(T28_IS, 'deserto'); t28Costruisci(T28_IS2, 'porto');
+t28Costruisci(T28_IS, 'deserto', T28_ZS); t28Costruisci(T28_IS2, 'porto', T28_ZS2);
 
 // ----- cose ferme delle due stazioni: barili, lampioni, cactus e abbeveratoio nel deserto; àncora e carretto di pesce al porto -----
-function t28Fermi(IS, tipo) { const porto = tipo === 'porto', xs = wx(IS), zb = T28_ZS + 3.3, G = t28Staz, LE = mt8(0x8a5a2b), LE2 = mt8(0xb07a3e), FE = mt8(0x4a4f55), NE = mt8(0x2c2c2c);
+function t28Fermi(IS, tipo, zz) { const porto = tipo === 'porto', xs = wx(IS), zb = zz + 3.3, G = t28Staz, LE = mt8(0x8a5a2b), LE2 = mt8(0xb07a3e), FE = mt8(0x4a4f55), NE = mt8(0x2c2c2c);
   const barile = (x, z, col) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .95, 12), mt8(col)); c.position.set(x, .93, z); c.castShadow = true; G.add(c); for (const y of [.62, 1.24]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.53, .53, .08, 12), FE); f.position.set(x, y, z); G.add(f); } };
   barile(xs + 7, zb + .4, 0x9c6b3a); barile(xs + 8.2, zb + .8, 0x9c6b3a); barile(xs + 7.6, zb - .5, 0x6e4a22);
-  for (const x of [xs - 10.5, xs + 10.5]) { boxG(G, .16, 3.4, .16, x, 2.1, T28_ZS + 4.3, NE); boxG(G, .5, .5, .5, x, 4, T28_ZS + 4.3, mt8(0xfff1a0)); boxG(G, .7, .12, .7, x, 4.35, T28_ZS + 4.3, NE); }   // lampioni
+  for (const x of [xs - 10.5, xs + 10.5]) { boxG(G, .16, 3.4, .16, x, 2.1, zz + 4.3, NE); boxG(G, .5, .5, .5, x, 4, zz + 4.3, mt8(0xfff1a0)); boxG(G, .7, .12, .7, x, 4.35, zz + 4.3, NE); }   // lampioni
   if (!porto) {
-    boxG(G, 2.4, .8, 1, xs + 7.6, .4, T28_ZS + 8.7, LE); boxG(G, 2.1, .1, .7, xs + 7.6, .82, T28_ZS + 8.7, mt8(0x4aa8e8));   // abbeveratoio
-    boxG(G, .22, 1.5, .22, xs + 9.5, .75, T28_ZS + 10.8, LE); boxG(G, .22, 1.5, .22, xs + 15, .75, T28_ZS + 10.8, LE); boxG(G, 5.8, .2, .2, xs + 12.2, 1.3, T28_ZS + 10.8, LE2);   // il palo dove si legano i cavalli
-    for (const [dx, dz, h] of [[-14, 8, 2.4], [-17, 11, 1.8], [18, 6, 2.1]]) { const V = mt8(0x3d8f3a); boxG(G, .5, h, .5, xs + dx, h / 2, T28_ZS + dz, V); boxG(G, .9, .3, .3, xs + dx - .6, h * .6, T28_ZS + dz, V); boxG(G, .3, .7, .3, xs + dx - 1, h * .6 + .35, T28_ZS + dz, V); boxG(G, .9, .3, .3, xs + dx + .6, h * .45, T28_ZS + dz, V); boxG(G, .3, .6, .3, xs + dx + 1, h * .45 + .3, T28_ZS + dz, V); }
+    boxG(G, 2.4, .8, 1, xs + 7.6, .4, zz + 8.7, LE); boxG(G, 2.1, .1, .7, xs + 7.6, .82, zz + 8.7, mt8(0x4aa8e8));   // abbeveratoio
+    boxG(G, .22, 1.5, .22, xs + 9.5, .75, zz + 10.8, LE); boxG(G, .22, 1.5, .22, xs + 15, .75, zz + 10.8, LE); boxG(G, 5.8, .2, .2, xs + 12.2, 1.3, zz + 10.8, LE2);   // il palo dove si legano i cavalli
+    for (const [dx, dz, h] of [[-14, 8, 2.4], [-17, 11, 1.8], [18, 6, 2.1]]) { const V = mt8(0x3d8f3a); boxG(G, .5, h, .5, xs + dx, h / 2, zz + dz, V); boxG(G, .9, .3, .3, xs + dx - .6, h * .6, zz + dz, V); boxG(G, .3, .7, .3, xs + dx - 1, h * .6 + .35, zz + dz, V); boxG(G, .9, .3, .3, xs + dx + .6, h * .45, zz + dz, V); boxG(G, .3, .6, .3, xs + dx + 1, h * .45 + .3, zz + dz, V); }
   } else {
     // l'àncora su un cartello blu, a sinistra della banchina
-    const cx = xs - 13, cz = T28_ZS + 2.4, AZ = mt8(0x2f6fb5), BI = mt8(0xf5f1e6); boxG(G, .2, 3.4, .2, cx, 1.7, cz, LE); boxG(G, 2.6, 2.4, .2, cx, 3.9, cz, AZ);
+    const cx = xs - 13, cz = zz + 2.4, AZ = mt8(0x2f6fb5), BI = mt8(0xf5f1e6); boxG(G, .2, 3.4, .2, cx, 1.7, cz, LE); boxG(G, 2.6, 2.4, .2, cx, 3.9, cz, AZ);
     boxG(G, .22, 1.5, .12, cx, 3.9, cz + .16, BI); boxG(G, 1, .22, .12, cx, 4.4, cz + .16, BI); boxG(G, 1.2, .2, .12, cx, 3.35, cz + .16, BI); boxG(G, .22, .5, .12, cx - .5, 3.5, cz + .16, BI); boxG(G, .22, .5, .12, cx + .5, 3.5, cz + .16, BI); boxG(G, .4, .4, .12, cx, 4.85, cz + .16, BI);
     // il carretto di pesce: pianale di legno, due ruote, tre cassette d'argento coi pesci
-    const kx = xs + 13, kz = T28_ZS + 8.5; boxG(G, 2.6, .25, 1.5, kx, 1, kz, LE2); for (const dx of [-.9, .9]) for (const dz of [-.85, .85]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .14, 12), NE); w.rotation.x = Math.PI / 2; w.position.set(kx + dx, .5, kz + dz); G.add(w); }
+    const kx = xs + 13, kz = zz + 8.5; boxG(G, 2.6, .25, 1.5, kx, 1, kz, LE2); for (const dx of [-.9, .9]) for (const dz of [-.85, .85]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .14, 12), NE); w.rotation.x = Math.PI / 2; w.position.set(kx + dx, .5, kz + dz); G.add(w); }
     boxG(G, .12, .12, 2.8, kx - 1.5, 1.05, kz - 1.9, LE); boxG(G, .12, .12, .12, kx - 1.5, 1.1, kz - .75, LE);
     for (const [dx, dz] of [[-.7, -.3], [.4, .3], [.5, -.4]]) { boxG(G, .9, .35, .6, kx + dx, 1.3, kz + dz, mt8(0xc9d6df)); for (const f of [-.2, .2]) { boxG(G, .4, .14, .16, kx + dx + f, 1.52, kz + dz, mt8(0xf08a3c)); boxG(G, .12, .16, .06, kx + dx + f - .26, 1.52, kz + dz, mt8(0xd8382f)); } }
     boxG(G, 1.1, .9, 1.1, xs - 6, .9, zb - .7, mt8(0xb98a4e)); boxG(G, .9, .7, .9, xs - 6, 1.65, zb - .7, mt8(0xb98a4e));   // due casse già sul molo
   } }
-t28Fermi(T28_IS, 'deserto'); t28Fermi(T28_IS2, 'porto');
+t28Fermi(T28_IS, 'deserto', T28_ZS); t28Fermi(T28_IS2, 'porto', T28_ZS2);
 
 // ----- cose che si muovono: casse da caricare e scaricare, cavalli, gabbiani, capostazione, persone che scendono -----
 const t28Vita = new THREE.Group(); scene.add(t28Vita);
@@ -8854,7 +8886,7 @@ function t28Persona(nome, cap) { const p = personaggio(nome, 0, 0, 0, { tipo: 'p
 t28Gente.cap.push(t28Persona('male-e', 'capo'), t28Persona('female-f', 'capo2'));
 t28Gente.cow.push(t28Persona('male-c', 'cowboy'), t28Persona('female-e', 'cowboy'), t28Persona('male-f', 'cowboy'));
 t28Gente.mar.push(t28Persona('male-d', 'marinaio'), t28Persona('female-a', 'marinaio'), t28Persona('male-a', null));
-const t28Bolla = (testo, ms, tp) => { if (tut >= 0) return; const xs = wx(tp ? T28_IS2 : T28_IS); if (Math.hypot(omino.pos.x - xs, omino.pos.z - T28_ZS) > 70) return; clearTimeout(tFumC); fumetto.textContent = '💬 ' + testo; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, ms); };   // solo scritta: niente voce registrata, mai la voce del computer
+const t28Bolla = (testo, ms, tp) => { if (tut >= 0) return; const xs = wx(tp ? T28_IS2 : T28_IS); if (Math.hypot(omino.pos.x - xs, omino.pos.z - (tp ? T28_ZS2 : T28_ZS)) > 70) return; clearTimeout(tFumC); fumetto.textContent = '💬 ' + testo; fumetto.style.display = 'block'; tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, ms); };   // solo scritta: niente voce registrata, mai la voce del computer
 
 // ----- il treno: locomotiva nera con la cabina rossa e tre vagoni (cocomeri, fieno, passeggeri) -----
 const T28A = [-2.5, -7.35, -11.7, -16.05];   // il centro di ogni pezzo rispetto alla testa
@@ -8911,7 +8943,7 @@ function t28Fondi(g) { g.updateMatrixWorld(true); const inv = new THREE.Matrix4(
   g.traverse(m => { if (!m.isMesh || m.isInstancedMesh || m.userData.keep || !m.material || !m.material.color) return; const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); q.deleteAttribute('uv'); q.clearGroups(); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
     const c = m.material.color, n = q.attributes.position.count, A = new Float32Array(n * 3); for (let k = 0; k < n; k++) A.set([c.r, c.g, c.b], k * 3); q.setAttribute('color', new THREE.BufferAttribute(A, 3)); geos.push(q); morti.push(m); });
   if (!geos.length) return; morti.forEach(m => m.parent.remove(m)); const u = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshLambertMaterial({ vertexColors: true })); u.castShadow = true; g.add(u); }
-[t28G, t28Staz, ...t28Col, ...t28Pezzi].forEach(t28Fondi);
+[t28G, t28Staz, ...t28Col, t28Gal, ...t28Pezzi].forEach(t28Fondi);
 
 // ----- la luce del programma e il pannello in basso -----
 { const st = document.createElement('style'); st.textContent = `
@@ -8980,20 +9012,20 @@ setTimeout(() => { const clicVecchioT28 = clic; clic = function (x, y) {
     return clicVecchioT28(x, y); }; window.gioco.clic = clic; }, 90);
 
 // ----- il giro del treno: attesa nel tunnel, arrivo, fermata, partenza -----
-const T28_SSTOP = wx(T28_STOP) - T28_PERC[0][0], T28_SSTOP2 = wx(T28_STOP2) - T28_PERC[0][0];   // distanza dalla bocca ovest a cui si ferma la testa del treno, nella stazione del deserto e in quella del porto
+const T28_SSTOP = T28_SEG[4].s0 + (T28_XS - T28_SEG[4].x0), T28_SSTOP2 = T28_SEG[8].s0 + (T28_XS2 - T28_SEG[8].x0);   // distanza dalla bocca ovest a cui si ferma la testa del treno, nella stazione del deserto e in quella del porto
 // ----- cosa succede nelle stazioni: scendono le persone, si scaricano le casse; prima di ripartire si caricano -----
-const t28Pt = (tp, k) => { const xs = wx(tp ? T28_IS2 : T28_IS), zb = T28_ZS + 3.3; return new THREE.Vector3(xs + 3.2 + [0, 1.3, .65][k], .45 + [0, 0, .9][k], zb); };   // dove stanno le tre casse impilate sulla banchina
+const t28Pt = (tp, k) => { const xs = wx(tp ? T28_IS2 : T28_IS), zb = (tp ? T28_ZS2 : T28_ZS) + 3.3; return new THREE.Vector3(xs + 3.2 + [0, 1.3, .65][k], .45 + [0, 0, .9][k], zb); };   // dove stanno le tre casse impilate sulla banchina
 async function t28Muovi(p, x1, z1, y1, dur, tok, passi) { const x0 = p.g.position.x, z0 = p.g.position.z, y0 = p.g.position.y; if (Math.hypot(x1 - x0, z1 - z0) > .05) p.g.rotation.y = Math.atan2(x1 - x0, z1 - z0);
   await t28Anim(dur, u => { if (tok !== T28.tok) return; p.g.position.set(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + (passi ? Math.abs(Math.sin(u * Math.PI * passi)) * .07 : 0), z0 + (z1 - z0) * u); }); }
 async function t28Volo(c, a, b, dur, alto, tok) { c.visible = true; await t28Anim(dur, u => { if (tok !== T28.tok) return; c.position.set(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u + Math.sin(u * Math.PI) * alto, a.z + (b.z - a.z) * u); c.rotation.y = (1 - u) * .8; }); }
-async function t28Arrivo(tp) { const tok = ++T28.tok, T = T28, xs = wx(tp ? T28_IS2 : T28_IS), zb = T28_ZS + 3.3, gente = tp ? t28Gente.mar : t28Gente.cow, capo = t28Gente.cap[tp];
+async function t28Arrivo(tp) { const tok = ++T28.tok, T = T28, xs = wx(tp ? T28_IS2 : T28_IS), zS = tp ? T28_ZS2 : T28_ZS, zb = zS + 3.3, gente = tp ? t28Gente.mar : t28Gente.cow, capo = t28Gente.cap[tp];
   gente.forEach(p => { p.g.visible = false; p.g.scale.setScalar(1); }); t28Casse[tp].forEach(c => { c.visible = false; });
   capo.g.visible = true; capo.g.position.set(xs + 9.6, .45, zb + .5); capo.g.rotation.y = Math.PI; capo.anima('idle');
   await t28Att(500); if (tok !== T.tok) return; capo.anima('emote-yes', true); t28Bolla(tp ? 'Benvenuti al porto!' : 'Il treno del deserto è arrivato!', 3000, tp); setTimeout(() => capo.anima('idle'), 1700);
   const q = t28Su(T.s + T28A[3]), porta = q.x; await t28Att(500);
   for (let k = 0; k < 3; k++) { if (tok !== T.tok) return; const p = gente[k], dx = (k - 1) * 1.4; p.g.visible = true; p.g.position.set(porta + dx, 1.0, q.z + 1.2); p.anima('idle'); await t28Muovi(p, porta + dx + .5, zb, .45, .55, tok); p.anima('walk');
-    ((p, k) => (async () => { if (!tp) { await t28Muovi(p, p.g.position.x, T28_ZS + 6.8, 0, 1, tok, 4); const hx = xs + [10.5, 13.3, 7.3][k], hz = [T28_ZS + 6.6, T28_ZS + 6.6, T28_ZS + 7.4][k]; await t28Muovi(p, hx, hz, 0, Math.hypot(hx - p.g.position.x, hz - p.g.position.z) / 2.6, tok, 14); if (tok !== T.tok) return; p.g.rotation.y = 0; p.anima(k === 0 ? 'emote-yes' : 'idle', k === 0); if (k === 0) setTimeout(() => { if (tok === T.tok) { p.anima('idle'); } }, 1500); t28Bolla('Yee-haw!', 2200, 0); }
-      else { await t28Muovi(p, p.g.position.x + 3, T28_ZS + 6.8, 0, 1.3, tok, 4); await t28Muovi(p, p.g.position.x + 17 + k * 2, T28_ZS + 20 + k, 0, 7, tok, 28); if (tok !== T.tok) return; p.anima('idle'); p.g.visible = false; } })())(p, k);
+    ((p, k) => (async () => { if (!tp) { await t28Muovi(p, p.g.position.x, zS + 6.8, 0, 1, tok, 4); const hx = xs + [10.5, 13.3, 7.3][k], hz = [zS + 6.6, zS + 6.6, zS + 7.4][k]; await t28Muovi(p, hx, hz, 0, Math.hypot(hx - p.g.position.x, hz - p.g.position.z) / 2.6, tok, 14); if (tok !== T.tok) return; p.g.rotation.y = 0; p.anima(k === 0 ? 'emote-yes' : 'idle', k === 0); if (k === 0) setTimeout(() => { if (tok === T.tok) { p.anima('idle'); } }, 1500); t28Bolla('Yee-haw!', 2200, 0); }
+      else { await t28Muovi(p, p.g.position.x + 3, zS + 6.8, 0, 1.3, tok, 4); await t28Muovi(p, p.g.position.x + 17 + k * 2, zS + 20 + k, 0, 7, tok, 28); if (tok !== T.tok) return; p.anima('idle'); p.g.visible = false; } })())(p, k);
     await t28Att(750); }
   await t28Att(700); if (tok !== T.tok) return;
   for (let k = 0; k < 3; k++) { const c = t28Casse[tp][k], w = t28Su(T.s + T28A[2]); c.position.set(w.x, 3.4, w.z); await t28Volo(c, new THREE.Vector3(w.x, 3.4, w.z), t28Pt(tp, k), .9, 1.8, tok); if (tok !== T.tok) return; tono(180, 120, .12, 'square', .1); await t28Att(250); } }
@@ -9001,11 +9033,12 @@ async function t28Carica(tp) { const tok = ++T28.tok, T = T28, capo = t28Gente.c
   for (let k = 2; k >= 0; k--) { const c = t28Casse[tp][k]; if (!c.visible) continue; const w = t28Su(T.s + T28A[2]); await t28Volo(c, c.position.clone(), new THREE.Vector3(w.x, 3.4, w.z), .8, 1.8, tok); if (tok !== T.tok) return; c.visible = false; tono(120, 180, .1, 'square', .08); await t28Att(200); } }
 function t28Via() { const T = T28; if (T.fase !== 'fermo') return; T.fase = 'carica'; T.t = 0; t28Carica(T.tappa); }
 
-const t28Pos = sa => t28Pezzi.forEach((p, k) => { const q = t28Su(sa + T28A[k]); p.position.set(q.x, 0, q.z); p.rotation.y = q.a; });
+const t28Pos = sa => t28Pezzi.forEach((p, k) => { const ind = T28.dir < 0; const q = t28Su(ind ? sa - T28A[k] : sa + T28A[k]); p.position.set(q.x, 0, q.z); p.rotation.y = q.a + (ind ? Math.PI : 0); });   // dir -1: il treno torna indietro, locomotiva davanti
 const T28_PT = []; for (let q = 0; q <= T28_L; q += 1) { const p = t28Su(q); T28_PT.push([Math.round(p.x + MEZZO), Math.round(p.z + MEZZO)]); }
 function t28Pulisci() {   // via alberi e cactus sotto il binario, la stazione e le colline (il terreno resta)
-  const m4 = new THREE.Matrix4(), p3 = new THREE.Vector3(); const sotto = (i, j) => T28_PT.some(([a, b]) => Math.abs(a - i) <= 3 && Math.abs(b - j) <= 3) || ([T28_IS, T28_IS2].some(IS => i >= IS - 24 && i <= IS + 22 && j >= T28_RS - 9 && j <= T28_RS + 15)) || (Math.abs(j - T28_RJ) <= 17 && ((i >= T28_IW - 26 && i <= T28_IW + 4) || (i >= T28_IE - 4 && i <= T28_IE + 20)));
-  scene.traverse(o => { if (!o.isInstancedMesh || o.parent === t28G) return; let t = false; for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); p3.setFromMatrixPosition(m4); p3.applyMatrix4(o.matrixWorld); const i = Math.round(p3.x + MEZZO), j = Math.round(p3.z + MEZZO); if (p3.y > .12 && sotto(i, j)) { m4.scale(new THREE.Vector3(0, 0, 0)); o.setMatrixAt(n, m4); t = true; } } if (t) o.instanceMatrix.needsUpdate = true; });
+  const m4 = new THREE.Matrix4(), p3 = new THREE.Vector3(); const sotto = (i, j) => T28_PT.some(([a, b]) => Math.abs(a - i) <= 3 && Math.abs(b - j) <= 3) || ([[T28_IS, T28_RS], [T28_IS2, T28_RJ]].some(([IS, RS]) => i >= IS - 24 && i <= IS + 22 && j >= RS - 9 && j <= RS + 15)) || (Math.abs(j - T28_RJ) <= 17 && (i >= T28_IW - 26 && i <= T28_IW + 4)) || (i >= T28_GI - 4 && i <= T28_GI + 4 && j >= T28_GB + 3 && j <= T28_GJ + 4) || (j >= T28_GJ - 3 && j <= T28_GJ + 3 && i >= 222 && i <= 234);
+  const galleria = (i, j) => i >= T28_GI - 1 && i <= T28_GI + 1 && j >= T28_GF && j <= T28_GB + 2;   // le caselle del tunnel: dal pavimento fino a 5 di altezza si toglie la roccia
+  scene.traverse(o => { if (!o.isInstancedMesh || o.parent === t28G || o.userData.t28) return; let t = false; for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); p3.setFromMatrixPosition(m4); p3.applyMatrix4(o.matrixWorld); const i = Math.round(p3.x + MEZZO), j = Math.round(p3.z + MEZZO); if (p3.y > .12 && (sotto(i, j) || (p3.y < 5 && galleria(i, j)))) { m4.scale(new THREE.Vector3(0, 0, 0)); o.setMatrixAt(n, m4); t = true; } } if (t) o.instanceMatrix.needsUpdate = true; });
   for (const [i, j] of T28_PT) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (terraK(i + a, j + b) && !fiume(i + a, j + b)) libero[KEY(i + a, j + b)] = 1; }   // dove ho tolto cactus e alberi si cammina (il binario non ha muri invisibili)
 setTimeout(t28Pulisci, 4000); setTimeout(t28Pulisci, 12000);
 let t28UltimoFumo = 0;
@@ -9016,18 +9049,18 @@ effetti.push(dt => {
   else if (T.fase === 'fermo') { T.v = 0; T.fermo += dt; if (!T.dentro && !PROVA_T28 && T.t > (T.tappa ? 22 : 45)) t28Via();
     if (T.dentro && T.fermo > 14 && !T.va && !T.aiuto && T.prog.includes('sale') && !(T.prog.includes('tre') || T.prog.includes('due'))) { T.aiuto = true; t28Disegna(); } }
   else if (T.fase === 'carica') { T.v = 0; if (T.t > 3.2) { t28Amici.forEach(a => { a.g.visible = false; }); t28Teste.forEach(t => t.visible = false); T.pass = 0; if (T.tappa === 0) { T.tappa = 1; T.fase = 'arriva'; T.t = 0; t28Fischio(); } else { T.fase = 'parte'; T.t = 0; } } }
-  else if (T.fase === 'parte') { if (!T.fischiato) { T.fischiato = true; t28Fischio(); } T.v = Math.min(11, T.v + 5 * dt); T.s += T.v * dt; if (T.s + T28A[3] - 2.5 > T28_L + 1) { T.fischiato = false; T.fase = 'attesa'; T.tappa = 0; T.t = PROVA_T28 ? -9999 : -28 + Math.random() * 6; T.tok++; t28Amici.forEach(a => { a.g.visible = false; }); t28Scendi(); t28Teste.forEach(t => t.visible = false); [...t28Gente.cow, ...t28Gente.mar, ...t28Gente.cap].forEach(q => { q.g.visible = false; }); t28Casse.flat().forEach(c => { c.visible = false; }); } }
+  else if (T.fase === 'parte') { if (!T.fischiato) { T.fischiato = true; T.dir = 1; t28Fischio(); } T.v = Math.min(11, T.v + 5 * dt); T.s += T.v * dt; if (T.s + T28A[3] - 2.6 > T28_L) { T.fischiato = false; T.dir = 1; T.fase = 'attesa'; T.tappa = 0; T.t = PROVA_T28 ? -9999 : -28 + Math.random() * 6; T.tok++; t28Amici.forEach(a => { a.g.visible = false; }); t28Scendi(); t28Teste.forEach(t => t.visible = false); [...t28Gente.cow, ...t28Gente.mar, ...t28Gente.cap].forEach(q => { q.g.visible = false; }); t28Casse.flat().forEach(c => { c.visible = false; }); } }   // dopo il porto il treno va avanti, passa il fiumiciattolo, gira a nord ed entra nel tunnel della montagna; quando è tutto dentro si ricomincia
   t28Pos(T.s); const P0 = t28Su(T.s);
   // peso del gioco: binario, stazione, colline e treno si disegnano solo se il bambino è a meno di 110 caselle da un punto del binario
   let vic = 1e9; for (let n = 0; n < T28_PT.length; n += 6) { const a = T28_PT[n][0] - MEZZO - omino.pos.x, b = T28_PT[n][1] - MEZZO - omino.pos.z; vic = Math.min(vic, a * a + b * b); } const vicinoBin = vic < 110 * 110;
   t28G.visible = t28Staz.visible = t28Vita.visible = vicinoBin; { const tt = performance.now() / 1000; for (const h of t28Cavalli) { h.userData.coda.rotation.z = Math.sin(tt * 3.4 + h.position.x) * .32; h.userData.testa.rotation.x = Math.sin(tt * .9 + h.position.x * .3) * .12 + .12; }
-    t28Gabbiani.forEach((g, k) => { const c = k % 2 ? wx(T28_IS2) : wx(T28_IS2) + 5, a = tt * .55 + k * 2.1, r = 6 + k * 2; g.position.set(c + Math.cos(a) * r, 8.5 + Math.sin(tt * 1.3 + k) * .6, T28_ZS + 6 + Math.sin(a) * r); g.rotation.y = -a; const f = Math.sin(tt * 9 + k) * .5; g.userData.ali[0].rotation.x = f; g.userData.ali[1].rotation.x = -f; }); } t28Col.forEach(g => { g.visible = vicinoBin; });
+    t28Gabbiani.forEach((g, k) => { const c = k % 2 ? wx(T28_IS2) : wx(T28_IS2) + 5, a = tt * .55 + k * 2.1, r = 6 + k * 2; g.position.set(c + Math.cos(a) * r, 8.5 + Math.sin(tt * 1.3 + k) * .6, T28_ZS2 + 6 + Math.sin(a) * r); g.rotation.y = -a; const f = Math.sin(tt * 9 + k) * .5; g.userData.ali[0].rotation.x = f; g.userData.ali[1].rotation.x = -f; }); } t28Col.forEach(g => { g.visible = vicinoBin; }); t28Gal.visible = vicinoBin;
   const hiding = T.fase === 'attesa'; t28Treno.visible = !hiding && vicinoBin;
-  t28Pezzi.forEach((p, k) => { const sc = T.s + T28A[k]; p.visible = !(sc + 2.4 < .4) && !(sc - 2.4 > T28_L - .4); });
+  t28Pezzi.forEach((p, k) => { const sc = T.dir < 0 ? T.s - T28A[k] : T.s + T28A[k]; p.visible = !(sc + 2.4 < .4) && !(sc - 2.4 > T28_L - .4); });
   const sulBinario = t28Treno.visible && T.fase !== 'attesa';
-  if (sulBinario) { const c = t28Su(T.s - 8.5); t28Presa.position.set(c.x, 2, c.z); t28Presa.rotation.y = c.a; } else t28Presa.position.set(0, -50, 0);
+  if (sulBinario) { const c = t28Su(T.dir < 0 ? T.s + 8.5 : T.s - 8.5); t28Presa.position.set(c.x, 2, c.z); t28Presa.rotation.y = c.a; } else t28Presa.position.set(0, -50, 0);
   // il fumo sbuffa dal camino mentre il treno si muove (e piano da fermo)
-  if (sulBinario && performance.now() - t28UltimoFumo > (T.v > 1 ? 220 : 650)) { t28UltimoFumo = performance.now(); const m = t28Fumo.find(f => f.userData.t > 2.2); if (m) { const c = t28Su(T.s - .8); m.userData.t = 0; m.position.set(c.x, 4.1, c.z); m.visible = true; m.scale.setScalar(.6); } }
+  if (sulBinario && performance.now() - t28UltimoFumo > (T.v > 1 ? 220 : 650)) { t28UltimoFumo = performance.now(); const m = t28Fumo.find(f => f.userData.t > 2.2); if (m) { const c = t28Su(T.dir < 0 ? T.s + .8 : T.s - .8); m.userData.t = 0; m.position.set(c.x, 4.1, c.z); m.visible = true; m.scale.setScalar(.6); } }
   for (const m of t28Fumo) { if (!m.visible) continue; m.userData.t += dt; m.position.y += dt * 2.4; m.position.x -= dt * .5; const u = m.userData.t / 2.2; m.scale.setScalar(.6 + u * 1.6); m.material.opacity = Math.max(0, .85 * (1 - u)); if (u >= 1) { m.visible = false; m.userData.t = 9; } }
   // la freccia gialla sul treno fermo, solo finché non l'ha provato e se è vicino
   const vicino = Math.hypot(omino.pos.x - P0.x, omino.pos.z - P0.z) < 60;
