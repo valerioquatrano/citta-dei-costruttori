@@ -1395,6 +1395,8 @@ function personaggio(nome, i, j, giro, dati) { const g = new THREE.Group(); g.po
   p.pronto = glc.loadAsync(A + 'omini/character-' + nome + '.glb').then(gl => { const o = gl.scene; o.scale.setScalar(2); o.rotation.y = giro; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.userData = { ...dati }; } }); g.add(o); p.o = o;
     p.mixer = new THREE.AnimationMixer(o); for (const c of gl.animations) p.az[c.name] = p.mixer.clipAction(c); p.anima('idle'); });
   const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(1.1, 1.8, 1.1); presa.position.y = .9; presa.userData = { ...dati }; g.add(presa); return p; }
+/* città più leggera: in giro 80 abitanti invece di 98, tolti un po' da tutte le parti (utente 10/12/2026: «lasciane 80»); chi esce resta negli elenchi delle storie ma non si disegna e non si anima */
+function sfoltisci(p) { p.g.removeFromParent(); const k = PERSONE.indexOf(p); if (k >= 0) PERSONE.splice(k, 1); }
 /* il cappello si attacca all'osso della testa: segue salti, inchini e capriole (utente 06/12/2026: «Quando saltano i pescatori, il cappello rimane fermo» · «Il cappello svolazza?») */
 function suTesta(p, h) { if (!p.o) return; p.g.updateMatrixWorld(true); (p.o.getObjectByName('head') || p.o).attach(h); }
 const muratore = Object.assign(personaggio('worker', 40, 25, Math.PI / 2, { tipo: 'macchina', m: 'muratore' }), { nome: 'muratore', i: 40, j: 25, ruote: [], basi: [], extra: [], prog: [], clic: 0 });
@@ -2745,7 +2747,7 @@ function aggScimmia(an, dt) { const sa = an.suAlbero;
   an.prossimoAlbero = (an.prossimoAlbero == null ? Math.random() * 6 : an.prossimoAlbero) - dt;
   if (an.prossimoAlbero <= 0 && !an.percorso.length && an.salto <= 0) { an.prossimoAlbero = 8; const al = alberoVicino(cella(an.pos.x), cella(an.pos.z)); if (al) { portaVia(an, al[0], al[1] + 1, 2.4); if (an.percorso.length) an.versoAlbero = al; } } }
 animaliPronti.then(() => gla.loadAsync(A + 'animali/animal-monkey.glb')).then(gl => { const proto = gl.scene;
-  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, [i, j] = piuVicina(Math.round(FOR[0] + Math.cos(a) * 14), Math.round(FOR[1] + Math.sin(a) * 12), FOR[0], FOR[1]);
+  for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2, [i, j] = piuVicina(Math.round(FOR[0] + Math.cos(a) * 14), Math.round(FOR[1] + Math.sin(a) * 12), FOR[0], FOR[1]);
     const an = nuovoAnimale('monkey', i, j, .5, false, proto); an.casa = [FOR[0], FOR[1]]; an.raggio = 16; an.cd = 3 + k; SCIMMIE.push(an);
     if (k % 2 === 0) { const al = alberoVicino(i, j, 20); if (al) { an.pos.set(wx(al[0]), 0, wx(al[1]) + .2); an.suAlbero = { al, fase: 'su', t: 0, resta: 5 + k * 3 }; } } } }).catch(e => console.warn('scimmie', e));
 for (let n = 0; n < 3; n++) { const a = n / 3 * Math.PI * 2 + .5, [i, j] = piuVicina(Math.round(FOR[0] + Math.cos(a) * 5), Math.round(FOR[1] + Math.sin(a) * 4), FOR[0], FOR[1]); nuovaStrega(n, i, j); }
@@ -3957,7 +3959,7 @@ function nuovoMontanaro(g, i, j, v, hMin, hMax, nome) { const m = { g, i, j, v, 
 function sceltaMontanari(n, daI, aI, daJ, aJ, hMin, hMax) { const r = []; let t = 0;
   while (r.length < n && t++ < 4000) { const i = daI + Math.floor(Math.random() * (aI - daI)), j = daJ + Math.floor(Math.random() * (aJ - daJ)), h = altMonti(i, j); if (h >= hMin && h <= hMax && !r.some(([a, b]) => Math.hypot(a - i, b - j) < 7)) r.push([i, j]); }
   return r; }
-for (const [k, [i, j]] of sceltaMontanari(11, -158, -100, -52, -4, 6, 14).entries()) nuovoMontanaro(nuovaCapra(i, j, k % 3 === 0), i, j, .55 + (k % 3) * .12, 5, 16, 'capra');
+for (const [k, [i, j]] of sceltaMontanari(6, -158, -100, -52, -4, 6, 14).entries()) nuovoMontanaro(nuovaCapra(i, j, k % 3 === 0), i, j, .55 + (k % 3) * .12, 5, 16, 'capra');
 for (const [i, j] of sceltaMontanari(1, -150, -110, -30, -6, 6, 11)) nuovoMontanaro(nuovoBigfoot(i, j, false), i, j, .3, 5, 12, 'bigfoot');
 effetti.push(dt => { const px = omino.pos.x, pz = omino.pos.z;
   for (const m of MONTANARI) { const g = m.g, vic = Math.hypot(g.position.x - px, g.position.z - pz);
@@ -4459,7 +4461,7 @@ if (VALLE14) { const [v0, w0, v1, w1, verso] = VALLE14, ci = (v0 + v1) / 2, cj =
   g.updateMatrixWorld(true); const inMondo = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(g.matrixWorld); return [cella(v.x), cella(v.z)]; };
   POSTI14.mondo = { stalla: inMondo(0, -7), cavallo: inMondo(5.6, -1.6), recinto: inMondo(-13, -6), pollaio: inMondo(-22.5, -6), mulino: inMondo(13, -8), campi: inMondo(0, -20), strada: inMondo(0, finoStrada) };
   animaliPronti.then(() => { const [ri, rj] = inMondo(-13, -6); gla.loadAsync(A + 'animali/animal-cow.glb').then(gl => { macchieMucca(gl.scene); for (let k = 0; k < 3; k++) { const an = nuovoAnimale('cow', ri - 2 + k * 2, rj + (k % 2), .62, false, gl.scene); an.vel = 0; an.attesa = 1e9; (POSTI14.vacche ||= []).push(an); } });
-    const [pi, pj] = inMondo(-23.5, -3.5); for (let k = 0; k < 3; k++) nuovoAnimale('chick', pi + k, pj + (k % 2), .5).then(an => { an.vel = 0; an.attesa = 1e9; (POSTI14.pulcini ||= []).push(an); }); }); }
+    const [pi, pj] = inMondo(-23.5, -3.5); for (let k = 0; k < 2; k++) nuovoAnimale('chick', pi + k, pj + (k % 2), .5).then(an => { an.vel = 0; an.attesa = 1e9; (POSTI14.pulcini ||= []).push(an); }); }); }
 POSTI14.nuvole = nuvole; window.gioco.posti14 = POSTI14;
 // ---------- settimana 13: lezioni 10-12 (funivia, frana, gara dei carrelli) col blocco ⏳ Aspetta, il vulcano che erutta, le pietre di lava, lo stregone col suo rito e il quesito del bastone ----------
 // frasi del minatore (voce sua), dello stregone (voce sua) e del narratore: strumenti/voci.py le raccoglie da FRASI_13, FRASI_ST13 e FRASI_VUL
@@ -6579,6 +6581,7 @@ const aiuA = iNuovo('female-b', 5.4, 7.4, -.3, { s: 1.5, arco: true, fascia: 0xf
 const cacB = iNuovo('male-c', -9.6, 5.6, .5, { s: 2.05, fascia: 0x8a3fd8, az: 'holding-right', chi: 'cacciatore', caccia: 'B' });
 const cesA = iNuovo('male-a', 9.8, 5.8, -.5, { s: 2, capo: true, az: 'interact-right', chi: 'indianino', caccia: 'C' });
 const cesB = iNuovo('female-b', 11.4, 7.2, -.8, { s: 1.5, fascia: 0xffc300, az: 'emote-yes', chi: 'indianino', caccia: 'C' });
+[2, 3, 4, 6].forEach(k => sfoltisci(IND[k]));   // 4 indiani di contorno in meno (80 abitanti)
 // il posto di ognuno sul terreno di caccia (le tre scene di prima, spostate lontano)
 for (const [p, x, z, giro, az] of [[cacA, -2.4, 11.1, 1.55, 'holding-both-shoot'], [aiuA, -1, 13.6, 1.2, 'holding-both-shoot'], [cacB, -9, 10, -1.9, 'holding-right'], [cesA, 6.5, 17.5, 1.57, 'crouch'], [cesB, 4, 18.6, 1.4, 'crouch']]) p.posto = { v: IH(x, z), giro, az };
 // il lazo arrotolato accanto al cacciatore e le foglie addosso ai due bambini-cespuglio
@@ -7974,6 +7977,7 @@ const poGente = [[-14.6, 11.2, 'male-a', 'idle', 0, 'pesca'], [-7, -.3, 'female-
     const filo = box8(c, .02, 2.6, .02, 0, -.95, 2.55, mt8(0xeeeeee), { tipo: 'persona23', c: k }); const galla = box8(c, .22, .22, .22, 0, -2.3, 2.55, mt8(0xd8382f), { tipo: 'persona23', c: k });
     p.canna = { c, filo, galla, t: 6 + k * 9, preso: 0 }; }
   return p; });
+sfoltisci(poGente[4]);   // un passante in meno al porto (80 abitanti)
 aggiornaLibero();
 // il galeone: ogni tanto arriva da lontano, si ferma al lato est della banchina e dopo un po' riparte
 const poGaleone = new THREE.Group(); poGaleone.visible = false; POB.add(poGaleone);
@@ -8559,12 +8563,12 @@ function casUomo(tinta, tipo) { const g = new THREE.Group(), o = new THREE.Group
   const braccio = new THREE.Group(); braccio.position.set(-.45, 1.18, 0); o.add(braccio);
   braccio.add(casPezzi(t => { box8(t, .18, .2, .55, 0, 0, .22, c); box8(t, .14, .14, .14, 0, 0, .55, pelle); box8(t, .34, .09, .1, 0, 0, .66, mt8(0xffc300)); box8(t, .09, .09, .95, 0, 0, 1.16, ferro); }));
   const presa = new THREE.Mesh(geo, matPresaC); presa.scale.set(1.2, 2.2, 1.2); presa.position.y = 1.1; g.add(presa); g.traverse(m => { if (m.isMesh) m.userData = { tipo }; }); scene.add(g); return { g, o, braccio }; }
-const SOLDATI = [[-3.6, .3, 0], [3.6, .3, 0], [0, 2.9, Math.PI / 2]].flatMap(([x, z, a], coppia) => [-1, 1].map(lato => { const s = casUomo(lato < 0 ? 0xd8382f : 0x2f6fd0, 'soldato'); s.g.scale.setScalar(.95);
+const SOLDATI = [[-3.6, .3, 0], [3.6, .3, 0]].flatMap(([x, z, a], coppia) => [-1, 1].map(lato => { const s = casUomo(lato < 0 ? 0xd8382f : 0x2f6fd0, 'soldato'); s.g.scale.setScalar(.95);
   const ax = Math.sin(a), az = Math.cos(a); s.base = new THREE.Vector3(CX + x + ax * lato * .95, muH(CX + x, CZ + z) || MURI.y0, CZ + z + az * lato * .95); s.g.position.copy(s.base); s.dir = new THREE.Vector3(-ax * lato, 0, -az * lato); s.g.rotation.y = Math.atan2(s.dir.x, s.dir.z); s.coppia = coppia; s.lato = lato; return s; }));
 let casT = 0, casSuono = 0;
 function casAllena(dt) { casT += dt; for (const s of SOLDATI) { const u = (casT * .75 + s.coppia * .33 + (s.lato > 0 ? .5 : 0)) % 1, att = u < .35 ? Math.sin(u / .35 * Math.PI) : 0;
     s.g.position.copy(s.base).addScaledVector(s.dir, att * .32); s.g.position.y = s.base.y + att * .18; s.braccio.rotation.x = u < .12 ? -1.5 * (u / .12) : u < .35 ? -1.5 + 2.1 * ((u - .12) / .23) : .6 * (1 - Math.min(1, (u - .35) / .3)); }
-  if ((casSuono -= dt) < 0) { casSuono = .65; const s = SOLDATI[Math.floor(Math.random() * 6)]; if (cam.position.distanceTo(s.base) < 45) pezzi(s.base.x + s.dir.x * .9, s.base.y + 1.4, s.base.z + s.dir.z * .9, 4, 0xfff2a0, 1.8); if (Math.hypot(omino.pos.x - CX, omino.pos.z - CZ) < 22) tono(1500, 1100, .05, 'square', .04); } }
+  if ((casSuono -= dt) < 0) { casSuono = .65; const s = SOLDATI[Math.floor(Math.random() * SOLDATI.length)]; if (cam.position.distanceTo(s.base) < 45) pezzi(s.base.x + s.dir.x * .9, s.base.y + 1.4, s.base.z + s.dir.z * .9, 4, 0xfff2a0, 1.8); if (Math.hypot(omino.pos.x - CX, omino.pos.z - CZ) < 22) tono(1500, 1100, .05, 'square', .04); } }
 function casCavaliere(k) { const g = new THREE.Group(), o = new THREE.Group(); g.add(o); const pelo = mt8([0x8d5a36, 0xe9e4da, 0x35302c][k]), criniera = mt8(0x2c2018), tinta = [0xd8382f, 0x2f6fd0, 0x2f9e4f][k], c = mt8(tinta), ferro = mt8(0xc9ced6);
   o.add(casPezzi(t => { box8(t, .62, .6, 1.5, 0, 1.05, 0, pelo); box8(t, .4, .75, .4, 0, 1.55, .8, pelo); box8(t, .4, .4, .7, 0, 1.95, 1.1, pelo); box8(t, .12, .7, .45, 0, 1.75, .6, criniera); box8(t, .16, .6, .22, 0, 1.0, -.85, criniera); for (const x of [-.13, .13]) { box8(t, .1, .2, .1, x, 2.25, .9, pelo); box8(t, .06, .08, .06, x * 1.75, 2.02, 1.25, mt8(0x111111)); }
     box8(t, .68, .22, .7, 0, 1.38, -.05, c); box8(t, .5, .62, .36, 0, 1.78, -.1, ferro); box8(t, .52, .3, .38, 0, 1.72, -.1, c); box8(t, .4, .36, .38, 0, 2.28, -.1, ferro); box8(t, .3, .07, .04, 0, 2.28, .1, mt8(0x222222)); box8(t, .1, .34, .34, 0, 2.62, -.15, c);
@@ -8761,6 +8765,7 @@ if (POSTI13.funivia) { const [ti, tj, th] = POSTI13.funivia.cima, vb = POSTI13.f
     p.g.traverse(m => { if (m.isMesh) m.userData = { tipo: 'turista', k }; }); return p; });
   PAN.turisti.forEach(p => p.pronto.then(() => setTimeout(() => p.g.traverse(m => { m.castShadow = false; }))));   /* peso: sono lassù, l'ombra non si vede */
   mettiCappello(PAN.turisti[0], 'paglia'); mettiCappello(PAN.turisti[1], 'berretto'); mettiCappello(PAN.turisti[2], 'pompon');
+  sfoltisci(PAN.turisti[3]);   // un turista in meno (80 abitanti)
   PAN.centro = new THREE.Vector3(cx, y, cz);
   vistaDallAlto('panorama', () => [G, ...PAN.turisti.map(p => p.g)], () => PAN.centro, 100); }   /* peso: da lontano turisti e terrazza sono un pezzo solo */
 const panScatto = k => { const p = PAN.turisti[k], v = p.foto.getWorldPosition(new THREE.Vector3()); const s = sprite('star', 0, 0, 0, .1); s.position.copy(v); s.position.z += .3; anim(.35, u => { s.scale.setScalar(.3 + Math.sin(u * Math.PI) * 1.9); s.material.opacity = 1 - u * u; }).then(() => scene.remove(s)); if (omino.pos.distanceTo(PAN.centro) < 30 || cam.position.distanceTo(PAN.centro) < 28) { tono(2400, 1800, .03, 'square', .07); tono(900, 500, .05, 'square', .06, .07); } window.gioco.registro.push('panorama:scatto'); };
@@ -8994,6 +8999,7 @@ for (const [i0, j0, muro, tetto] of T28_CASETTE) { const c = new THREE.Group(), 
   boxG(c, .9, 1.7, .1, x, .85, z - 2.03, NEc); boxG(c, .9, .9, .1, x - 1.2, 1.7, z + 2.03, AZc); boxG(c, .9, .9, .1, x + 1.2, 1.7, z - 2.03, AZc); boxG(c, .1, .9, .9, x + 2.03, 1.7, z, AZc);
   c.traverse(o => { o.raycast = () => {}; }); t28Staz.add(c); for (let i = i0 - 1; i <= i0 + 4; i++) for (let j = j0 - 1; j <= j0 + 4; j++) { occCitta.add(`${i},${j},0`); occCitta.add(`${i},${j},1`); } }
 const t28Paesani = [personaggio('male-d', -96, 184, -.6, { tipo: 'paesano28' }), personaggio('female-b', -85, 183, .9, { tipo: 'paesano28' })];
+sfoltisci(t28Paesani[1]);   // un paesano in meno (80 abitanti)
 
 // ----- cose ferme delle due stazioni: barili, lampioni, cactus e abbeveratoio nel deserto; àncora e carretto di pesce al porto -----
 function t28Fermi(IS, tipo, zz) { const porto = tipo === 'porto', xs = wx(IS), zb = zz + 3.3, G = t28Staz, LE = mt8(0x8a5a2b), LE2 = mt8(0xb07a3e), FE = mt8(0x4a4f55), NE = mt8(0x2c2c2c);
