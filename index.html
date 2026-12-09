@@ -2147,16 +2147,24 @@ const geoSopra = [false, true].map(arr => { const g = geo.clone(); g.setIndex([.
 function pesoTerreno() { const col = new Map(), m4 = new THREE.Matrix4(), cc = new THREE.Color(), lotti = [], TT = ['prato', 'mare', 'acqua', 'collina'];
   for (const o of scene.children) if (o.isInstancedMesh && TT.includes(o.userData.tipo) && (o.geometry === geo || o.geometry.parameters?.width === 1)) { lotti.push(o);
     for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); const e = m4.elements; if (Math.abs(e[0] - 1) > 1e-3 || Math.abs(e[5] - 1) > 1e-3) continue; const k = Math.round(e[12]) + ',' + Math.round(e[14]), t = e[13] + .5; if (!col.has(k) || col.get(k) < t) col.set(k, t); } }
-  for (const o of lotti) { if (!['prato', 'mare'].includes(o.userData.tipo)) continue; const dentro = [], bordo = [];
+  /* cubetti sepolti (09/12/2026, «la città si frizza»): le colline erano pile di cubi interi, un milione di triangoli che non si vedono mai. Chi ha un cubo sopra e ai 4 lati non si disegna; chi è chiuso ai 4 lati tiene solo la faccia di sopra */
+  const pieni = new Set(), unit = e => Math.abs(e[0] - 1) < 1e-3 && Math.abs(e[5] - 1) < 1e-3 && Math.abs(e[10] - 1) < 1e-3, cella3 = (e, a, b, c) => (Math.round(e[12] * 2) + a * 2) + ',' + (Math.round(e[13] * 2) + b * 2) + ',' + (Math.round(e[14] * 2) + c * 2);
+  for (const o of lotti) if (o.visible && ![].concat(o.material).some(m => m.transparent)) for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); if (unit(m4.elements)) pieni.add(cella3(m4.elements, 0, 0, 0)); }
+  const lati = e => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => pieni.has(cella3(e, a, 0, b)));
+  for (const o of lotti) { if (!['prato', 'mare', 'collina'].includes(o.userData.tipo)) continue; const dentro = [], bordo = []; let sepolti = 0;
     for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, m4); const e = m4.elements, x = Math.round(e[12]), z = Math.round(e[14]), t = e[13] + .5;
-      (Math.abs(e[0] - 1) < 1e-3 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => (col.get((x + a) + ',' + (z + b)) ?? -99) >= t - 1e-4) ? dentro : bordo).push(n); }
-    if (!dentro.length) continue; const arr = Array.isArray(o.material), im = new THREE.InstancedMesh(geoSopra[+arr], o.material, dentro.length);
+      if (!unit(e)) { bordo.push(n); continue; }
+      const chiuso = lati(e); if (chiuso && pieni.has(cella3(e, 0, 1, 0))) { sepolti++; continue; }
+      (chiuso || (o.userData.tipo !== 'collina' && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => (col.get((x + a) + ',' + (z + b)) ?? -99) >= t - 1e-4)) ? dentro : bordo).push(n); }
+    if (!dentro.length && !sepolti) continue; const arr = Array.isArray(o.material), im = new THREE.InstancedMesh(geoSopra[+arr], o.material, dentro.length);
     dentro.forEach((n, k) => { o.getMatrixAt(n, m4); im.setMatrixAt(k, m4); if (o.instanceColor) { o.getColorAt(n, cc); im.setColorAt(k, cc); } });
     bordo.forEach((n, k) => { o.getMatrixAt(n, m4); o.setMatrixAt(k, m4); if (o.instanceColor) { o.getColorAt(n, cc); o.setColorAt(k, cc); } });
-    o.count = bordo.length; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; o.computeBoundingSphere(); if (!bordo.length) o.visible = false;
+    o.count = bordo.length; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; o.computeBoundingSphere(); if (!bordo.length) o.layers.set(2);   /* rimasto vuoto: fuori dal disegno (visible lo riaccende pesoDistanze) */
+    if (!dentro.length) continue;
     im.computeBoundingSphere(); im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.userData = { ...o.userData }; im.renderOrder = o.renderOrder; scene.add(im); } }
 let pesoT0 = false;
-function pesoNuovi() { if (!pesoT0) { pesoT0 = true; pesoTerreno(); } scene.traverse(o => { if (!o.isMesh || pesoVisti.has(o)) return; pesoVisti.add(o);
+/* il terreno si alleggerisce alla terza immagine, non alla prima: alla prima le colline non esistono ancora (ciclo() parte a metà del file) e restavano un milione di triangoli (09/12/2026) */
+function pesoNuovi() { scene.traverse(o => { if (!o.isMesh || pesoVisti.has(o)) return; pesoVisti.add(o);
   const gp = o.geometry.parameters, cubo1 = o.geometry === geo || (o.geometry.type === 'BoxGeometry' && gp.width === 1 && gp.height === 1 && gp.depth === 1 && gp.widthSegments === 1 && gp.heightSegments === 1 && gp.depthSegments === 1 && o.geometry.groups.length === 6);
   if (cubo1 && Array.isArray(o.material) && o.material.length === 6) o.geometry = geoUnita(o.material, o.isInstancedMesh && ['prato', 'acqua', 'mare'].includes(o.userData.tipo));
   if (o.isInstancedMesh && o.parent === scene && o.count && !o.userData.lontano) { if (!o.boundingSphere) o.computeBoundingSphere(); let mx = 0;
@@ -2168,8 +2176,9 @@ const pesoM4 = new THREE.Matrix4();
 const TETTO_NPC = 25;
 function npcLista() { const L = []; const aggiungi = (nome, f) => { try { for (const x of eval(nome)) { const o = f(x); if (o && o.parent) L.push(o); } } catch (e) {} }; aggiungi('PERSONE', p => p.g); aggiungi('animali', a => a.o); aggiungi('SCIMMIE', a => a.o); aggiungi('MONTANARI', m => m.g); return L; }
 function tettoNPC() { const L = npcLista().filter(o => o.visible || o.userData.tettoNasc), cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
-  const dist = o => { const e = o.matrixWorld.elements; return (e[12] - cx) ** 2 + (e[13] - cy) ** 2 + (e[14] - cz) ** 2; };
-  L.map(o => [dist(o), o]).sort((a, b) => a[0] - b[0]).forEach(([d, o], k) => { if (k >= TETTO_NPC) { if (!o.userData.tettoNasc) { o.traverse(x => x.layers.set(1)); o.userData.tettoNasc = true; } } else if (o.userData.tettoNasc) { o.traverse(x => x.layers.set(0)); o.userData.tettoNasc = false; } }); }   /* si nasconde con i «livelli» e non con visible, perché altre parti del gioco riaccendono visible a ogni immagine */
+  const dist = o => { if (o.parent === scene) return o.position.distanceToSquared(cam.position); const e = o.matrixWorld.elements; return (e[12] - cx) ** 2 + (e[13] - cy) ** 2 + (e[14] - cz) ** 2; };
+  /* chi è nascosto non ricalcola più le sue ossa a ogni immagine (09/12/2026): erano 88 abitanti invisibili calcolati lo stesso */
+  L.map(o => [dist(o), o]).sort((a, b) => a[0] - b[0]).forEach(([d, o], k) => { if (k >= TETTO_NPC) { if (!o.userData.tettoNasc) { o.traverse(x => x.layers.set(1)); o.userData.tettoNasc = true; } if (o.parent === scene) o.matrixWorldAutoUpdate = false; } else if (o.userData.tettoNasc) { o.traverse(x => x.layers.set(0)); o.userData.tettoNasc = false; o.matrixWorldAutoUpdate = true; } }); }   /* si nasconde con i «livelli» e non con visible, perché altre parti del gioco riaccendono visible a ogni immagine */
 /* le case e le cose piccole lontanissime (oltre metà nebbia) non si disegnano: si vedono già quasi solo come macchie nella nebbia; tornano quando ci si avvicina */
 function lontanoGruppi() { const R2 = (scene.fog.far * .45) ** 2, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, npc = new Set(npcLista());
   for (const o of scene.children) { if (!o.isGroup || o.userData.vistaProxy || npc.has(o) || o.userData.tettoNasc || nuvole.includes(o)) continue; if (!o.visible && !o.userData.lontanoNasc) continue; const e = o.matrixWorld.elements, d2 = (e[12] - cx) ** 2 + (e[13] - cy) ** 2 + (e[14] - cz) ** 2;
@@ -2203,6 +2212,7 @@ function congela() { if (tempo < 14) return; scene.matrixAutoUpdate = false;
 window.__fluidita.fermi = () => CONG.G.filter(g => g.fermo).length + '/' + CONG.G.length; window.__fluidita.CONG = CONG;
 function ciclo() { requestAnimationFrame(ciclo); try { cicloPasso(); } catch (e) { console.error('ciclo:', e); try { (window.gioco.errori = window.gioco.errori || []).push(String(e && e.stack || e).slice(0, 400)); } catch (e2) {} } }
 function cicloPasso() { const dt = Math.min(orol.getDelta(), .05); fluidita(); tempo += dt; congela();
+  if (!pesoT0 && pesoF >= 2) { pesoT0 = true; pesoTerreno(); }
   if (pesoF++ % 60 === 0) pesoNuovi(); if (pesoF % 6 === 0) pesoDistanze(); if (pesoF % 6 === 3) tettoNPC(); if (pesoF % 6 === 5) lontanoGruppi();
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (cam.position.distanceTo(controls.target) < 60 && pesoF % 4 === 0) || pesoF % 8 === 0;   /* le ombre si ricalcolano un'immagine su due (da vicino) invece di ogni immagine: dimezza i disegni delle ombre e a occhio non si nota (08/12/2026, fluidità) */   // da lontano le ombre sono piccolissime: si ricalcolano un fotogramma su 6; prima 1 su 3 tre
   if (omino.o) {
