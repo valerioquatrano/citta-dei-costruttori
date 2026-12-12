@@ -517,7 +517,7 @@ let ac = null; const buffer = {};
 function audio() { if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)();
   for (const n of ['sfx_bump', 'sfx_jump', 'sfx_coin', 'sfx_select', 'sfx_magic']) fetch(A + 'suoni/' + n + '.ogg').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(d => buffer[n] = d).catch(() => {});
   musica(); }
-function suona(n, vol = .5, vel = 1) { if (!ac || !buffer[n]) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buffer[n]; s.playbackRate.value = vel; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start(); }
+function suona(n, vol = .5, vel = 1) { if (!ac || !buffer[n] || (window.premioInCorso && n !== 'sfx_coin')) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buffer[n]; s.playbackRate.value = vel; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start(); }
 function tono(f0, f1, dur, tipo = 'sine', vol = .3, t0 = 0) { if (!ac) return; const t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain(); o.type = tipo;
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .05); }
 const plop = () => { tono(900, 180, .18, 'sine', .45); tono(500, 120, .25, 'sine', .25, .05); };
@@ -934,7 +934,7 @@ function posChi(chi) { if (window.__posVoce) return window.__posVoce; if (chi ==
   if (chi && chi.startsWith('cittadino')) { const c = cittadini[+chi.slice(9)]; return c && c.g.position; } return null; }
 function volumeChi(chi) { const p = posChi(chi); if (!p) return 1; const a = ascolto(), d = Math.hypot(p.x - a.x, p.z - a.z); return Math.max(window.__volMin || 0, d <= VOCE_VICINO ? 1 : Math.max(0, 1 - (d - VOCE_VICINO) / (VOCE_LONTANO - VOCE_VICINO))); }
 window.volumeChi = volumeChi;   // per le prove automatiche
-function parla(t, chi = 'narratore') { if (!volume) return; let f = (VOCI[chi] || {})[t];
+function parla(t, chi = 'narratore') { if (!volume || (window.premioInCorso && chi !== window.premioInCorso)) return; let f = (VOCI[chi] || {})[t];
   if (!f && /^strega\d$/.test(chi)) for (const c of ['strega0', 'strega1', 'strega2', 'strega']) if ((f = (VOCI[c] || {})[t])) break;   // frase che una strega non ha: la dice con la voce di un'altra strega, mai la voce del browser
   const vol = volumeChi(chi); if (vol <= 0) return;
   if (f) { if (audioVoce) audioVoce.pause(); audioVoce = new Audio('voci/' + f); audioVoce.volume = vol; audioVoce.play().catch(() => {}); (window.__voci ||= []).push(t); return; }
@@ -1607,15 +1607,74 @@ function prossimoDiFila(pr) { const n = CARTELLI.indexOf(pr); if (n < 0) return;
   const d = new THREE.Vector3(wx(ci), .8, wx(cj)).sub(controls.target); let fatto = 0;
   if (d.length() > 1.5) anim(.9, u => { const k = u - fatto; fatto = u; controls.target.addScaledVector(d, k); cam.position.addScaledVector(d, k); });
   setTimeout(() => clicCartello(n), d.length() > 1.5 ? 950 : 0); }
+// ======== FESTA FINALE E PREMIAZIONE (Valerio 12/12/2026: «tutti quanti devono avere un'animazione quando si finisce un gioco… Sta Einstein che gli dà il badge») ========
+// Finiti tutti i quadri del muratore (m*) e del fornaio (f*): gli abitanti fanno festa, poi Einstein col casco consegna il badge al muratore.
+// Il badge lo manda menu/ej.js con window.PREMIAZIONE(badge, indirizzo delle voci). Palco con un disegno suo: intanto la città non si disegna.
+let premio = null, premioAttesa = false, premioArrivato = null, premioAperto = null;
+const tuttiQuadri = () => CARTELLI.filter(k => /^[mf]\d+$/.test(k.id)).every(k => CS.stelle[k.id]);
+window.PREMIAZIONE = (b, base) => { premio = { b, base }; if (premioArrivato) premioArrivato(); else if (!premioAttesa) consegnaSopra(); return true; };
+const dormi = ms => new Promise(r => setTimeout(r, ms));
+document.head.insertAdjacentHTML('beforeend', '<style>#premio{position:fixed;inset:0;z-index:99990;background:#5aa9e6;overflow:hidden;touch-action:none}#premio .st{position:absolute;left:50%;top:50%;width:1280px;height:800px;margin:-400px 0 0 -640px}#premio .st>canvas{position:absolute;left:0;top:0}#premio .co{position:absolute;top:-24px;width:16px;height:12px;border:2px solid #1b1b1b;animation:prCade linear infinite backwards}@keyframes prCade{to{transform:translateY(860px) rotate(720deg)}}#premio .fu{position:absolute;left:50%;top:90px;transform:translateX(-50%);width:max-content;max-width:900px;background:#fff;color:#1b1b1b;border:5px solid #1b1b1b;border-radius:24px;padding:12px 26px;font:900 36px/1.2 "Segoe UI",sans-serif;text-align:center;box-shadow:0 6px 0 #1b1b1b}#premio .ba{position:absolute;border:8px solid #1b1b1b;border-radius:24px;background:#FFC300;box-shadow:0 8px 0 #1b1b1b;padding:8px;transition:left 1s cubic-bezier(.3,1.2,.5,1),top 1s cubic-bezier(.3,1.2,.5,1),width 1s ease}#premio .ba img{display:block;width:100%;border-radius:12px}#premio .tit{position:absolute;left:0;width:1280px;top:36px;text-align:center;font:900 72px/1 "Arial Black","Segoe UI Black",Arial;color:#FFC300;-webkit-text-stroke:8px #1b1b1b;paint-order:stroke}#premio .nm{position:absolute;left:390px;width:500px;top:520px;text-align:center;font:900 46px/1.15 "Segoe UI",sans-serif;color:#fff;-webkit-text-stroke:7px #1b1b1b;paint-order:stroke}#premio .va{position:absolute;left:550px;top:664px;width:180px;height:110px;border:6px solid #1b1b1b;border-radius:26px;background:#FFC300;box-shadow:0 8px 0 #1b1b1b;cursor:pointer;display:flex;align-items:center;justify-content:center;animation:prLuce 1.6s ease-in-out infinite}#premio .va.forte{animation:prForte .8s ease-in-out infinite}@keyframes prLuce{50%{box-shadow:0 8px 0 #1b1b1b,0 0 0 8px rgba(255,255,255,.75)}}@keyframes prForte{50%{box-shadow:0 8px 0 #1b1b1b,0 0 0 18px rgba(255,255,255,.95),0 0 40px 20px #FFE36B;transform:scale(1.05)}}</style>');
+function vestiEinstein(o) { const mano = vestiScienziato(o); if (mano) mano.removeFromParent();   // il camice dello scienziato, senza provetta
+  const pz = (osso, x, y, z, sx, sy, sz, col) => { const k = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshLambertMaterial({ color: col })); k.position.set(x, y, z); osso.add(k); return k; };
+  const testa = o.getObjectByName('head'), busto = o.getObjectByName('torso');
+  if (testa) { for (const l of [-1, 1]) for (const [x, y, z, d] of [[.19, .23, .02, .12], [.21, .14, -.02, .11], [.18, .31, -.05, .1], [.17, .08, -.07, .09]]) pz(testa, l * x, y, z, d, d, d, 0xf4f4f4);
+    pz(testa, 0, .2, -.17, .34, .2, .08, 0xf4f4f4);
+    for (const l of [-1, 1]) { pz(testa, l * .055, .085, .185, .11, .045, .04, 0xf4f4f4).rotation.z = -l * .3; pz(testa, l * .075, .245, .18, .09, .03, .03, 0xf4f4f4); }
+    pz(testa, 0, .34, 0, .34, .1, .34, 0xffc300); pz(testa, 0, .3, .03, .42, .035, .42, 0xffc300); pz(testa, 0, .4, 0, .08, .05, .3, 0xffc300); }   // casco giallo da cantiere
+  if (busto) { pz(busto, 0, .16, .125, .07, .05, .02, 0xd7263d); pz(busto, 0, .06, .125, .055, .16, .02, 0xd7263d); } }
+// il palco: cielo, prato a cubi, gli omini veri del gioco, coriandoli
+function palcoPremio() { const o = document.createElement('div'); o.id = 'premio'; const st = document.createElement('div'); st.className = 'st'; o.appendChild(st); document.body.appendChild(o);
+  for (const e of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) o.addEventListener(e, x => x.stopPropagation());
+  const adatta = () => st.style.transform = `scale(${Math.min(innerWidth / 1280, innerHeight / 800)})`; adatta(); addEventListener('resize', adatta);
+  const rr = new THREE.WebGLRenderer({ alpha: true, antialias: true }); rr.setSize(1280, 800); rr.outputColorSpace = THREE.SRGBColorSpace; st.appendChild(rr.domElement);
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x6a8a55, 2.1)); const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(2, 4, 5); sc.add(dl);
+  const pc = new THREE.PerspectiveCamera(30, 1280 / 800, .1, 60); pc.position.set(0, 2, 6.3); pc.lookAt(0, 1.05, 0);
+  const cubo = new THREE.BoxGeometry(.98, .5, .98), verdi = [new THREE.MeshLambertMaterial({ color: 0x5cbf5a }), new THREE.MeshLambertMaterial({ color: 0x52ad50 })];
+  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 1; j++) { const m = new THREE.Mesh(cubo, verdi[(i + j) & 1]); m.position.set(i, -.25, j); sc.add(m); }
+  const omini = [], P = { o, st, omini }; let t0 = performance.now(), T = 0;
+  function giro(t) { if (!o.isConnected) { rr.dispose(); rr.forceContextLoss(); removeEventListener('resize', adatta); return; } requestAnimationFrame(giro); const dt = Math.min(.05, Math.max(0, (t - t0) / 1000)); t0 = t; T += dt;
+    for (const q of omini) { q.mixer.update(dt); q.g.position.x += (q.meta - q.g.position.x) * Math.min(1, dt * 4); q.g.position.y = q.salta ? Math.abs(Math.sin(T * 5 + q.fase)) * q.salta : 0; } rr.render(sc, pc); }
+  requestAnimationFrame(giro);
+  P.omino = async (nome, x, giroY, salta, da = x, einstein = false) => { const gl = await glc.loadAsync(A + 'omini/character-' + nome + '.glb'), m = gl.scene, g = new THREE.Group(); m.scale.setScalar(2); m.rotation.y = giroY; if (einstein) vestiEinstein(m); g.add(m); g.position.x = da; sc.add(g);
+    const mixer = new THREE.AnimationMixer(m), cl = gl.animations.find(c => c.name === (salta ? 'jump' : 'idle')); if (cl) mixer.clipAction(cl).play(); const q = { g, meta: x, salta, mixer, fase: x * 2 }; omini[omini.length] = q; return q; };
+  const cols = ['#FFC300', '#E53935', '#2FA84F', '#3f7fe0', '#F08A24']; for (let i = 0; i < 60; i++) { const c = document.createElement('div'); c.className = 'co'; c.style.cssText = `left:${(i * 263) % 1270}px;background:${cols[i % 5]};animation-duration:${2 + (i % 5) * .4}s;animation-delay:${(i % 17) * .17}s`; st.appendChild(c); }
+  P.el = (cls, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html || ''; st.appendChild(e); return e; };
+  if (!premioAperto) premioAperto = { d2: window.d2on }; window.d2on = true; return P; }
+function chiudiPalco(P) { P.o.remove(); window.d2on = premioAperto && premioAperto.d2; premioAperto = null; window.premioInCorso = false; }
+async function dicePremio(P, t, chi) { const b = P.el('fu'); b.textContent = t; window.premioInCorso = chi; const prima = audioVoce; parla(t, chi); await dormi(400); const a = audioVoce, s = a && a !== prima && a.duration > 0 ? a.duration * 1000 : 3200; await dormi(s); b.remove(); }
+function frecciaFine(P) { return new Promise(ok => { const b = P.el('va', "<svg width='70' height='60' viewBox='0 0 56 44'><path d='M6 22H46M30 6L46 22L30 38' fill='none' stroke='#1b1b1b' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/></svg>"); b.id = 'premio-avanti'; const t = setTimeout(() => b.classList.add('forte'), 20000); b.onclick = () => { clearTimeout(t); audio(); tono(700, 1000, .08, 'sine', .2); ok(); }; }); }
+async function premiaBadge(P) { const { b, base } = premio; for (const q of P.omini) q.g.removeFromParent(); P.omini.length = 0;
+  const [ein] = await Promise.all([P.omino('male-e', -1.85, .45, 0, -4.5, true), P.omino('worker', 1.85, -.45, .25)]);
+  const ba = P.el('ba', '<img src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b[2].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="740" height="480" ')) + '">'); ba.style.cssText = 'left:-260px;top:360px;width:190px'; void ba.offsetWidth; ba.style.left = '270px'; plop();
+  await dicePremio(P, 'Bravissimo, costruttore! Il badge è tuo!', 'einstein');
+  ba.style.left = '850px'; ba.style.top = '380px'; plop(); await dormi(1300);
+  ba.style.left = '380px'; ba.style.top = '140px'; ba.style.width = '520px'; ein.salta = .25; tadaa();
+  P.el('tit', 'HAI VINTO IL BADGE!'); P.el('nm').textContent = b[1];
+  await dormi(500); if (volume) { const v = new Audio(base + 'voci/badge-' + b[0] + '.mp3'); v.play().catch(() => {}); }
+  window.premioLog = (window.premioLog || []).concat(b[0]); await dormi(4200); await frecciaFine(P); premio = null; }
+async function consegnaSopra() { if (premioAperto) return; const P = palcoPremio(); try { await premiaBadge(P); } catch (e) { console.error(e); } chiudiPalco(P); }
+async function festaFinale() { if (STR.va) return setTimeout(festaFinale, 500); if (STR.aperta) chiudiStriscia(); clearTimeout(tFumC); fumetto.style.display = 'none';
+  const P = palcoPremio();
+  try {
+    await Promise.all([['female-c', -2.1], ['male-a', -1.05], ['worker', 0], ['male-c', 1.05], ['female-e', 2.1]].map(([n, x]) => P.omino(n, x, -x * .12, .35)));
+    tadaa(); await dicePremio(P, 'Evviva! Hai finito tutti i percorsi!', 'narratore');
+    // ej.js aspetta 4 secondi di silenzio: intanto gli omini saltano senza voci. Se il badge non arriva resta solo la festa.
+    if (!premio) await Promise.race([new Promise(r => premioArrivato = r), dormi(11000)]); premioArrivato = null;
+    if (premio) await premiaBadge(P); else await frecciaFine(P);
+  } catch (e) { console.error(e); }
+  premioAttesa = false; chiudiPalco(P); }
+window.festaFinale = festaFinale;
 function controllaCartello() { const c = cartelloAttivo; if (!c || mac !== MAC[c.m] || (c.tipo === 'posa' ? !c.posatoOra : (mac.i !== c.meta[0] || mac.j !== c.meta[1]))) return;
   const s = 1 + (aiutoUsato ? 0 : 1) + (STR.prog.length <= c.min ? 1 : 0), prima = CS.stelle[c.id] || 0, primaFatti = fattiM(); CS.stelle[c.id] = Math.max(prima, s); salvaCS(); stelleCartello(c); if (M.aperto) setTimeout(() => guadagna(prima ? 1 : 3, mac.g.position.clone()), 1400); if (c.merce) setTimeout(aggPaneBanco, 900);
   if (metaSp) { scene.remove(metaSp); metaSp = null; } window.gioco.registro.push('cartello:' + c.id + ':' + s);
+  if (/^[mf]\d+$/.test(c.id) && !CS.premiato && tuttiQuadri()) { CS.premiato = true; salvaCS(); premioAttesa = true; setTimeout(festaFinale, 6000); }   // tutti i quadri fatti: la festa dopo i suoi festeggiamenti
   const voce = s === 3 ? 'Bravissimo! Tre stelle!' : 'Bravo! Ce l’hai fatta!'; parla(voce); fumetto.textContent = voce; fumetto.style.display = 'block'; clearTimeout(tFumC); tFumC = setTimeout(() => { if (tut < 0) fumetto.style.display = 'none'; }, 4000);
   mostraNuvola(c, s < 3 && STR.prog.length > c.min ? c.min : 0); volaStelle(s); suona('sfx_magic', .4);
   if (c.m === 'muratore') { muratore.anima('interact-right', true); setTimeout(() => muratore.anima('idle'), 1200); if (!prima) { const liv = 1 + fattiM(); setTimeout(() => { cantiere(liv); pezzi(wx(36.5), 2, wx(27.5), 30, 0xc4553a, 4); plop(); }, 700); } }
   else cuoreDiFumo();
   if (primaFatti < 3 && fattiM() >= 3) setTimeout(festa, 2800);
-  if (c.tipo === 'posa' && !prima) muro(); nuoviCartelli(true); { const festaOra = primaFatti < 3 && fattiM() >= 3; setTimeout(() => { if (!STR.aperta || STR.va || cartelloAttivo !== c || window.d2on) return; /* nel quadro 2D scelgono i bottoni grandi */ const pr = prossimoCartello(); if (pr && pr !== c && !festaOra) prossimoDiFila(pr); else chiudiStriscia(); }, 3200); }   /* finito un cartello si passa da soli al prossimo (utente 05/12/2026: «Una volta che premo il cartello mi fai fare tutti gli esercizi e amen… Non devo sempre ripremere sto cazzo di cartello») */   /* dopo la vittoria il gioco si chiude da solo e parte «Il prossimo è qui!» (utente 26/11/2026, "Sì, tutte A") */
+  if (c.tipo === 'posa' && !prima) muro(); nuoviCartelli(true); { const festaOra = primaFatti < 3 && fattiM() >= 3; setTimeout(() => { if (premioAttesa) return; if (!STR.aperta || STR.va || cartelloAttivo !== c || window.d2on) return; /* nel quadro 2D scelgono i bottoni grandi */ const pr = prossimoCartello(); if (pr && pr !== c && !festaOra) prossimoDiFila(pr); else chiudiStriscia(); }, 3200); }   /* finito un cartello si passa da soli al prossimo (utente 05/12/2026: «Una volta che premo il cartello mi fai fare tutti gli esercizi e amen… Non devo sempre ripremere sto cazzo di cartello») */   /* dopo la vittoria il gioco si chiude da solo e parte «Il prossimo è qui!» (utente 26/11/2026, "Sì, tutte A") */
   cartelloAttivo = c;
   if (primaFatti >= 3 || fattiM() < 3) setTimeout(() => { const pr = CARTELLI.find(k => k.g && !CS.stelle[k.id]); if (pr) mettiAnello(...pr.cart, 1.9); }, 2500); }   // anello sul prossimo cartello da fare
 function volaStelle(n) { const p = mac.g.position, v = p.clone().setY(1.5).project(cam), x0 = (v.x + 1) / 2 * innerWidth, y0 = (1 - v.y) / 2 * innerHeight, r = stelleEl.getBoundingClientRect();
